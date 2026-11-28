@@ -1251,18 +1251,20 @@ function autoRc(made,sub,disc,ph){S.rno=(S.rno||0)+1;const f=made[0],r={id:uid()
 function rcSetCard(){return `<div class="card"><h2>🧾 Receipts</h2><label class="t"><input type="checkbox" ${S.set.autoRc?'checked':''} onchange="S.set.autoRc=this.checked;save();render()"> Make a receipt automatically for every sale</label><div class="note" style="margin:-4px 0 8px">${S.set.autoRc?'On: each time you tap Add sale, one receipt is made for the whole order (all its products) and shown so you can print or share it.':'Off: make a receipt only when a customer asks (Sales tab, Make a receipt).'}</div><input aria-label="Receipt message" value="${esc(S.set.rmsg||'Thank you!')}" placeholder="Message at the bottom of receipts" onchange="S.set.rmsg=this.value;save()">${prnSet()}</div>`}
 function prnSet(){const w=S.set.paper==='80'?'80':'58';return `<h3 style="margin:16px 0 6px;font-size:15px">🖨️ Bluetooth receipt printer</h3>
  <select aria-label="Paper width" onchange="S.set.paper=this.value;save()" style="margin-bottom:8px"><option value="58" ${w==='58'?'selected':''}>58 mm paper (small printer)</option><option value="80" ${w==='80'?'selected':''}>80 mm paper (wide printer)</option></select>
- ${btOk()?`<div class="li" style="align-items:center;gap:8px"><span>${S.set.btName?'Printer: <b>'+esc(S.set.btName)+'</b>':'No printer connected yet'}</span><span style="display:flex;gap:6px;flex:0 0 auto"><button class="btn" style="width:auto;padding:6px 12px" onclick="btTest(${S.set.btName?'false':'true'})">${S.set.btName?'Print test':'Connect printer'}</button>${S.set.btName?`<button class="btn" style="width:auto;padding:6px 12px;background:transparent;color:var(--ac);border:1px solid var(--ac)" onclick="btTest(true)">Change</button>`:''}</span></div>
+ ${btOk()?`<div class="li" style="align-items:center;gap:8px"><span>${S.set.btName?'Printer: <b>'+esc(S.set.btName)+'</b><br>'+btStat():'No printer connected yet'}</span><span style="display:flex;gap:6px;flex:0 0 auto"><button class="btn" style="width:auto;padding:6px 12px" onclick="btTest(${S.set.btName?'false':'true'})">${S.set.btName?'Print test':'Connect printer'}</button>${S.set.btName?`<button class="btn" style="width:auto;padding:6px 12px;background:transparent;color:var(--ac);border:1px solid var(--ac)" onclick="btTest(true)">Change</button>`:''}</span></div>
  <label class="t" style="margin-top:8px"><input type="checkbox" ${S.set.autoPrint?'checked':''} onchange="S.set.autoPrint=this.checked;save();render()"> Print automatically after each sale (needs automatic receipt on)</label>
  <div class="note">Turn on the printer and Bluetooth first. Tap Connect printer and choose it from the list. Works in Chrome on Android and on computers.${isAndroid()?' If your printer is not in the list, install the free RawBT app, pair the printer there, then use Print with RawBT app on the receipt.':''}</div>`
  :`<div class="note">Direct Bluetooth printing needs Chrome on Android or a computer. On iPhone or iPad, use Save or share picture on the receipt and open it in your printer's app.</div>`}`}
-let btDev=null,btCh=null,btBusy=false;
+let btDev=null,btCh=null,btBusy=false,btWait=false;
+function btStat(){const on=btDev&&btDev.gatt.connected;return btWait?'<span class="note">⏳ Connecting…</span>':on?'<span class="note" style="color:var(--good,#16a34a);font-weight:600">🟢 Connected, ready to print</span>':'<span class="note">⚪ Not connected right now. It connects again on its own when you print. Tap Print test to check.</span>'}
+function btRe(){if(tab==='set')render()}
 const BTS=['000018f0-0000-1000-8000-00805f9b34fb','e7810a71-73ae-499d-8c15-faa9aef0c3f2','49535343-fe7d-4ae5-8fa9-9fafd205e455','0000ff00-0000-1000-8000-00805f9b34fb','0000ffe0-0000-1000-8000-00805f9b34fb','0000fee7-0000-1000-8000-00805f9b34fb','0000ae30-0000-1000-8000-00805f9b34fb','0000af30-0000-1000-8000-00805f9b34fb','0000ae00-0000-1000-8000-00805f9b34fb','0000ff80-0000-1000-8000-00805f9b34fb','0000fff0-0000-1000-8000-00805f9b34fb'];
 const btOk=()=>!!(navigator.bluetooth&&window.isSecureContext),isAndroid=()=>/Android/i.test(navigator.userAgent);
 async function btFind(dev){const g=dev.gatt.connected?dev.gatt:await dev.gatt.connect();const sv=await g.getPrimaryServices(),rk=u=>{const i=BTS.indexOf(u);return i<0?99:i};sv.sort((a,b)=>rk(a.uuid)-rk(b.uuid));
  for(const sr of sv){let cs=[];try{cs=await sr.getCharacteristics()}catch(e){continue}const c=cs.find(c=>c.properties.write||c.properties.writeWithoutResponse);if(c)return c}throw new Error('nochar')}
 async function btConnect(pick){if(!pick&&btCh&&btDev&&btDev.gatt.connected)return btCh;
  if(!pick&&!btDev&&S.set.btId&&navigator.bluetooth.getDevices){try{btDev=(await navigator.bluetooth.getDevices()).find(d=>d.id===S.set.btId)||null}catch(e){}}
- if(pick||!btDev){btCh=null;btDev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:BTS});btDev.addEventListener('gattserverdisconnected',()=>{btCh=null})}
+ if(pick||!btDev){btCh=null;btDev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:BTS});btDev.addEventListener('gattserverdisconnected',()=>{btCh=null;btRe()})}
  btCh=await btFind(btDev);S.set.btId=btDev.id;S.set.btName=btDev.name||'Printer';save();return btCh}
 function escBytes(r,im){const w80=S.set.paper==='80',D=w80?576:384,W=w80?380:320,k=D/W;
  const H=Math.ceil(rcDraw(document.createElement('canvas').getContext('2d'),W,r,im,m)*k);
@@ -1278,10 +1280,10 @@ async function btSend(ch,d){const wr=!!ch.properties.write;let n=180;
   try{if(wr)await(ch.writeValueWithResponse?ch.writeValueWithResponse(part):ch.writeValue(part));else await(ch.writeValueWithoutResponse?ch.writeValueWithoutResponse(part):ch.writeValue(part));i+=part.length}
   catch(e){if(n>20){n=20;continue}throw e}
   if(!wr)await new Promise(z=>setTimeout(z,10))}}
-async function btPrintR(r,pick){if(!btOk()){msg('Bluetooth printing needs Chrome on Android or a computer. Use Save or share picture instead.');return}if(btBusy)return;btBusy=true;msg('Printing…');
- try{const ch=await btConnect(pick),d=await rcBytes(r);await btSend(ch,d);msg('Printed on '+S.set.btName+'.');if(pick)render()}
+async function btPrintR(r,pick){if(!btOk()){msg('Bluetooth printing needs Chrome on Android or a computer. Use Save or share picture instead.');return}if(btBusy)return;btBusy=true;btWait=true;btRe();msg('Connecting to the printer…');
+ try{const ch=await btConnect(pick);btWait=false;btRe();msg('Connected to '+S.set.btName+'. Printing…');const d=await rcBytes(r);await btSend(ch,d);msg('Printed on '+S.set.btName+'. If nothing came out, check the paper and that the printer is on.')}
  catch(e){btCh=null;const n=e&&e.name;msg(n==='NotFoundError'?'No printer chosen.':e&&e.message==='nochar'?'This printer cannot be reached from the browser.'+(isAndroid()?' Use Print with RawBT app instead.':''):'Could not print. Check that the printer is on and close by, then try again.')}
- finally{btBusy=false}}
+ finally{btBusy=false;btWait=false;btRe()}}
 function btPrint(id){const r=(S.rcpt||[]).find(x=>x.id===id);if(r)btPrintR(r,false)}
 function btTest(pick){const ph=phParts();btPrintR({no:'TEST PRINT',date:ph.year+'-'+ph.month+'-'+ph.day,time:ph.hour+':'+ph.minute,items:[{n:'Sample item',q:1,p:0}],total:0,msg:'Your printer is working!'},pick)}
 async function rawbtPrint(id){const r=(S.rcpt||[]).find(x=>x.id===id);if(!r)return;const d=await rcBytes(r);let t='';for(let i=0;i<d.length;i+=8192)t+=String.fromCharCode.apply(null,d.subarray(i,i+8192));
