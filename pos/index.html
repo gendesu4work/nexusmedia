@@ -225,6 +225,7 @@ body.inapp .kpi .v{font-size:30px;margin:10px 0 4px;font-variant-numeric:tabular
 .seg button{border:0;background:transparent;color:var(--mut);font:inherit;font-size:13px;font-weight:600;padding:6px 14px;border-radius:8px;cursor:pointer;width:auto}
 .seg button.on{background:var(--card);color:var(--ac);box-shadow:0 0 0 1px var(--ln),0 1px 2px rgba(0,0,0,.08)}
 .seg button:focus-visible,.pt:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+.cch{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px;scrollbar-width:thin}.cch button{flex:0 0 auto;width:auto;padding:8px 14px;border-radius:999px;border:1.5px solid var(--ln);background:var(--card);color:var(--tx);font:inherit;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}.cch button.on{background:var(--ac);border-color:var(--ac);color:#fff}.pt{position:relative}.pt i{position:absolute;top:-7px;right:-7px;background:var(--ac);color:#fff;font-style:normal;font-size:12px;font-weight:700;border-radius:999px;min-width:22px;height:22px;display:flex;align-items:center;justify-content:center;padding:0 6px}.qb{display:flex;align-items:center;gap:4px}.qb button{width:32px;height:32px;padding:0;border-radius:8px;border:1px solid var(--ln);background:var(--card);color:var(--tx);font-size:18px;line-height:1;cursor:pointer}.qb input{width:52px;text-align:center;padding:5px 4px;margin:0}
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-bottom:12px}
 .pt{display:flex;flex-direction:column;gap:2px;text-align:left;padding:10px 12px;border:1.5px solid var(--ln);background:var(--card);color:var(--tx);border-radius:12px;font:inherit;cursor:pointer}
 .pt b{font-size:14px;line-height:1.25;word-break:break-word}.pt span{font-size:13px;color:var(--mut)}
@@ -967,29 +968,27 @@ function discAmt(k,v,sub){if(k==='pwd')return +(sub*.2).toFixed(2);v=+v||0;if(k=
 const discName=(k,v)=>k==='pwd'?'PWD discount (20%)':(k==='pct'?'Discount ('+(+v||0)+'%)':'Discount');
 const discOpts=k=>[['none','No discount'],['pwd','PWD discount (20%)'],['pct','Custom discount (%)'],['amt','Custom discount ('+cs()+')']].map(o=>`<option value="${o[0]}" ${k===o[0]?'selected':''}>${o[1]}</option>`).join('');
 function usedCats(){const o=catList().concat(['Uncategorized']);return o.map(c=>({c,L:S.products.filter(p=>pCat(p)===c)})).filter(x=>x.L.length)}
-function sLines(){const L=sCart.filter(l=>gp(l.pid)).map(l=>({pid:l.pid,qty:l.qty})),p=gp(sPid),q=+(($('#sq')||{}).value)||0;if(p&&q>0){const x=L.find(l=>l.pid===p.id);if(x)x.qty+=q;else L.push({pid:p.id,qty:q})}return L}
-function sAddMore(){const p=gp(sPid),q=+(($('#sq')||{}).value);if(!p||!(q>0)){msg('Enter the quantity first.');return}const x=sCart.find(l=>l.pid===p.id);if(x)x.qty+=q;else sCart.push({pid:p.id,qty:q});sPid='';sQty='';render()}
-function sPrev(){const e=$('#spv');if(!e)return;const L=sLines(),sub=L.reduce((a,l)=>a+gp(l.pid).price*l.qty,0),d=discAmt(sDK,sDV,sub);
- e.innerHTML=`<div class="li"><span>Subtotal</span><span>${m(sub)}</span></div>${d?`<div class="li"><span>${discName(sDK,sDV)}</span><span class="neg">−${m(d)}</span></div>`:''}<div class="li"><b>Total</b><b>${m(sub-d)}</b></div>`}
+function sLines(){return sCart.filter(l=>gp(l.pid)&&l.qty>0).map(l=>({pid:l.pid,qty:l.qty}))}
+function sTap(id){const x=sCart.find(l=>l.pid===id);if(x)x.qty++;else sCart.push({pid:id,qty:1});render()}
+function sSetQ(i,q){q=Math.floor(+q);if(!(q>0)){sCart.splice(i,1)}else sCart[i].qty=q;render()}
+function sPrev(){const e=$('#spv');if(e)e.innerHTML=sPrevH()}
+function sPrevH(){const L=sLines(),sub=L.reduce((a,l)=>a+gp(l.pid).price*l.qty,0),d=discAmt(sDK,sDV,sub);
+ return `<div class="li"><span>Subtotal</span><span>${m(sub)}</span></div>${d?`<div class="li"><span>${discName(sDK,sDV)}</span><span class="neg">−${m(d)}</span></div>`:''}<div class="li"><b>Total</b><b>${m(sub-d)}</b></div>`}
 function salesForm(){
  if(!S.products.length)return '<div class="card"><h2>Record sales</h2><div class="note">Add a product first (Products tab).</div></div>';
- const U=usedCats(),L=sCat?(U.find(x=>x.c===sCat)||{L:[]}).L:[],p=gp(sPid);
- const tiles=L.map(q=>`<button type="button" class="pt ${sPid===q.id?'on':''}" onclick="sPid='${q.id}';render();setTimeout(()=>{const e=$('#sq');if(e)e.focus()},30)"><b>${esc(q.name)}</b><span>${m(q.price)}</span></button>`).join('');
- return `<div class="card"><h2>Record sales</h2>
- <input type="date" id="sd" value="${sDate||lday()}" onchange="sDate=this.value" style="margin-bottom:8px">
- <select id="scat" onchange="sCat=this.value;sPid='';render()" style="margin-bottom:8px"><option value="">Choose a category</option>${U.map(x=>`<option value="${esc(x.c)}" ${sCat===x.c?'selected':''}>${esc(x.c)} (${x.L.length})</option>`).join('')}</select>
- ${sCat?`<div class="note" style="margin-bottom:6px">Tap a product</div><div class="pgrid">${tiles}</div>`:'<div class="note">Pick a category to see its products.</div>'}
- ${p&&sCat?`<div class="sel"><div class="li" style="border:0;padding:0 0 8px"><b>${esc(p.name)}</b><span>${m(p.price)} each</span></div>
- <input type="number" id="sq" min="1" value="${sQty}" placeholder="Qty sold" inputmode="numeric" oninput="sQty=this.value;sPrev()" onkeydown="if(event.key==='Enter')addSale()" style="margin-bottom:8px">
- <button class="btn" style="background:transparent;color:var(--ac);border:1px solid var(--ac);margin-bottom:8px" onclick="sAddMore()">+ Add another product to this order</button></div>`:''}
- ${sCart.length?`<div class="sel"><div class="note" style="margin-bottom:4px">This order</div>${sCart.map((l,i)=>{const q=gp(l.pid);return q?`<div class="li" style="align-items:center"><span>${esc(q.name)} × ${l.qty}</span><span style="display:flex;align-items:center;gap:8px">${m(q.price*l.qty)}<button class="x" aria-label="Remove" onclick="sCart.splice(${i},1);render()">×</button></span></div>`:''}).join('')}${p&&sCat?'':'<div class="note" style="margin:6px 0 8px">Tap another product to add it, or finish the order below.</div>'}</div>`:''}
- ${(p&&sCat)||sCart.length?`<div class="sel">
- <select onchange="sDK=this.value;if(sDK==='none')sDV='';render();setTimeout(()=>{const e=$(sDK==='pct'||sDK==='amt'?'#sdv':'#sdn');if(e)e.focus()},30)" style="margin-bottom:8px">${discOpts(sDK)}</select>
+ const U=usedCats();if(sCat&&!U.some(x=>x.c===sCat))sCat='';const L=sCat?(U.find(x=>x.c===sCat)||{L:[]}).L:S.products,inC=id=>(sCart.find(l=>l.pid===id)||{}).qty||0;
+ const tiles=L.map(q=>{const n=inC(q.id);return `<button type="button" class="pt ${n?'on':''}" onclick="sTap('${q.id}')"><b>${esc(q.name)}</b><span>${m(q.price)}</span>${n?`<i>${n}</i>`:''}</button>`}).join('');
+ const cats=U.length>1?`<div class="cch" role="tablist" aria-label="Categories"><button class="${sCat?'':'on'}" onclick="sCat='';render()">All</button>${U.map(x=>`<button class="${sCat===x.c?'on':''}" onclick="sCat=decodeURIComponent('${encodeURIComponent(x.c)}');render()">${esc(x.c)}</button>`).join('')}</div>`:'';
+ const ord=sLines().length?`<div class="sel"><div class="note" style="margin-bottom:4px">This order</div>${sCart.map((l,i)=>{const q=gp(l.pid);return q?`<div class="li" style="align-items:center;gap:8px"><span style="flex:1">${esc(q.name)}<br><span class="note">${m(q.price)} each</span></span><span class="qb"><button aria-label="Less" onclick="sSetQ(${i},${l.qty-1})">−</button><input type="number" min="1" inputmode="numeric" value="${l.qty}" aria-label="Quantity" onchange="sSetQ(${i},this.value)"><button aria-label="More" onclick="sSetQ(${i},${l.qty+1})">+</button></span><b style="min-width:72px;text-align:right">${m(q.price*l.qty)}</b><button class="x" style="margin:0" aria-label="Remove" onclick="sSetQ(${i},0)">×</button></div>`:''}).join('')}
+ <select onchange="sDK=this.value;if(sDK==='none')sDV='';render();setTimeout(()=>{const e=$(sDK==='pct'||sDK==='amt'?'#sdv':'#sdn');if(e)e.focus()},30)" style="margin:10px 0 8px">${discOpts(sDK)}</select>
  ${sDK==='pct'||sDK==='amt'?`<input type="number" id="sdv" min="0" value="${sDV}" placeholder="${sDK==='pct'?'Discount percent':'Discount amount ('+cs()+')'}" inputmode="decimal" oninput="sDV=this.value;sPrev()" style="margin-bottom:8px">`:''}
  ${sDK==='pwd'?`<input id="sdn" value="${esc(sDno)}" placeholder="PWD ID number (optional)" oninput="sDno=this.value" style="margin-bottom:8px">`:''}
  <select id="spm" onchange="sPay=this.value;render()" style="margin-bottom:8px"><option value="cash" ${sPay==='cash'?'selected':''}>💵 Cash</option><option value="gcash" ${sPay==='gcash'?'selected':''}>GCash</option><option value="paymaya" ${sPay==='paymaya'?'selected':''}>PayMaya</option><option value="other" ${sPay==='other'?'selected':''}>Other</option></select>
  ${sPay==='other'?`<input id="spt" maxlength="40" value="${esc(sPayNote)}" placeholder="Mode of payment (e.g. bank transfer)" oninput="sPayNote=this.value" style="margin-bottom:8px">`:''}
- <div id="spv"></div><button class="btn" style="margin-top:8px" onclick="addSale()">${sCart.length?'Add sale (whole order)':'Add sale'}</button>${sCart.length?`<button class="btn" style="background:transparent;color:var(--ac);border:1px solid var(--ac);margin-top:8px" onclick="sCart=[];sPid='';sQty='';render()">Clear order</button>`:''}</div>`:''}</div>`}
+ <div id="spv">${sPrevH()}</div><button class="btn" style="margin-top:8px" onclick="addSale()">Add sale</button><button class="btn" style="background:transparent;color:var(--ac);border:1px solid var(--ac);margin-top:8px" onclick="sCart=[];render()">Clear order</button></div>`:'<div class="note">Tap a product to add it to the order. Tap again to add one more.</div>';
+ return `<div class="card"><h2>Record sales</h2>
+ <input type="date" id="sd" value="${sDate||lday()}" onchange="sDate=this.value" style="margin-bottom:8px">
+ ${cats}<div class="pgrid">${tiles}</div>${ord}</div>`}
 function salesList(h){const pm=Object.fromEntries(S.products.map(p=>[p.id,p]));
  const rows=H('sales',month).filter(s=>inM(s.date)).map(s=>{const p=pm[s.pid];return{date:s.date,ts:s.ts||'',h:`<div class="li"><span>${s.date} · ${p?esc(p.name):'(deleted)'} × ${s.qty}<br><span class="note">🕒 ${s.ts?'Entered '+fmtTs(s.ts):'Time not recorded'} · 💳 ${payLbl(s)}</span>${s.disc?`<br><span class="note">${s.dk==='pwd'?'PWD discount':'Discount'} −${m(s.disc)}${s.dno?' · ID '+esc(s.dno):''}</span>`:''}</span><span>${m(s.amt!=null?s.amt:(p?p.price*s.qty:0))}</span></div>`}}).concat((S.refunds||[]).filter(x=>inM(x.date)).map(x=>{const p=pm[x.pid];return{date:x.date,ts:x.ts||'',h:`<div class="li"><span>↩️ Refund · ${x.date} · ${p?esc(p.name):'(deleted)'} × ${x.qty}${x.reason?' – '+esc(x.reason):''}<br><span class="note">🕒 Entered ${fmtTs(x.ts)}</span></span><b class="neg">−${m(x.amt)}</b></div>`}})).sort((a,b)=>b.date.localeCompare(a.date)||b.ts.localeCompare(a.ts));
  const list=rows.map(x=>x.h).join('');
@@ -1210,8 +1209,7 @@ let undoS=null,undoT=null;
 function del(k,id){if(k==='sales'||k==='rcpt')return;if(k==='products'){const b=S.products.find(x=>x.items&&x.items.some(i=>i.pid===id));if(b){msg('This product is in the bundle “'+b.name+'”. Remove it from the bundle first.');return}}undoS=JSON.stringify(S);if(k==='buys'){const b=S.buys.find(x=>x.id===id),v=b&&S.inv.find(x=>x.id===b.iid);if(v)v.qty=+(v.qty-b.qty).toFixed(3)}S[k]=S[k].filter(x=>x.id!==id);save();render();const u=$('#undo');u.innerHTML='Deleted. <a href="#" onclick="undo();return false" style="color:var(--ac);font-weight:700">Undo</a>';clearTimeout(undoT);undoT=setTimeout(()=>{u.textContent=''},10000)}
 function undo(){if(!undoS)return;S=JSON.parse(undoS);undoS=null;save();render();$('#undo').textContent=''}
 function payLbl(s){const p=s.pay||'cash';return p==='gcash'?'GCash':p==='paymaya'?'PayMaya':p==='other'?(s.payNote?esc(s.payNote):'Other'):'Cash'}
-function addSale(){const L=sLines();if(!L.length){msg(gp(sPid)?'Enter the quantity.':'Choose a product and enter the quantity.');return}
- const cur=gp(sPid),cq=+(($('#sq')||{}).value);if(cur&&!(cq>0)&&!sCart.length){msg('Enter the quantity.');return}
+function addSale(){const L=sLines();if(!L.length){msg('Tap a product to add it to the order.');return}
  const date=($('#sd')||{}).value||lday(),ts=new Date().toISOString(),oid=L.length>1?uid():'';
  const sub=L.reduce((a,l)=>a+gp(l.pid).price*l.qty,0),disc=discAmt(sDK,sDV,sub);let left=disc;const made=[];
  L.forEach((l,i)=>{const pp=gp(l.pid),ls=pp.price*l.qty,ld=i===L.length-1?+left.toFixed(2):(sub?+(disc*ls/sub).toFixed(2):0);left-=ld;
