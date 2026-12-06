@@ -104,6 +104,15 @@ th{color:var(--text-secondary);font-weight:600;position:sticky;top:0;background:
 .btn:disabled{opacity:.55;cursor:default}
 .hint{font-size:.8rem;color:var(--text-muted)}
 .msg.ok{color:var(--series-3)}
+.live{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;margin-bottom:12px}
+.live .name{display:flex;align-items:center;gap:8px;color:var(--text-secondary);font-size:.85rem;font-weight:500}
+.live .dot{width:9px;height:9px;border-radius:50%;background:var(--series-3);box-shadow:0 0 0 0 var(--series-3);animation:pulse 2s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 7px transparent}100%{box-shadow:0 0 0 0 transparent}}
+@media (prefers-reduced-motion:reduce){.live .dot{animation:none}}
+.live-num{font-size:2.6rem;font-weight:700;letter-spacing:-.02em;line-height:1.1;margin-top:2px;font-variant-numeric:tabular-nums}
+.live .meta{color:var(--text-muted);font-size:.8rem}
+.live-split{display:flex;gap:10px;flex-wrap:wrap}
+.live-split .chip{font-size:.85rem;padding:6px 12px}
 [hidden]{display:none!important}
 @media (max-width:760px){.tiles{grid-template-columns:1fr 1fr}.row2{grid-template-columns:1fr}.tile .num{font-size:1.6rem}}
 </style>
@@ -140,6 +149,15 @@ th{color:var(--text-secondary);font-weight:600;position:sticky;top:0;background:
     </header>
     <p class="banner" id="demoBanner" hidden>Sample data. This is how the page looks once visits are coming in.</p>
     <p class="msg" id="appMsg" role="alert"></p>
+
+    <section class="card live" id="live">
+      <div class="live-main">
+        <div class="name"><i class="dot"></i>Active in the POS right now</div>
+        <div class="live-num" id="liveNum">–</div>
+        <div class="meta" id="liveMeta">Updates every 30 seconds</div>
+      </div>
+      <div class="live-split" id="liveSplit"></div>
+    </section>
 
     <section class="tiles" id="tiles"></section>
 
@@ -243,6 +261,26 @@ async function load(){
   }
   data=res;render();
 }
+
+// ---------- Active now ----------
+// Anyone whose page pinged in the last 2 minutes (see public/track.js, supabase/visits-schema.sql).
+async function loadLive(){
+  let rows;
+  if(DEMO)rows=[{site:'calculator',state:'member',users:4},{site:'calculator',state:'guest',users:3},{site:'calculator',state:'login',users:1},{site:'home',state:'other',users:2},{site:'blueprints',state:'other',users:1}];
+  else{
+    const {data:res,error}=await sb.rpc('active_now');
+    if(error){$('liveNum').textContent='–';$('liveSplit').innerHTML='';
+      $('liveMeta').textContent=error.code==='PGRST202'||/active_now/.test(error.message)?'Not set up yet. Run the new "active_pings" part of supabase/visits-schema.sql in the Supabase SQL Editor.':'Could not load: '+error.message;return}
+    rows=res||[];
+  }
+  const n=(site,state)=>rows.filter(r=>r.site===site&&(!state||r.state===state)).reduce((a,r)=>a+ +r.users,0);
+  const pos=n('calculator');
+  $('liveNum').textContent=fmt(pos);
+  $('liveMeta').textContent=pos===1?'1 person has the POS open (seen in the last 2 minutes)':`${pos} people have the POS open (seen in the last 2 minutes)`;
+  $('liveSplit').innerHTML=[['Logged in',n('calculator','member')],['Guest mode',n('calculator','guest')],['At login screen',n('calculator','login')],['Website',n('home')],['Blueprints',n('blueprints')]]
+    .map(([k,v])=>`<span class="chip">${k} <b>${fmt(v)}</b></span>`).join('');
+}
+setInterval(()=>{if(!$('app').hidden&&document.visibilityState==='visible')loadLive()},30000);
 
 function render(){
   const keys=dayList(days);
@@ -442,10 +480,10 @@ $('sendAll').addEventListener('click',()=>sendMail(false));
 document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{
   days=+b.dataset.days;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));load();
 }));
-$('refresh').addEventListener('click',()=>{load();loadLeads();loadWa()});
+$('refresh').addEventListener('click',()=>{load();loadLive();loadLeads();loadWa()});
 let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>data&&render(),120)});
 
-function showApp(){$('login').hidden=true;$('app').hidden=false;load();loadLeads();loadWa()}
+function showApp(){$('login').hidden=true;$('app').hidden=false;load();loadLive();loadLeads();loadWa()}
 function showLogin(msg){$('app').hidden=true;$('login').hidden=false;$('loginMsg').textContent=msg||''}
 
 (async()=>{
