@@ -36,5 +36,29 @@
       headers: { 'Content-Type': 'application/json', apikey: 'sb_publishable_Anms_YAih0GhtNJ3fVYEnA_wMsv8TA9' },
       body: JSON.stringify({ p_site: site, p_path: location.pathname, p_visitor: visitor, p_referrer: ref })
     }).catch(function () {});
+
+    // "Active now" heartbeat: ping on load, then every 45 s while the tab is visible.
+    // On the POS page, say whether they are logged in, in guest mode, or at the login screen.
+    if (!visitor) return;
+    function state() {
+      if (site !== 'calculator') return null;
+      try {
+        if (typeof uidU !== 'undefined' && uidU && !(typeof guest !== 'undefined' && guest)) return 'member';
+        if (typeof guest !== 'undefined' && guest) return 'guest';
+      } catch (e) {}
+      return 'login';
+    }
+    function ping() {
+      if (document.visibilityState === 'hidden') return;
+      fetch('https://oytgbzaukedyfifavvlq.supabase.co/rest/v1/rpc/ping_active', {
+        method: 'POST',
+        keepalive: true,
+        headers: { 'Content-Type': 'application/json', apikey: 'sb_publishable_Anms_YAih0GhtNJ3fVYEnA_wMsv8TA9' },
+        body: JSON.stringify({ p_site: site, p_visitor: visitor, p_state: state() })
+      }).catch(function () {});
+    }
+    ping();
+    setInterval(ping, 45000);
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') ping(); });
   } catch (e) {}
 })();
