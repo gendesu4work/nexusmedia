@@ -191,7 +191,7 @@ td.hit{color:var(--green);font-weight:700}td.miss{color:var(--red);font-weight:7
 .res{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
 .res div{background:var(--raise);border-radius:10px;padding:8px 10px}
 .res small{display:block;font-size:11px;color:var(--dim);font-weight:600}
-.res b{font:700 20px/1.2 "Barlow Condensed",sans-serif}
+.res b{font:700 20px/1.2 "Barlow Condensed",sans-serif;overflow-wrap:anywhere}
 .res em{display:block;font-style:normal;font-size:11px;color:var(--dim)}
 .verdict{font-size:13px;margin:10px 0 0}
 .warn{list-style:none;margin:12px 0 0;padding:0;font-size:12px;color:var(--dim)}
@@ -266,7 +266,8 @@ const teamBy = id => TEAMS.find(t=>t.id===id);
 
 let slip = load('pc-slip', []);
 const st = load('pc-state', {});
-const bet = load('parlay-bet', {basis:10, odds:'', stake:'10'});
+const bet = load('parlay-bet', {basis:10, odds:'', stake:'100'});
+const peso = n => '₱' + n.toLocaleString('en-PH', {minimumFractionDigits:2, maximumFractionDigits:2});
 const cache = {}, people = {};
 let sel = null, todayIds = new Set(), games = [], browse = {mode:'home'};
 const S = id => st[id] ||= {stat:'pts', lines:{}, under:false, range:10};
@@ -485,7 +486,7 @@ function payout(prob){
     : diff > 0 ? `These stats give it a better chance (${pctS(prob)}) than the book's price implies (${pctS(imp)}).`
     : `The book's price implies a better chance (${pctS(imp)}) than these stats do (${pctS(prob)}).`;
   return `<div class="res">
-    <div><small>Pays</small><b>${pay==null?'–':'$'+pay.toFixed(2)}</b><em>${pay==null?'':'profit $'+(pay-stv).toFixed(2)}</em></div>
+    <div><small>Pays</small><b>${pay==null?'–':peso(pay)}</b><em>${pay==null?'':'profit '+peso(pay-stv)}</em></div>
     <div><small>Book chance</small><b>${pctS(imp)}</b><em>${o>0?'+':''}${o}</em></div>
     <div><small>Stats chance</small><b class="${pc(prob)}">${pctS(prob)}</b><em>fair ${fair(prob)}</em></div></div>
     <p class="verdict">${esc(v)}</p>`;
@@ -525,7 +526,7 @@ function drawSlip(){
       ${tog?`<p class="tog">All hit together in <b>${tog.hits} of ${tog.n}</b> games they shared${bet.basis>0?` (last ${bet.basis})`:''}.</p>`:''}
       <div class="blabel">Based on</div>
       <div class="basis" role="group" aria-label="Based on">${BASES.map(([lb,n])=>`<button class="${n===bet.basis?'on':''}" data-basis="${n}" aria-pressed="${n===bet.basis}">${lb}</button>`).join('')}</div>
-      <div class="odds"><label>Book odds<input id="odds" placeholder="+650" value="${esc(bet.odds)}"></label><label>Stake ($)<input id="stake" inputmode="decimal" placeholder="10" value="${esc(bet.stake)}"></label></div>
+      <div class="odds"><label>Book odds<input id="odds" placeholder="+650" value="${esc(bet.odds)}"></label><label>Stake (₱)<input id="stake" inputmode="decimal" placeholder="100" value="${esc(bet.stake)}"></label></div>
       <div id="payout">${payout(p||0)}</div>
       ${warns.length?`<ul class="warn">${warns.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`:''}
     </div>
