@@ -395,6 +395,9 @@ dialog#settings::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(3px)}
 .setbody{overflow-y:auto;padding:4px 18px 22px;overscroll-behavior:contain}
 .setsec h3{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin:20px 0 10px}
 .setrow{display:flex;align-items:center;gap:14px;background:var(--raise);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.acav{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:var(--acc-ink);font-weight:800;font-size:16px}
+.uppay a,.fine a{color:var(--acc-tx)}
+a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .setrow>div{flex:1;min-width:0}.setrow b{font-size:14px}.setrow p{font-size:12px;color:var(--dim);margin-top:3px;line-height:1.4}
 .switch{flex:none;width:48px;height:28px;border-radius:99px;background:var(--raise2);border:1px solid var(--line);position:relative;transition:background .2s}
 .switch i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--dim);transition:transform .2s,background .2s}
@@ -882,6 +885,13 @@ function drawSettings(){
     </div>
     <div class="setsec"><h3>Theme</h3>
       <div class="themes" role="radiogroup" aria-label="Theme">${Object.entries(PCTheme.THEMES).map(([k,[name,acc]])=>`<button role="radio" aria-checked="${k===theme}" class="thm${k===theme?' on':''}${!isPro()&&!FREE_THEMES.has(k)?' lk':''}" ${!isPro()&&!FREE_THEMES.has(k)?'data-upgrade="themes"':`data-theme="${k}"`}>${themePreview(acc, shown)}<b>${!isPro()&&!FREE_THEMES.has(k)?LOCK:''}${esc(name)}${k===theme?'<span>✓</span>':''}</b></button>`).join('')}</div>
+    </div>
+    <div class="setsec"><h3>Account</h3>${(a => a ? `
+      <div class="setrow"><span class="acav">${esc((a.name||'?')[0].toUpperCase())}</span><div><b>${esc(a.name)}</b><p>${esc(a.email)} · preview account on this device</p></div>
+        <button class="btn sm" data-signout>Sign out</button></div>` : `
+      <div class="setrow"><div><b>Not signed in</b><p>Sign in to keep your slips on every device and unlock Pro once.</p></div>
+        <a class="btn sm pri" href="login/">Sign in</a></div>
+      <p class="fine" style="margin-top:8px">New here? <a href="login/#signup">Create an account</a></p>`)(account())}
     </div>
     <div class="setsec"><h3>Parlay Check Pro</h3>
       <div class="setrow"><div><b>${isPro() ? '⭐ Pro is on' : 'Free version'}</b><p>${isPro() ? 'Every feature is unlocked on this device.' : 'Quarter stats, value check, unlimited bets and more are locked.'}</p></div>
@@ -1615,6 +1625,7 @@ function openUpgrade(why, id){
       <ul class="upfeats">${PRO_FEATS.map(([k,t,dsc])=>`<li class="${k===why?'hl':''}"><i>✓</i><span><b>${esc(t)}</b>${esc(dsc)}</span></li>`).join('')}</ul>
       ${pro ? '' : `<button class="btn pri upbuy" data-buy>Unlock Pro · ₱249</button>
       <p class="uppay">GCash · Maya · Card. Pay once, no subscription.</p>
+      ${account() ? '' : '<p class="uppay">Have an account? <a href="login/">Sign in</a> · <a href="login/#signup">Create one</a></p>'}
       ${canLook ? `<button class="btn uplook" data-uselook="${esc(lookId)}">⭐ Use today's free Pro look on ${esc(lookName.split(' ').slice(-1)[0] || 'this player')}</button><p class="uppay">One player a day, everything unlocked until midnight.</p>` : ''}`}
       <p class="upfine">Stats research only. Past results don't guarantee the next game. For 18+.</p>
     </div>`;
@@ -1626,6 +1637,7 @@ function proChanged(){
   drawPro(); persist(); drawResearch(); drawSlip(); drawNews(); drawPicks();
   if ($('#settings').open) drawSettings();
 }
+function account(){ try { return JSON.parse(localStorage.getItem('cmp-account')); } catch { return null; } }
 function drawPro(){
   const b = $('#probtn'); if (!b) return;
   b.classList.toggle('on', isPro());
@@ -1633,7 +1645,7 @@ function drawPro(){
   b.title = isPro() ? 'Parlay Check Pro is on' : 'Unlock Parlay Check Pro · ₱249';
 }
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-upgrade],[data-closeup],[data-buy],[data-uselook],[data-prodemo]'); if (!t) return;
+  const t = e.target.closest('[data-upgrade],[data-closeup],[data-buy],[data-uselook],[data-prodemo],[data-signout]'); if (!t) return;
   const ds = t.dataset;
   if (ds.upgrade) { e.preventDefault(); e.stopPropagation(); if ($('#settings').open && ds.upgrade !== 'settings' && ds.upgrade !== 'themes') {} if ($('#settings').open) $('#settings').close(); return openUpgrade(ds.upgrade, ds.id); }
   if ('closeup' in ds) return $('#upgrade').close();
@@ -1641,6 +1653,7 @@ document.addEventListener('click', e => {
     $('#upgrade').close(); toast('Payments are coming soon. Use Settings → Try Pro (demo) to preview Pro.'); return;
   }
   if (ds.uselook) { save('cmp-look', {day: todayKey(), id: ds.uselook}); $('#upgrade').close(); toast('Free Pro look unlocked until midnight'); return proChanged(); }
+  if ('signout' in ds) { try { localStorage.removeItem('cmp-account'); } catch {} toast('Signed out'); return drawSettings(); }
   if ('prodemo' in ds) { try { isPro() ? localStorage.removeItem('cmp-pro') : localStorage.setItem('cmp-pro','1'); } catch {} toast(isPro() ? 'Pro demo on' : 'Back to the free version'); return proChanged(); }
 }, true);
 $('#upgrade').addEventListener('click', e => { if (e.target.id === 'upgrade') e.target.close(); });
