@@ -347,6 +347,8 @@ const teamBy = id => TEAMS.find(t=>t.id===id);
 let slip = load('pc-slip', []);
 const st = load('pc-state', {});
 const bet = load('parlay-bet', {basis:10, odds:'', stake:'100'});
+// Odds format: 'dec' = decimal like x3.80 (Philippine books), 'us' = American like +280. Old saves with +/- odds stay American.
+bet.fmt ||= /^\s*[+-]/.test(bet.odds||'') ? 'us' : 'dec';
 const peso = n => '₱' + n.toLocaleString('en-PH', {minimumFractionDigits:2, maximumFractionDigits:2});
 const cache = {}, people = {};
 let sel = null, todayIds = new Set(), games = [], browse = {mode:'home'};
@@ -472,8 +474,21 @@ const pc = p => p==null ? '' : p>=0.6 ? 'g' : p<0.35 ? 'r' : 'a';
 const rc = r => !r ? '' : r.pct>=0.6 ? 'g' : r.pct<0.5 ? 'r' : 'a';
 const pbg = p => p>=0.6 ? 'var(--green)' : p<0.35 ? 'var(--red)' : 'var(--amber)';
 const toDec = o => o > 0 ? 1 + o/100 : 1 + 100/(-o);
-const fair = p => !p || p>=1 ? '–' : p>=0.5 ? '-'+Math.round(100*p/(1-p)) : '+'+Math.round(100*(1-p)/p);
-const parseOdds = v => { const n = parseFloat(String(v).trim()); return isNaN(n) || Math.abs(n) < 100 ? null : n; };
+// Odds are handled as decimal (total return per ₱1 staked) and shown in the chosen format.
+const fmtOdds = dec => !dec || !isFinite(dec) || dec <= 1 ? '–'
+  : bet.fmt === 'us' ? (dec >= 2 ? '+'+Math.round((dec-1)*100) : '-'+Math.round(100/(dec-1)))
+  : 'x' + (dec < 10 ? dec.toFixed(2) : dec < 100 ? dec.toFixed(1) : Math.round(dec).toLocaleString('en-PH'));
+const fair = p => !p || p >= 1 ? '–' : fmtOdds(1/p);
+// Accepts x3.8, 3.8, 3,8, 3.8x (decimal) and +280 / -150 (American). A leading x always means decimal,
+// a leading + or - always means American; a bare number follows the chosen format.
+function parseOdds(v){
+  let t = String(v ?? '').trim().toLowerCase().replace(/\s+/g,'').replace(',', '.');
+  if (!t) return null;
+  const xd = /^[x×@]|[x×]$/.test(t); t = t.replace(/^[x×@]+|[x×]+$/g, '');
+  const n = parseFloat(t); if (isNaN(n) || !/^[+-]?\d*\.?\d+$/.test(t)) return NaN;
+  if (!xd && (/^[+-]/.test(t) || bet.fmt === 'us')) return Math.abs(n) >= 100 ? toDec(n) : NaN;
+  return n > 1 ? n : NaN;
+}
 
 function addLeg(id){
   if (inSlip(id)) { slip = slip.filter(l=>l.id!==id); toast('Removed from slip'); }
@@ -752,15 +767,16 @@ function together(ids){
   return {hits, n:dates.length};
 }
 function payout(prob){
-  const o = parseOdds(bet.odds), stv = parseFloat(bet.stake);
-  if (o == null) return `<p class="verdict dim">Enter your book's parlay odds, like +650, to see the payout and compare.</p>`;
-  const dec = toDec(o), imp = 1/dec, pay = isNaN(stv) ? null : stv*dec, diff = prob - imp;
+  const dec = parseOdds(bet.odds), stv = parseFloat(bet.stake), us = bet.fmt === 'us';
+  if (dec == null) return `<p class="verdict dim">Enter your book's parlay odds, like ${us?'+650':'x7.50'}, to see the payout and compare.</p>`;
+  if (isNaN(dec)) return `<p class="verdict a">Those odds don't look right. ${us?'American odds are +100 or more, or -100 or less, like +650 or -150.':'Decimal odds are above 1, like x1.10, x2.00 or x3.80.'}</p>`;
+  const imp = 1/dec, pay = isNaN(stv) ? null : stv*dec, diff = prob - imp;
   const v = Math.abs(diff) < 0.02 ? 'The stats and the book roughly agree on this parlay.'
     : diff > 0 ? `These stats give it a better chance (${pctS(prob)}) than the book's price implies (${pctS(imp)}).`
     : `The book's price implies a better chance (${pctS(imp)}) than these stats do (${pctS(prob)}).`;
   return `<div class="res">
     <div><small>Pays</small><b>${pay==null?'–':peso(pay)}</b><em>${pay==null?'':'profit '+peso(pay-stv)}</em></div>
-    <div><small>Book chance</small><b>${pctS(imp)}</b><em>${o>0?'+':''}${o}</em></div>
+    <div><small>Book chance</small><b>${pctS(imp)}</b><em>${esc(fmtOdds(dec))}</em></div>
     <div><small>Stats chance</small><b class="${pc(prob)}">${pctS(prob)}</b><em>fair ${fair(prob)}</em></div></div>
     <p class="verdict">${esc(v)}</p>`;
 }
@@ -800,7 +816,9 @@ function drawSlip(){
       ${tog?`<p class="tog">All hit together in <b>${tog.hits} of ${tog.n}</b> games they shared${bet.basis>0?` (last ${bet.basis})`:''}.</p>`:''}
       <div class="blabel">Based on</div>
       <div class="basis" role="group" aria-label="Based on">${BASES.map(([lb,n])=>`<button class="${n===bet.basis?'on':''}" data-basis="${n}" aria-pressed="${n===bet.basis}">${lb}</button>`).join('')}</div>
-      <div class="odds"><label>Book odds<input id="odds" placeholder="+650" value="${esc(bet.odds)}"></label><label>Stake (₱)<input id="stake" inputmode="decimal" placeholder="100" value="${esc(bet.stake)}"></label></div>
+      <div class="blabel">Odds format</div>
+      <div class="basis" role="group" aria-label="Odds format">${[['dec','Decimal (x2.50)'],['us','American (+150)']].map(([k,lb])=>`<button class="${bet.fmt===k?'on':''}" data-fmt="${k}" aria-pressed="${bet.fmt===k}">${lb}</button>`).join('')}</div>
+      <div class="odds"><label>Book odds<input id="odds" placeholder="${bet.fmt==='us'?'+650':'x7.50'}" inputmode="${bet.fmt==='us'?'text':'decimal'}" value="${esc(bet.odds)}"></label><label>Stake (₱)<input id="stake" inputmode="decimal" placeholder="100" value="${esc(bet.stake)}"></label></div>
       <div id="payout">${payout(p||0)}</div>
       ${warns.length?`<ul class="warn">${warns.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`:''}
     </div>
@@ -830,6 +848,12 @@ document.addEventListener('click', e => {
   if ('clear' in ds) { slip = []; persist(); drawSlip(); drawResearch(); return; }
   if (ds.retry) { delete cache[ds.retry]; loadPlayer(ds.retry); drawResearch(); return; }
   if (ds.basis) { bet.basis = +ds.basis; persist(); return drawSlip(); }
+  if (ds.fmt) {
+    // Convert the typed odds so switching format keeps the same price.
+    const dec = parseOdds(bet.odds); bet.fmt = ds.fmt;
+    if (dec && !isNaN(dec)) bet.odds = ds.fmt === 'us' ? fmtOdds(dec) : String(+dec.toFixed(2));
+    persist(); return drawSlip();
+  }
   if (!id) return;
   const s = S(id);
   if (ds.stat) s.stat = ds.stat;
