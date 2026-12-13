@@ -130,6 +130,14 @@ nav.tabs{display:none}
 .seg{display:flex;gap:2px;overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px;margin:14px 0 0;scrollbar-width:none}
 .seg button{flex:1 0 auto;min-height:34px;padding:0 12px;border-radius:9px;font-size:13px;font-weight:500;color:var(--dim)}
 .seg button.on{background:var(--raise2);color:var(--ink);font-weight:700}
+.seg.q{margin-top:6px}
+.seg.q button.on{background:var(--green);color:#04150b}
+.qhead{display:flex;align-items:baseline;gap:8px;padding:14px 14px 4px}
+.qhead .tt{padding:0}
+.qhead small{margin-left:auto;font-size:12px;color:var(--dim)}
+td.qon,th.qon{background:rgba(46,212,122,.08)}
+tr.qavg td{font-weight:700;background:var(--raise)}
+.qload{font-size:12px;color:var(--dim);padding:0 14px 10px}
 .panelbox{background:var(--panel);border:1px solid var(--line);border-radius:18px;margin-top:12px;overflow:hidden}
 .kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--line)}
 .kpis>div{padding:12px 14px;border-right:1px solid var(--line)}
@@ -287,6 +295,9 @@ const STATS = {
 };
 const SHORT = {pts:'Points',reb:'Rebs',ast:'Assists','3pm':'3PM',pra:'PRA',pa:'P+A',pr:'P+R',ra:'R+A',stl:'Steals',blk:'Blocks'};
 const ALIAS = {points:'pts',rebounds:'reb',rebs:'reb',assists:'ast','3pt':'3pm','3ptm':'3pm',threes:'3pm'};
+const PARTS = [['','Game'],['1q','1Q'],['2q','2Q'],['3q','3Q'],['4q','4Q'],['1h','1H'],['2h','2H']];
+const PERIODS = {'1q':q=>q===1, '2q':q=>q===2, '3q':q=>q===3, '4q':q=>q===4, '1h':q=>q<=2, '2h':q=>q>=3};
+const PART_NAME = {'':'Full game','1q':'1st quarter','2q':'2nd quarter','3q':'3rd quarter','4q':'4th quarter','1h':'1st half','2h':'2nd half (incl. OT)'};
 const RANGES = [['L5',5],['L10',10],['L20',20],['Season',0]];
 const BASES = [['L5',5],['L10',10],['L20',20],['Season',0],['Blend',-1]];
 const TEAMS = [["1","ATL","Atlanta Hawks"],["2","BOS","Boston Celtics"],["17","BKN","Brooklyn Nets"],["30","CHA","Charlotte Hornets"],["4","CHI","Chicago Bulls"],["5","CLE","Cleveland Cavaliers"],["6","DAL","Dallas Mavericks"],["7","DEN","Denver Nuggets"],["8","DET","Detroit Pistons"],["9","GS","Golden State Warriors"],["10","HOU","Houston Rockets"],["11","IND","Indiana Pacers"],["12","LAC","LA Clippers"],["13","LAL","Los Angeles Lakers"],["29","MEM","Memphis Grizzlies"],["14","MIA","Miami Heat"],["15","MIL","Milwaukee Bucks"],["16","MIN","Minnesota Timberwolves"],["3","NO","New Orleans Pelicans"],["18","NY","New York Knicks"],["25","OKC","Oklahoma City Thunder"],["19","ORL","Orlando Magic"],["20","PHI","Philadelphia 76ers"],["21","PHX","Phoenix Suns"],["22","POR","Portland Trail Blazers"],["23","SAC","Sacramento Kings"],["24","SA","San Antonio Spurs"],["28","TOR","Toronto Raptors"],["26","UTAH","Utah Jazz"],["27","WSH","Washington Wizards"]]
@@ -299,7 +310,52 @@ const bet = load('parlay-bet', {basis:10, odds:'', stake:'100'});
 const peso = n => '₱' + n.toLocaleString('en-PH', {minimumFractionDigits:2, maximumFractionDigits:2});
 const cache = {}, people = {};
 let sel = null, todayIds = new Set(), games = [], browse = {mode:'home'};
-const S = id => st[id] ||= {stat:'pts', lines:{}, under:false, range:10};
+const S = id => st[id] ||= {stat:'pts', lines:{}, under:false, range:10, part:''};
+
+/* Quarter stats: ESPN's game log only has full-game totals, so each game's play-by-play is
+   loaded and counted per period. Finished games never change, so results are kept in localStorage. */
+const SUM = `${SITE}/summary?event=`;
+const QK = ['pts','reb','ast','tpm','stl','blk','to'];
+const qdata = load('pc-q', {}), qbusy = {}, qerr = {}, qqueue = [];
+let qactive = 0, qdrawT;
+function parsePlays(plays){
+  const out = {};
+  const P = (pid, q) => ((out[pid] ||= {})[q] ||= [0,0,0,0,0,0,0]);
+  for (const p of plays) {
+    const q = p.period?.number, ids = (p.participants||[]).map(x=>x.athlete?.id);
+    if (!q || !ids[0]) continue;
+    const t = (p.text||'').toLowerCase(), ty = (p.type?.text||'').toLowerCase();
+    if (p.scoringPlay && p.scoreValue) { const a = P(ids[0],q); a[0] += p.scoreValue; if (p.scoreValue === 3) a[3]++; if (ids[1] && t.includes('assist')) P(ids[1],q)[2]++; }
+    if (ty.includes('rebound') && !t.includes('team')) P(ids[0],q)[1]++;
+    if (t.includes(' blocks ') && ids[1]) P(ids[1],q)[5]++;
+    if (ty.includes('turnover') || t.includes('turnover')) { if (!t.includes('team')) P(ids[0],q)[6]++; if (t.includes('steal') && ids[1]) P(ids[1],q)[4]++; }
+  }
+  return out;
+}
+function saveQ(){
+  const keys = Object.keys(qdata);
+  if (keys.length > 400) keys.slice(0, keys.length-400).forEach(k => delete qdata[k]);
+  save('pc-q', qdata);
+}
+function needQ(evs){
+  evs.forEach(ev => { if (ev && !qdata[ev] && !qbusy[ev] && !qerr[ev]) { qbusy[ev] = 1; qqueue.push(ev); } });
+  pumpQ();
+}
+function pumpQ(){
+  while (qactive < 4 && qqueue.length) {
+    const ev = qqueue.shift(); qactive++;
+    getJSON(SUM + ev).then(s => {
+      if (!(s.plays||[]).length) throw new Error('no play-by-play');
+      qdata[ev] = parsePlays(s.plays); saveQ();
+    }).catch(e => { qerr[ev] = e.message; }).finally(() => {
+      delete qbusy[ev]; qactive--; pumpQ();
+      clearTimeout(qdrawT); qdrawT = setTimeout(() => { if (sel) drawResearch(); drawSlip(); }, 150);
+    });
+  }
+}
+const sumQ = (ps, pred) => { const o = {pts:0,reb:0,ast:0,tpm:0,stl:0,blk:0,to:0}; for (const q in ps) if (pred(+q)) QK.forEach((k,i) => o[k] += ps[q][i]); return o; };
+const qv = (g, id, part) => qdata[g.ev] ? {...g, ...sumQ(qdata[g.ev][id] || {}, PERIODS[part]), min:null} : null;
+const qprog = gs => ({done: gs.filter(g=>qdata[g.ev]).length, bad: gs.filter(g=>qerr[g.ev]).length, n: gs.length});
 const D = id => cache[id]?.games ? cache[id] : null;
 const inSlip = id => slip.some(l=>l.id===id);
 const persist = () => { save('pc-slip', slip); save('pc-state', st); save('parlay-bet', bet); };
@@ -317,7 +373,7 @@ function loadPlayer(id){
       if (/preseason/i.test(s.displayName)) continue;
       for (const c of (s.categories||[])) for (const e of (c.events||[])) {
         const v = e.stats, ev = (log.events||{})[e.eventId] || {};
-        gs.push({date: ev.gameDate ? new Date(ev.gameDate) : null, opp:(ev.atVs==='@'?'@':'vs ')+(ev.opponent?.abbreviation||''), res:ev.gameResult||'', score:ev.score||'',
+        gs.push({ev:e.eventId, date: ev.gameDate ? new Date(ev.gameDate) : null, opp:(ev.atVs==='@'?'@':'vs ')+(ev.opponent?.abbreviation||''), res:ev.gameResult||'', score:ev.score||'',
           min:num(v[I.min]), pts:num(v[I.pts]), reb:num(v[I.reb]), ast:num(v[I.ast]), tpm:num((v[I.tp]||'0').split('-')[0]), stl:num(v[I.stl]), blk:num(v[I.blk]), to:num(v[I.to])});
       }
     }
@@ -336,13 +392,30 @@ function loadPlayer(id){
 function refresh(id){ if (id === sel) drawResearch(); if (inSlip(id)) drawSlip(); stamp(); }
 function stamp(){ $('#upd').textContent = 'Updated ' + new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}); }
 
+const lkey = (s, stat) => stat + (s.part ? '@'+s.part : '');
 function lineFor(id, stat){
-  const s = S(id); stat ||= s.stat;
-  if (s.lines[stat] == null) { const d = D(id); if (!d) return null; s.lines[stat] = d.games.length ? Math.floor(avg(d.games, STATS[stat][1])) + 0.5 : 0.5; }
-  return s.lines[stat];
+  const s = S(id); stat ||= s.stat; const k = lkey(s, stat);
+  if (s.lines[k] == null) {
+    const d = D(id); if (!d) return null;
+    // Full game: season average. Quarter/half: last 10 games, once they have loaded.
+    const base = s.part ? d.games.slice(0,10) : d.games, gs = s.part ? pick(id, 10) : d.games;
+    const v = gs.length ? Math.floor(avg(gs, STATS[stat][1])) + 0.5 : 0.5;
+    if (s.part && qprog(base).done + qprog(base).bad < base.length) return v;
+    s.lines[k] = v;
+  }
+  return s.lines[k];
 }
 const won = (v,l,u) => v===l ? null : (u ? v<l : v>l);
-const pick = (id,n) => { const d = D(id); return d ? (n ? d.games.slice(0,n) : d.games) : []; };
+// Games for player id (last n, or all). With a quarter/half picked, each game holds that period's stats;
+// games whose play-by-play hasn't loaded are left out (and requested unless lazy).
+const pick = (id,n,lazy) => {
+  const d = D(id); if (!d) return [];
+  const gs = n ? d.games.slice(0,n) : d.games, part = S(id).part;
+  if (!part) return gs;
+  if (!lazy) needQ(gs.map(g=>g.ev));
+  return gs.map(g=>qv(g,id,part)).filter(Boolean);
+};
+const full = (id,n) => { const d = D(id); return d ? (n ? d.games.slice(0,n) : d.games) : []; };
 function rate(id, gs){
   if (!gs.length) return null;
   const s = S(id), f = STATS[s.stat][1], l = lineFor(id);
@@ -504,12 +577,34 @@ function chart(id){
 function logTable(id){
   const s = S(id), f = STATS[s.stat][1], l = lineFor(id), gs = pick(id, s.range);
   const base = {pts:'PTS',reb:'REB',ast:'AST','3pm':'3PM',stl:'STL',blk:'BLK'};
-  const cols = [['MIN','min'],['PTS','pts'],['REB','reb'],['AST','ast'],['3PM','tpm'],['STL','stl'],['BLK','blk'],['TO','to']];
+  const cols = [['MIN','min'],['PTS','pts'],['REB','reb'],['AST','ast'],['3PM','tpm'],['STL','stl'],['BLK','blk'],['TO','to']].filter(c => !s.part || c[1]!=='min');
   const combo = !base[s.stat];
-  return `<div class="tt">Game log</div><div class="scroll"><table><thead><tr><th>Date</th><th>Opp</th><th>Result</th>${cols.map(c=>`<th>${c[0]}</th>`).join('')}${combo?`<th>${esc(SHORT[s.stat])}</th>`:''}</tr></thead><tbody>
+  return `<div class="tt">Game log${s.part?' · '+esc(PART_NAME[s.part]):''}</div><div class="scroll"><table><thead><tr><th>Date</th><th>Opp</th><th>Result</th>${cols.map(c=>`<th>${c[0]}</th>`).join('')}${combo?`<th>${esc(SHORT[s.stat])}</th>`:''}</tr></thead><tbody>
     ${gs.map(g => { const v = f(g), w = won(v,l,s.under), cl = w===null?'':w?'hit':'miss';
       return `<tr><td>${esc(fmtD(g.date))}</td><td>${esc(g.opp)}</td><td>${esc(g.res)} ${esc(g.score)}</td>${cols.map(([c,k])=>`<td class="${!combo && base[s.stat]===c ? cl : ''}">${g[k]}</td>`).join('')}${combo?`<td class="${cl}">${v}</td>`:''}</tr>`; }).join('')}
     </tbody></table></div>`;
+}
+function quarters(id){
+  const s = S(id), f = STATS[s.stat][1], gs = full(id, s.range);
+  if (!gs.length) return '';
+  needQ(gs.map(g=>g.ev));
+  const pr = qprog(gs);
+  const rows = gs.filter(g=>qdata[g.ev]).map(g => {
+    const ps = qdata[g.ev][id] || {}, ot = Object.keys(ps).some(q=>+q>4) || Object.values(qdata[g.ev]).some(p=>Object.keys(p).some(q=>+q>4));
+    return {g, q:[1,2,3,4].map(n => f(sumQ(ps, x=>x===n))), ot: ot ? f(sumQ(ps, x=>x>4)) : null, tot: f(sumQ(ps, ()=>true))};
+  });
+  const anyOT = rows.some(r=>r.ot!=null);
+  const on = n => s.part===n+'q' || (s.part==='1h' && n<=2) || (s.part==='2h' && n>=3) ? ' qon' : '';
+  const otOn = s.part==='2h' ? ' qon' : '';
+  const a = k => rows.length ? f1(avg(rows, k)) : '–';
+  const otRows = rows.filter(r=>r.ot!=null);
+  const loading = pr.done + pr.bad < pr.n ? `<div class="qload">Loading play-by-play… ${pr.done} of ${pr.n} games</div>`
+    : pr.bad ? `<div class="qload">${pr.bad} game${pr.bad>1?'s have':' has'} no play-by-play from ESPN and ${pr.bad>1?'are':'is'} left out.</div>` : '';
+  return `<div class="qhead"><div class="tt">${esc(SHORT[s.stat])} by quarter</div><small>${s.range?'Last '+s.range:'Season'} · ${rows.length} games</small></div>${loading}
+    ${rows.length?`<div class="scroll"><table><thead><tr><th>Date</th><th>Opp</th><th>Result</th>${[1,2,3,4].map(n=>`<th class="${on(n)}">Q${n}</th>`).join('')}${anyOT?`<th class="${otOn}">OT</th>`:''}<th>Game</th></tr></thead><tbody>
+      <tr class="qavg"><td>Average</td><td></td><td></td>${[1,2,3,4].map(n=>`<td class="${on(n)}">${a(r=>r.q[n-1])}</td>`).join('')}${anyOT?`<td class="${otOn}">${otRows.length?f1(avg(otRows,r=>r.ot)):'–'}</td>`:''}<td>${a(r=>r.tot)}</td></tr>
+      ${rows.map(r=>`<tr><td>${esc(fmtD(r.g.date))}</td><td>${esc(r.g.opp)}</td><td>${esc(r.g.res)} ${esc(r.g.score)}</td>${r.q.map((v,i)=>`<td class="${on(i+1)}">${v}</td>`).join('')}${anyOT?`<td class="${otOn}">${r.ot==null?'–':r.ot}</td>`:''}<td>${r.tot}</td></tr>`).join('')}
+    </tbody></table></div>`:''}`;
 }
 function drawResearch(){
   const el = $('#research');
@@ -531,6 +626,8 @@ function drawResearch(){
   if (c.err) { el.innerHTML = head + strip + `<div class="rwrap"><p class="r">Could not load this player (${esc(c.err)}).</p><button class="btn" data-retry="${esc(sel)}">Try again</button></div>`; return; }
   const id = sel, d = D(id), s = S(id), f = STATS[s.stat][1], l = lineFor(id), gs = pick(id, s.range), r = rate(id, gs), a = avg(gs, f);
   const good = s.under ? a < l : a > l, last = d.games[0], on = inSlip(id), rl = s.range ? 'L'+s.range : 'season';
+  const fg = full(id, s.range), fa = avg(fg, f), pr = s.part ? qprog(fg) : null, busy = pr && pr.done + pr.bad < pr.n;
+  const rangeBtn = n => { if (!s.part) return rate(id, pick(id,n)); const b = full(id,n), p = qprog(b); return p.done + p.bad < p.n ? 'wait' : rate(id, pick(id,n,true)); };
   el.innerHTML = head + strip + `<div class="rwrap">
     <div class="hero"><div class="hinfo">
         <h1>${esc(d.name)}</h1>
@@ -540,18 +637,23 @@ function drawResearch(){
       </div><img src="${esc(d.img)}" alt=""></div>
     ${d.note?`<p class="note">${esc(d.note)}</p>`:''}
     <div class="seg" role="tablist">${Object.keys(STATS).map(k=>`<button role="tab" aria-selected="${k===s.stat}" class="${k===s.stat?'on':''}" data-stat="${k}" data-id="${esc(id)}">${SHORT[k]}</button>`).join('')}</div>
+    <div class="seg q" role="group" aria-label="Quarter">${PARTS.map(([k,lb])=>`<button aria-pressed="${k===(s.part||'')}" class="${k===(s.part||'')?'on':''}" data-part="${k}" data-id="${esc(id)}" title="${esc(PART_NAME[k])}">${lb}</button>`).join('')}</div>
     <div class="panelbox">
+      ${busy?`<div class="qload" style="padding-top:10px">Loading ${esc(PART_NAME[s.part].toLowerCase())} stats… ${pr.done} of ${pr.n} games</div>`:''}
       <div class="kpis">
         <div><small>Line</small><span class="stepper"><button data-step="-0.5" data-id="${esc(id)}" aria-label="Lower line">−</button><input data-line="${esc(id)}" value="${esc(l)}" inputmode="decimal" aria-label="Line"><button data-step="0.5" data-id="${esc(id)}" aria-label="Raise line">+</button></span></div>
         <div><small>Pick</small><span class="ou"><button class="${s.under?'':'on'}" data-ou="0" data-id="${esc(id)}">Over</button><button class="${s.under?'on':''}" data-ou="1" data-id="${esc(id)}">Under</button></span></div>
         <div><small>Hit rate ${rl}</small><b class="${rc(r)}">${r?Math.round(r.pct*100)+'%':'–'}</b><em>${r?r.h+' of '+r.n:''}</em></div>
         <div><small>Average ${rl}</small><b class="${gs.length?(good?'g':'r'):''}">${gs.length?f1(a):'–'}</b></div>
-        <div><small>Season average</small><b>${d.games.length?f1(avg(d.games,f)):'–'}</b><em>${d.games.length} gp</em></div>
-        <div><small>Minutes ${rl}</small><b>${gs.length?f1(avg(gs,g=>g.min)):'–'}</b></div>
+        ${s.part ? `<div><small>Full game avg ${rl}</small><b>${fg.length?f1(fa):'–'}</b></div>
+        <div><small>Share of game</small><b>${gs.length&&fa?Math.round(a/fa*100)+'%':'–'}</b><em>${esc(PART_NAME[s.part].replace(' (incl. OT)',''))}</em></div>`
+        : `<div><small>Season average</small><b>${d.games.length?f1(avg(d.games,f)):'–'}</b><em>${d.games.length} gp</em></div>
+        <div><small>Minutes ${rl}</small><b>${gs.length?f1(avg(gs,g=>g.min)):'–'}</b></div>`}
       </div>
       ${chart(id)}
-      <div class="ranges">${RANGES.map(([lb,n])=>{const rr=rate(id,pick(id,n));return `<button class="${n===s.range?'on':''}" data-range="${n}" data-id="${esc(id)}">${lb}<b class="${rc(rr)}">${rr?Math.round(rr.pct*100)+'%':'–'}</b></button>`}).join('')}</div>
+      <div class="ranges">${RANGES.map(([lb,n])=>{const rr=rangeBtn(n);return `<button class="${n===s.range?'on':''}" data-range="${n}" data-id="${esc(id)}">${lb}<b class="${rr==='wait'?'dim':rc(rr)}">${rr==='wait'?'…':rr?Math.round(rr.pct*100)+'%':'–'}</b></button>`}).join('')}</div>
     </div>
+    <div class="panelbox">${quarters(id)}</div>
     <div class="panelbox">${logTable(id)}</div>
     ${last?`<p class="note">Last game ${esc(fmtD(last.date))} ${esc(last.opp)}: ${last.pts} pts, ${last.reb} reb, ${last.ast} ast, ${last.tpm} 3PM in ${last.min} min (${esc(last.res)} ${esc(last.score)}).</p>`:''}
   </div>`;
@@ -596,6 +698,7 @@ function drawSlip(){
         <button class="x" data-remove="${esc(id)}" aria-label="Remove ${esc(l.name)}">×</button></div>
       ${d ? `<div class="lc">
         <select data-prop="${esc(id)}" aria-label="Prop">${Object.keys(STATS).map(k=>`<option value="${k}" ${k===s.stat?'selected':''}>${STATS[k][0]}</option>`).join('')}</select>
+        <select data-qpart="${esc(id)}" aria-label="Quarter">${PARTS.map(([k])=>`<option value="${k}" ${k===(s.part||'')?'selected':''}>${esc(PART_NAME[k].replace(' (incl. OT)',''))}</option>`).join('')}</select>
         <span class="ou"><button class="${s.under?'':'on'}" data-ou="0" data-id="${esc(id)}">Over</button><button class="${s.under?'on':''}" data-ou="1" data-id="${esc(id)}">Under</button></span>
         <span class="stepper"><button data-step="-0.5" data-id="${esc(id)}" aria-label="Lower line">−</button><input data-line="${esc(id)}" value="${esc(lineFor(id))}" inputmode="decimal" aria-label="Line"><button data-step="0.5" data-id="${esc(id)}" aria-label="Raise line">+</button></span>
       </div><div class="meterline"><i style="width:${(p||0)*100}%;background:${pbg(p||0)}"></i></div>` : ''}
@@ -618,7 +721,7 @@ function drawSlip(){
       <div id="payout">${payout(p||0)}</div>
       ${warns.length?`<ul class="warn">${warns.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`:''}
     </div>
-    <p class="fine">Each leg's chance is how often the player cleared the line in the selected games, adjusted slightly so short streaks don't read as 100% or 0%. Past results don't guarantee the next game.</p></div>`;
+    <p class="fine">Each leg's chance is how often the player cleared the line in the selected games, adjusted slightly so short streaks don't read as 100% or 0%. Quarter and half stats are counted from ESPN's play-by-play. Past results don't guarantee the next game.</p></div>`;
   markAdds();
 }
 
@@ -646,8 +749,9 @@ document.addEventListener('click', e => {
   if (!id) return;
   const s = S(id);
   if (ds.stat) s.stat = ds.stat;
+  else if ('part' in ds) s.part = ds.part;
   else if (ds.range) s.range = +ds.range;
-  else if (ds.step) s.lines[s.stat] = Math.max(0, lineFor(id) + +ds.step);
+  else if (ds.step) s.lines[lkey(s, s.stat)] = Math.max(0, lineFor(id) + +ds.step);
   else if (ds.ou) s.under = ds.ou === '1';
   else return;
   changed(id);
@@ -656,7 +760,8 @@ document.addEventListener('change', e => {
   const t = e.target, ds = t.dataset;
   if (ds.leg) { const l = slip.find(l=>l.id===ds.leg); if (l) l.on = t.checked; persist(); return drawSlip(); }
   if (ds.prop) { S(ds.prop).stat = t.value; return changed(ds.prop); }
-  if (ds.line) { const v = parseFloat(t.value); if (!isNaN(v) && v >= 0) S(ds.line).lines[S(ds.line).stat] = v; return changed(ds.line); }
+  if (ds.qpart) { S(ds.qpart).part = t.value; return changed(ds.qpart); }
+  if (ds.line) { const v = parseFloat(t.value); if (!isNaN(v) && v >= 0) { const s = S(ds.line); s.lines[lkey(s, s.stat)] = v; } return changed(ds.line); }
 });
 document.addEventListener('input', e => {
   if (e.target.id !== 'odds' && e.target.id !== 'stake') return;
