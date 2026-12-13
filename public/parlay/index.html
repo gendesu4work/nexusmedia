@@ -110,7 +110,7 @@ nav.tabs{display:none}
   .app{grid-template-columns:minmax(0,1fr)}
   .panel{display:none;border-right:0}
   body[data-view=find] #find,body[data-view=research] #research,body[data-view=slip] #slip{display:block}
-  nav.tabs{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;height:calc(var(--nav) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:var(--navbg);border-top:1px solid var(--line);z-index:20}
+  nav.tabs{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;height:calc(var(--nav) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:var(--navbg);border-top:1px solid var(--line);z-index:20}
   nav.tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:600;color:var(--dim);position:relative}
   nav.tabs button svg{width:22px;height:22px}
   nav.tabs button.on{color:var(--ink)}
@@ -427,6 +427,56 @@ html.intro header .logoimg{opacity:0}
 .intro__stage svg,.intro__stage img{position:absolute;inset:0;width:100%;height:100%}
 .intro__stage .sk{stroke-dasharray:1;stroke-dashoffset:1}
 .intro__clean{opacity:0;filter:drop-shadow(0 0 28px rgb(255 110 30 / .5))}
+/* NBA News: a scrolling feed. Phones: its own tab. Desktop: a panel that slides in from the right over the slip, opened from the header. */
+.newsbtn{position:relative}.newsbtn svg{width:17px;height:17px}
+.newsbtn[aria-expanded=true]{background:color-mix(in srgb,var(--acc) 16%,var(--raise));border-color:color-mix(in srgb,var(--acc) 45%,var(--line));color:var(--acc-tx)}
+.newsbtn .dot,nav.tabs .dot{position:absolute;width:8px;height:8px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px var(--bg)}
+.newsbtn .dot{top:-3px;right:-3px}
+nav.tabs .dot{top:9px;left:calc(50% + 8px)}
+#news{display:none;background:var(--bg);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--scroll) transparent}
+@media(max-width:1099px){
+  body[data-view=news] #news{display:block;position:fixed;left:0;right:0;top:calc(var(--hdr) + var(--sat));bottom:calc(var(--nav) + var(--sab));z-index:5}
+  .nclose,.newsbtn{display:none!important}
+}
+@media(min-width:1100px){
+  #news{display:block;position:fixed;top:calc(var(--hdr) + var(--sat));right:0;bottom:0;width:440px;z-index:15;border-left:1px solid var(--line);box-shadow:-24px 0 60px rgba(0,0,0,.35);transform:translateX(105%);visibility:hidden;transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility 0s .28s}
+  body.newsopen #news{transform:none;visibility:visible;transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+}
+.nhead{position:sticky;top:0;z-index:2;background:var(--glass);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.nhead .ntop{display:flex;align-items:center;gap:10px;padding:14px 16px 8px}
+.nhead h2{margin:0;font-size:17px;font-weight:800}
+.nhead .nsub{font-size:12px;color:var(--faint);margin-left:auto}
+.nfilt{display:flex;gap:6px;padding:4px 16px 12px;overflow-x:auto;scrollbar-width:none}
+.nfilt button{flex:none;padding:6px 12px;border-radius:99px;font-size:12.5px;font-weight:600;color:var(--dim);background:var(--raise);border:1px solid var(--line)}
+.nfilt button.on{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
+.nnew{position:sticky;top:104px;z-index:3;display:flex;justify-content:center;height:0;overflow:visible}
+.nnew button{margin-top:8px;padding:7px 14px;border-radius:99px;background:var(--acc);color:var(--acc-ink);font-weight:700;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.post{display:flex;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line);cursor:pointer;transition:background .15s}
+.post:hover{background:color-mix(in srgb,var(--ink) 3%,transparent)}
+.post .pav{flex:none;width:42px;height:42px;border-radius:50%;background:var(--raise) center/72% no-repeat;border:1px solid var(--line);display:grid;place-items:center;font-weight:800;font-size:13px;color:var(--acc-tx)}
+.post .pmain{flex:1;min-width:0}
+.post .pwho{display:flex;align-items:center;gap:5px;font-size:13.5px;min-width:0;white-space:nowrap}
+.post .pwho b{flex:none;max-width:62%;overflow:hidden;text-overflow:ellipsis}
+.post .pwho span{flex:1 1 0;min-width:0;color:var(--faint);overflow:hidden;text-overflow:ellipsis}
+.post .pkind{flex:none;font-size:10.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;padding:2px 7px;border-radius:99px;background:var(--raise2);color:var(--dim);margin-left:auto}
+.post .pkind.k-recap{color:var(--acc-tx);background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.post .pkind.k-video{color:#ff6b6b;background:rgba(255,77,85,.13)}
+.post h3{margin:3px 0 0;font-size:15px;line-height:1.35;font-weight:700}
+.post p{margin:4px 0 0;font-size:14px;line-height:1.45;color:var(--dim);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.post .pimg{position:relative;margin-top:10px;border-radius:16px;overflow:hidden;border:1px solid var(--line);aspect-ratio:16/9;background:var(--raise)}
+.post .pimg img{width:100%;height:100%;object-fit:cover;display:block}
+.post .pimg .play{position:absolute;inset:0;margin:auto;width:52px;height:52px;border-radius:50%;background:rgba(0,0,0,.6);display:grid;place-items:center;color:#fff;font-size:20px;backdrop-filter:blur(4px)}
+.post .ptags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.post .ptags button{display:flex;align-items:center;gap:6px;padding:3px 10px 3px 3px;border-radius:99px;background:var(--panel);border:1px solid var(--line);font-size:12px;font-weight:600}
+.post .ptags button:hover{border-color:var(--acc)}
+.post .ptags img{width:22px;height:22px;border-radius:50%;object-fit:cover;background:var(--raise2)}
+.post .pact{display:flex;gap:18px;margin-top:10px;font-size:12.5px;color:var(--faint)}
+.post .pact a,.post .pact button{display:inline-flex;align-items:center;gap:5px;color:var(--faint)}
+.post .pact a:hover,.post .pact button:hover{color:var(--acc-tx)}
+.post .pact svg{width:15px;height:15px}
+.nskel{height:120px;margin:14px 16px;border-radius:14px;background:linear-gradient(90deg,var(--raise),var(--raise2),var(--raise));background-size:200% 100%;animation:sh 1.2s infinite linear}
+@keyframes sh{to{background-position:-200% 0}}
+.nend{padding:26px 16px 40px;text-align:center;color:var(--faint);font-size:12.5px}
 </style>
 </head>
 <body data-view="find">
@@ -435,7 +485,7 @@ html.intro header .logoimg{opacity:0}
 <header>
   <button id="home" style="display:flex;align-items:center;gap:12px" aria-label="Parlay Check home"><img class="logoimg" src="logo-mark.png" alt="" width="36" height="36">
   <div class="brand">Parlay <span>Check</span></div></button>
-  <div class="hmeta"><span class="upd" id="upd"></span><button class="btn" id="refresh" title="Reload all stats">↻ Refresh</button><button class="hbtn" data-settings aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
+  <div class="hmeta"><span class="upd" id="upd"></span><button class="btn newsbtn" data-news title="NBA news" aria-expanded="false" aria-controls="news"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h13a2 2 0 0 1 2 2v11a2 2 0 0 0 2-2V9"/><path d="M4 5v12a3 3 0 0 0 3 3h12"/><path d="M8 9h7M8 13h7M8 17h4"/></svg><span>NBA News</span><i class="dot" hidden></i></button><button class="btn" id="refresh" title="Reload all stats">↻ Refresh</button><button class="hbtn" data-settings aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
 </header>
 
 <div class="app">
@@ -452,11 +502,13 @@ html.intro header .logoimg{opacity:0}
   <section class="panel" id="research" aria-label="Player research"></section>
   <section class="panel" id="slip" aria-label="Bet slip"></section>
 </div>
+<aside id="news" aria-label="NBA news"></aside>
 
 <nav class="tabs" aria-label="Sections">
   <button data-tab="find"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Find</button>
   <button data-tab="research"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Research</button>
   <button data-tab="slip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Bet slip<span class="badge" id="badge" hidden></span></button>
+  <button data-tab="news"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h13a2 2 0 0 1 2 2v11a2 2 0 0 0 2-2V9"/><path d="M4 5v12a3 3 0 0 0 3 3h12"/><path d="M8 9h7M8 13h7M8 17h4"/></svg>News<i class="dot" hidden></i></button>
   <button data-settings><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</button>
 </nav>
 <dialog id="settings" aria-labelledby="set-title">
@@ -796,6 +848,7 @@ function setView(v){
   document.body.dataset.view = v;
   document.querySelectorAll('nav.tabs [data-tab]').forEach(b=>{ b.classList.toggle('on', b.dataset.tab===v); b.toggleAttribute('aria-current', b.dataset.tab===v); });
   if (cur !== v && v !== 'research') $('#'+v).scrollTop = scrolls[v] || 0;
+  if (v === 'news' && cur !== v) setTimeout(() => { if (!news.items.length || Date.now()-news.at > 120000) loadNews(); drawNews(); markNewsSeen(); });
 }
 
 function playerRow(id, p){
@@ -1299,7 +1352,106 @@ addEventListener('popstate', () => apply(parseRoute()));
     if (live && mine && live - mine > 5000) { sessionStorage.setItem('pc-upd', Date.now()); location.reload(); }
   } catch {}
 })();
-drawBrowse(); drawResearch(); drawSlip(); loadGames(); loadStandings();
+/* NBA News feed (ESPN). */
+const NEWS_URL = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/news?limit=50';
+const NKIND = {HeadlineNews:['News',''], Story:['Story',''], Recap:['Recap','k-recap'], Preview:['Preview',''], Media:['Video','k-video']};
+const NFILT = [['all','All'],['you','Your players'],['news','Headlines'],['Recap','Recaps'],['Preview','Previews'],['Media','Videos']];
+let news = {items:[], at:0, err:'', filt:'all', pending:[], loading:false};
+const ago = t => { const m = Math.max(0, Math.round((Date.now()-t)/60000)); return m < 1 ? 'now' : m < 60 ? m+'m' : m < 1440 ? Math.floor(m/60)+'h' : Math.floor(m/1440)+'d'; };
+const newsOpen = () => matchMedia('(min-width:1100px)').matches ? document.body.classList.contains('newsopen') : document.body.dataset.view === 'news';
+function newsItem(a){
+  const cats = a.categories || [];
+  const team = cats.map(c => c.type==='team' && teamBy(String(c.teamId))).find(Boolean);
+  const players = cats.filter(c => c.type==='athlete' && c.athleteId).map(c => ({id:String(c.athleteId), name:c.description||''}))
+    .filter((p,i,arr) => arr.findIndex(x=>x.id===p.id)===i).slice(0,4);
+  const img = (a.images||[]).find(i=>i.type==='header') || (a.images||[])[0];
+  return {id:String(a.id), type:a.type, t:Date.parse(a.published)||0, h:a.headline||'', d:a.description||'', img:img?.url||'',
+    link:a.links?.web?.href || a.links?.mobile?.href || '', by:a.byline||'', team, players, teams:cats.filter(c=>c.type==='team').map(c=>String(c.teamId)), plus:!!a.premium};
+}
+async function loadNews(){
+  if (news.loading) return; news.loading = true;
+  try {
+    const j = await fetch(NEWS_URL, {cache:'no-store'}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+    const items = (j.articles||[]).map(newsItem).sort((a,b)=>b.t-a.t);
+    const known = new Set(news.items.map(i=>i.id)), fresh = items.filter(i=>!known.has(i.id));
+    // While the feed is open and scrolled down, hold new posts behind a "new posts" button (like a timeline).
+    if (news.items.length && fresh.length && newsOpen() && $('#news').scrollTop > 80) news.pending = items;
+    else news.items = items;
+    news.err = ''; news.at = Date.now();
+  } catch (e) { news.err = e.message || 'error'; }
+  news.loading = false; drawNews(); newsDot();
+}
+function newsDot(){
+  const top = news.items[0]?.t || 0, seen = +localStorage.getItem('pc-news-seen') || 0;
+  const unread = top > seen && !newsOpen();
+  document.querySelectorAll('.newsbtn .dot, nav.tabs [data-tab=news] .dot').forEach(d => d.hidden = !unread);
+}
+function markNewsSeen(){ const top = news.items[0]?.t; if (top) localStorage.setItem('pc-news-seen', top); newsDot(); }
+function forYou(){
+  const ids = new Set(slip.map(l=>l.id)); if (sel) ids.add(sel);
+  const teams = new Set([...ids].map(id => teamByAbbr(D(id)?.abbr || slip.find(l=>l.id===id)?.abbr || '')?.id).filter(Boolean));
+  return {ids, teams};
+}
+function drawNews(){
+  const el = $('#news'); if (!el) return;
+  const y = el.scrollTop;
+  const fy = forYou(), mine = i => i.players.some(p=>fy.ids.has(p.id)) || i.teams.some(t=>fy.teams.has(t));
+  const filt = news.filt === 'you' && !fy.ids.size ? 'all' : news.filt;
+  const list = news.items.filter(i => filt==='all' ? true : filt==='you' ? mine(i) : filt==='news' ? (i.type==='HeadlineNews'||i.type==='Story') : i.type===filt);
+  const newN = news.pending.filter(i => !news.items.some(x=>x.id===i.id)).length;
+  const post = i => { const [kl, kc] = NKIND[i.type] || ['News',''];
+    return `<article class="post" data-open="${esc(i.link)}" tabindex="0">
+      <div class="pav"${i.team?` style="background-image:url('${esc(i.team.logo)}')"`:''}>${i.team?'':'NBA'}</div>
+      <div class="pmain">
+        <div class="pwho"><b>${esc(i.team ? i.team.name : 'NBA')}</b><span>· ESPN${i.by?' · '+esc(i.by):''} · ${ago(i.t)}</span><em class="pkind ${kc}">${kl}${i.plus?' · ESPN+':''}</em></div>
+        <h3>${esc(i.h)}</h3>
+        ${i.d && i.d !== i.h ? `<p>${esc(i.d)}</p>` : ''}
+        ${i.img ? `<div class="pimg"><img src="${esc(i.img)}" alt="" loading="lazy" decoding="async" onerror="this.parentNode.remove()">${i.type==='Media'?'<span class="play">▶</span>':''}</div>` : ''}
+        ${i.players.length ? `<div class="ptags">${i.players.map(p=>`<button data-view="${esc(p.id)}" data-fromnews title="Research ${esc(p.name)}"><img src="${esc(headshot(p.id))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">${esc(p.name)}</button>`).join('')}</div>` : ''}
+        <div class="pact">${i.link?`<a href="${esc(i.link)}" target="_blank" rel="noopener">Read on ESPN <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M8 7h9v9"/></svg></a>`:''}
+          ${i.link?`<button data-share="${esc(i.link)}" data-title="${esc(i.h)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"/></svg>Share</button>`:''}</div>
+      </div></article>`; };
+  el.innerHTML = `<div class="nhead">
+      <div class="ntop"><h2>NBA News</h2><span class="nsub">${news.at?'Updated '+ago(news.at)+(ago(news.at)==='now'?'':' ago'):''}</span>
+        <button class="iconbtn" data-newsreload aria-label="Refresh news" title="Refresh news">↻</button><button class="iconbtn nclose" data-news aria-label="Close news" title="Close (Esc)">×</button></div>
+      <div class="nfilt" role="tablist" aria-label="Filter news">${NFILT.filter(([k])=>k!=='you'||fy.ids.size).map(([k,lb])=>`<button role="tab" aria-selected="${k===filt}" class="${k===filt?'on':''}" data-nfilt="${k}">${lb}</button>`).join('')}</div>
+    </div>
+    ${newN ? `<div class="nnew"><button data-newsshow>↑ ${newN} new post${newN>1?'s':''}</button></div>` : ''}
+    ${!news.items.length ? (news.err ? `<div class="nend">Couldn't load news (${esc(news.err)}).<br><br><button class="btn" data-newsreload>Try again</button></div>` : '<div class="nskel"></div><div class="nskel"></div><div class="nskel"></div>')
+      : list.length ? list.map(post).join('') + `<div class="nend">You're all caught up · Latest ${news.items.length} stories from ESPN</div>`
+      : `<div class="nend">${filt==='you'?'No news yet about the players on your slip or their teams.':'Nothing here right now.'}</div>`}`;
+  el.scrollTop = y;
+}
+function openNews(on){
+  const desk = matchMedia('(min-width:1100px)').matches;
+  if (desk) {
+    on ??= !document.body.classList.contains('newsopen');
+    document.body.classList.toggle('newsopen', on);
+    $('.newsbtn').setAttribute('aria-expanded', on);
+    if (on) { if (!news.items.length || Date.now()-news.at > 120000) loadNews(); drawNews(); markNewsSeen(); }
+  } else if (on !== false) go({v:'news'});
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-news],[data-nfilt],[data-newsreload],[data-newsshow],[data-share],[data-fromnews],#news a,#news .post');
+  if (!t) return;
+  const ds = t.dataset;
+  if ('news' in ds) { e.preventDefault(); return openNews(); }
+  if (ds.nfilt) { news.filt = ds.nfilt; drawNews(); $('#news').scrollTop = 0; return; }
+  if ('newsreload' in ds) { news.pending = []; return loadNews(); }
+  if ('newsshow' in ds) { news.items = news.pending; news.pending = []; drawNews(); $('#news').scrollTo({top:0, behavior:'smooth'}); return markNewsSeen(); }
+  if (ds.share) { e.stopPropagation(); if (navigator.share) navigator.share({title:ds.title, url:ds.share}).catch(()=>{}); else navigator.clipboard?.writeText(ds.share).then(()=>toast('Link copied')); return; }
+  if ('fromnews' in ds) { if (matchMedia('(min-width:1100px)').matches) openNews(false); return; } // the data-view handler opens research
+  if (t.tagName === 'A') return;
+  if (t.classList.contains('post') && ds.open && !e.target.closest('button')) window.open(ds.open, '_blank', 'noopener');
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && document.body.classList.contains('newsopen') && !$('#settings').open) openNews(false);
+  if (e.key === 'Enter' && e.target.classList?.contains('post') && e.target.dataset.open) window.open(e.target.dataset.open, '_blank', 'noopener');
+});
+setInterval(() => { if (document.visibilityState === 'visible') loadNews(); }, 5*60000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now()-news.at > 5*60000) loadNews(); });
+
+drawBrowse(); drawResearch(); drawSlip(); loadGames(); loadStandings(); loadNews();
 const start = parseRoute();
 if (!location.hash && innerWidth < 1100 && slip.length) start.v = 'slip';
 go(start, true);
