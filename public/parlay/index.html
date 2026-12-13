@@ -123,6 +123,15 @@ nav.tabs{display:none}
 .hero h1{margin:0;font-size:24px;line-height:1.15;font-weight:700}
 .hero .sub{color:var(--dim);font-size:13px;margin-top:4px}
 .hero img{width:170px;height:124px;object-fit:cover;object-position:top}
+/* Team theme: glow in the team colour behind the photo, faded logo, two-colour stripe. */
+.hero.tm{position:relative;isolation:isolate;--tc:#2a2e34;--ta:#2a2e34;
+  background:radial-gradient(120% 150% at 100% 55%, color-mix(in srgb,var(--tc) 78%,#000) 0%, color-mix(in srgb,var(--tc) 38%,#0b0c0e) 42%, var(--panel) 74%);
+  border-color:color-mix(in srgb,var(--tc) 45%,var(--line))}
+.hero.tm::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--tc),var(--ta));z-index:2}
+.hero.tm .tlogo{position:absolute;right:-18px;top:50%;width:230px;height:230px;transform:translateY(-50%);background:center/contain no-repeat;opacity:.2;z-index:-1;pointer-events:none}
+.hero.tm .hinfo,.hero.tm>img{position:relative;z-index:1}
+.hero.tm>img{filter:drop-shadow(0 6px 14px rgba(0,0,0,.45))}
+@media(max-width:520px){.hero.tm .tlogo{width:160px;height:160px;right:-24px}}
 .pill{display:inline-block;margin-top:10px;background:rgba(255,77,85,.14);color:var(--red);font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px}
 .note{font-size:12px;color:var(--dim);margin:10px 2px 0}
 .hbtns{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
@@ -347,6 +356,19 @@ const BASES = [['L5',5],['L10',10],['L20',20],['Season',0],['Blend',-1]];
 const TEAMS = [["1","ATL","Atlanta Hawks"],["2","BOS","Boston Celtics"],["17","BKN","Brooklyn Nets"],["30","CHA","Charlotte Hornets"],["4","CHI","Chicago Bulls"],["5","CLE","Cleveland Cavaliers"],["6","DAL","Dallas Mavericks"],["7","DEN","Denver Nuggets"],["8","DET","Detroit Pistons"],["9","GS","Golden State Warriors"],["10","HOU","Houston Rockets"],["11","IND","Indiana Pacers"],["12","LAC","LA Clippers"],["13","LAL","Los Angeles Lakers"],["29","MEM","Memphis Grizzlies"],["14","MIA","Miami Heat"],["15","MIL","Milwaukee Bucks"],["16","MIN","Minnesota Timberwolves"],["3","NO","New Orleans Pelicans"],["18","NY","New York Knicks"],["25","OKC","Oklahoma City Thunder"],["19","ORL","Orlando Magic"],["20","PHI","Philadelphia 76ers"],["21","PHX","Phoenix Suns"],["22","POR","Portland Trail Blazers"],["23","SAC","Sacramento Kings"],["24","SA","San Antonio Spurs"],["28","TOR","Toronto Raptors"],["26","UTAH","Utah Jazz"],["27","WSH","Washington Wizards"]]
   .map(([id,abbr,name]) => ({id, abbr, name, logo:`https://a.espncdn.com/i/teamlogos/nba/500/${abbr.toLowerCase()}.png`}));
 const teamBy = id => TEAMS.find(t=>t.id===id);
+// ESPN team colours [primary, alternate] by team id.
+const TCOL = {"1":["c8102e","fdb927"],"2":["008348","ffffff"],"17":["000000","ffffff"],"30":["008ca8","1d1060"],"4":["ce1141","000000"],"5":["860038","bc945c"],"6":["0064b1","bbc4ca"],"7":["0e2240","fec524"],"8":["1d428a","c8102e"],"9":["fdb927","1d428a"],"10":["ce0e2d","000000"],"11":["0c2340","ffd520"],"12":["12173f","c8102e"],"13":["552583","fdb927"],"29":["5d76a9","12173f"],"14":["98002e","000000"],"15":["00471b","eee1c6"],"16":["266092","79bc43"],"3":["0a2240","b4975a"],"18":["1d428a","f58426"],"25":["007ac1","ef3b24"],"19":["0150b5","9ca0a3"],"20":["1d428a","e01234"],"21":["29127a","e56020"],"22":["e03a3e","000000"],"23":["5a2d81","6a7a82"],"24":["000000","c4ced4"],"28":["d91244","000000"],"26":["4e008e","79a3dc"],"27":["e31837","002b5c"]};
+const lum = h => { const n = parseInt(h,16); return ((n>>16&255)*.299 + (n>>8&255)*.587 + (n&255)*.114) / 255; };
+// Colours for a team: very dark primaries (Nets, Spurs) and very bright ones (Warriors gold) lead with their alternate.
+function teamCol(tid, pri, alt){
+  [pri, alt] = [pri || TCOL[tid]?.[0], alt || TCOL[tid]?.[1]];
+  if (!pri) return null;
+  if (alt && (lum(pri) < 0.08 || (lum(pri) > 0.6 && lum(alt) < lum(pri)))) [pri, alt] = [alt, pri]; // too dark or too bright to read white text on
+  return {tc:'#'+pri, ta:'#'+(alt||pri)};
+}
+const teamByAbbr = ab => TEAMS.find(t=>t.abbr===ab);
+// Round headshot background in the team colour.
+const avStyle = ab => { const t = teamByAbbr(ab), c = t && teamCol(t.id); return c ? ` style="background:radial-gradient(circle at 50% 35%, color-mix(in srgb,${c.tc} 85%,#fff) 0%, ${c.tc} 55%, color-mix(in srgb,${c.tc} 55%,#000) 100%)"` : ''; };
 
 let slip = load('pc-slip', []);
 const st = load('pc-state', {});
@@ -431,6 +453,7 @@ function loadPlayer(id){
     gs.sort((x,y)=>(y.date||0)-(x.date||0));
     const inj = (a.injuries||[])[0];
     cache[id] = {games:gs, name:a.displayName||'', team:a.team?.displayName||'', abbr:a.team?.abbreviation||'', pos:a.position?.displayName||'',
+      col: teamCol(a.team?.id, a.team?.color, a.team?.alternateColor), tlogo: (a.team?.logos||[]).find(l=>(l.rel||[]).includes('default'))?.href || teamBy(a.team?.id||'')?.logo || '',
       jersey:a.jersey||'', img:a.headshot?.href||headshot(id),
       status: inj ? `${inj.status||'Injured'}${inj.details?.type?' · '+inj.details.type:''}` : (a.status?.name && a.status.name!=='Active' ? a.status.name : ''),
       note: inj?.shortComment || ''};
@@ -542,7 +565,7 @@ function setView(v){
 function playerRow(id, p){
   people[id] = {...(people[id]||{}), ...p};
   return `<div class="prow" data-id="${esc(id)}"><button class="pinfo" data-view="${esc(id)}">
-      <img class="av" src="${esc(p.img||headshot(id))}" alt="" loading="lazy">
+      <img class="av" src="${esc(p.img||headshot(id))}" alt="" loading="lazy"${avStyle(p.abbr)}>
       <span><b>${esc(p.name)}</b><small class="${p.inj?'r':''}">${esc([p.abbr, p.pos, p.jersey?'#'+p.jersey:'', p.inj].filter(Boolean).join(' · ') || 'NBA')}</small></span></button>
     <button class="add" data-add="${esc(id)}" aria-label="Add ${esc(p.name)} to slip">+</button></div>`;
 }
@@ -726,7 +749,7 @@ function jump(k){
 $('#research').addEventListener('scroll', () => requestAnimationFrame(markSec), {passive:true});
 function drawResearch(){
   const el = $('#research');
-  const strip = slip.length ? `<div class="strip">${slip.map(l=>`<button class="chip${l.id===sel?' on':''}" data-view="${esc(l.id)}"><img src="${esc(l.img)}" alt="">${esc((l.name||'').split(' ').slice(-1)[0])}</button>`).join('')}</div>` : '';
+  const strip = slip.length ? `<div class="strip">${slip.map(l=>`<button class="chip${l.id===sel?' on':''}" data-view="${esc(l.id)}"><img src="${esc(l.img)}" alt=""${avStyle(l.abbr)}>${esc((l.name||'').split(' ').slice(-1)[0])}</button>`).join('')}</div>` : '';
   const findLbl = browse.mode==='roster' || browse.prev?.mode==='roster' ? 'Roster' : 'Players';
   const ph = `<div class="ph"><button class="iconbtn m-only" data-tab="find" aria-label="Back to ${findLbl.toLowerCase()}">${BACK}</button><h2>${sel?'<span class="m-only crumb" style="font-size:15px">'+findLbl+' /&nbsp;</span>':''}Player research</h2>
     <div class="right"><button class="btn sm m-only slipbtn${slip.length?' pri':''}" data-tab="slip">Bet slip${slip.length?` <span class="n">${slip.length}</span>`:''} →</button></div></div>`;
@@ -752,7 +775,7 @@ function drawResearch(){
   const qt = quarters(id);
   const keep = el.scrollTop;
   el.innerHTML = head + strip + `<div class="rwrap">
-    <div class="hero"><div class="hinfo">
+    <div class="hero${d.col?' tm':''}"${d.col?` style="--tc:${d.col.tc};--ta:${d.col.ta}"`:''}>${d.col&&d.tlogo?`<span class="tlogo" style="background-image:url('${esc(d.tlogo)}')" aria-hidden="true"></span>`:''}<div class="hinfo">
         <h1>${esc(d.name)}</h1>
         <div class="sub">${esc([d.team, d.pos, d.jersey?'#'+d.jersey:''].filter(Boolean).join(' · '))}</div>
         ${d.status?`<span class="pill">${esc(d.status)}</span>`:''}
@@ -831,7 +854,7 @@ function drawSlip(){
     const status = d?.status ? ` · <span class="r">${esc(d.status)}</span>` : '';
     return `<div class="leg${l.on?'':' off'}">
       <div class="lt"><input type="checkbox" data-leg="${esc(id)}" ${l.on?'checked':''} aria-label="Include ${esc(l.name)}">
-        <img class="av" src="${esc(l.img)}" alt="">
+        <img class="av" src="${esc(l.img)}" alt=""${avStyle(l.abbr)}>
         <button data-view="${esc(id)}" style="text-align:left"><b>${esc(l.name)}</b><small>${esc(l.abbr)}${status}</small></button>
         <span class="pct ${pc(p)}">${c.loading?'<span class="dim" style="font-size:13px">loading</span>':c.err?'<span class="r" style="font-size:13px">error</span>':pctS(p)}</span>
         <button class="x" data-remove="${esc(id)}" aria-label="Remove ${esc(l.name)}">×</button></div>
