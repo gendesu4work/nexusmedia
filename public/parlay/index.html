@@ -10,6 +10,7 @@
 <style>
 :root{color-scheme:dark;--bg:#0b0c0e;--panel:#121417;--raise:#1a1d21;--raise2:#22262b;--line:#24282d;--ink:#f3f4f6;--dim:#8b9099;--faint:#5d636c;--green:#2ed47a;--red:#ff4d55;--amber:#ffb020;--hdr:60px;--nav:0px}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif;overflow:hidden}
 button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
@@ -85,6 +86,32 @@ nav.tabs{display:none}
 .add:hover{border-color:var(--green);color:var(--green)}
 .add.on{background:var(--green);border-color:var(--green);color:#04150b;font-size:14px}
 .empty{color:var(--dim);font-size:13px;padding:8px 2px}
+.ph.stack{flex-direction:column;align-items:stretch;gap:10px}
+.phrow{display:flex;align-items:center;gap:10px;min-height:36px}
+.phrow .hint{margin-left:auto;font-size:12px;color:var(--dim)}
+.iconbtn{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--raise);border:1px solid var(--line);color:var(--ink)}
+.iconbtn:hover{background:var(--raise2);border-color:#30353b}
+.iconbtn svg{width:18px;height:18px}
+.crumbs{display:flex;align-items:center;gap:6px;min-width:0;flex:1}
+.crumb{font-size:13px;font-weight:600;color:var(--dim);white-space:nowrap}
+.crumb:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.crumbs .sep{color:var(--faint)}
+.crumbs .cur{display:flex;align-items:center;gap:6px;font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crumbs .cur img{width:22px;height:22px;object-fit:contain}
+.search .clr{position:absolute;right:6px;top:6px;width:30px;height:30px;border-radius:8px;color:var(--dim);font-size:20px;line-height:1;display:none}
+.search .clr:hover{background:var(--raise2);color:var(--ink)}
+.search.has .clr{display:grid;place-items:center}
+.search.has input{padding-right:40px}
+.tteams{display:flex;gap:6px;margin:14px 0 6px}
+.tteams button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-weight:700;color:var(--dim)}
+.tteams button:hover{color:var(--ink)}
+.tteams button.on{border-color:var(--green);background:var(--raise);color:var(--ink)}
+.tteams img{width:24px;height:24px;object-fit:contain}
+.rhint{font-size:12px;color:var(--dim);margin:2px 2px 8px}
+.ph .slipbtn .n{background:#04150b;color:var(--green);border-radius:99px;padding:0 6px;font-size:11px}
+@media(min-width:1100px){.m-only{display:none!important}}
+.panel{scroll-behavior:auto}
+@media(prefers-reduced-motion:no-preference){.panel{animation:fade .18s ease-out}@keyframes fade{from{opacity:.4}}}
 
 .strip{display:flex;gap:6px;overflow-x:auto;padding:10px 16px;border-bottom:1px solid var(--line);scrollbar-width:none}
 .chip{flex:none;display:flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border-radius:99px;background:var(--panel);border:1px solid var(--line);font-size:12px;font-weight:600}
@@ -206,17 +233,19 @@ td.hit{color:var(--green);font-weight:700}td.miss{color:var(--red);font-weight:7
 </head>
 <body data-view="find">
 <header>
-  <div class="logo" aria-hidden="true"><i style="height:45%"></i><i style="height:72%"></i><i style="height:100%"></i></div>
-  <div class="brand">Parlay <span>Check</span></div>
+  <button id="home" style="display:flex;align-items:center;gap:12px" aria-label="Parlay Check home"><div class="logo" aria-hidden="true"><i style="height:45%"></i><i style="height:72%"></i><i style="height:100%"></i></div>
+  <div class="brand">Parlay <span>Check</span></div></button>
   <div class="hmeta"><span class="upd" id="upd"></span><button class="btn" id="refresh" title="Reload all stats">↻ Refresh</button></div>
 </header>
 
 <div class="app">
   <section class="panel" id="find" aria-label="Find players">
-    <div class="ph"><h2>Find players</h2></div>
+    <div class="ph stack">
+      <div class="phrow" id="crumbs"></div>
+      <div class="search" id="sbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" type="text" enterkeyhint="search" placeholder="Search any player" autocomplete="off" aria-label="Search any player"><button class="clr" id="qclr" aria-label="Clear search">×</button></div>
+    </div>
     <div class="pb">
-      <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input id="q" type="search" placeholder="Search any player" autocomplete="off" aria-label="Search any player"></label>
       <div id="browse"></div>
     </div>
   </section>
@@ -338,13 +367,40 @@ function addLeg(id){
   else { const p = D(id) || people[id] || {}; slip.push({id, name:p.name||'', img:p.img||headshot(id), abbr:p.abbr||'', on:true}); loadPlayer(id); toast('Added to slip'); }
   persist(); drawSlip(); markAdds(); drawResearch();
 }
-function view(id){ sel = id; loadPlayer(id); drawResearch(); markAdds(); if (innerWidth < 1100) setView('research'); }
+/* Routing: the URL hash holds team(s) t, player p and phone view v, so the back button and links work. */
+const parseRoute = () => { const h = new URLSearchParams(location.hash.slice(1)); return {t:h.get('t')||'', p:h.get('p')||'', v:h.get('v')||''}; };
+let route = {t:'', p:'', v:''};
+const hashOf = r => { const h = new URLSearchParams(); for (const k of ['t','p','v']) if (r[k]) h.set(k, r[k]); const s = h.toString(); return s ? '#'+s : location.pathname + location.search; };
+function go(patch, replace){
+  const r = {...route, ...patch};
+  history[replace?'replaceState':'pushState'](null, '', hashOf(r));
+  apply(r);
+}
+function apply(r){
+  route = r;
+  const base = browse.mode === 'search' ? (browse.prev || {mode:'home'}) : browse;
+  const curT = base.mode === 'roster' ? base.ids.join(',') : '';
+  if (r.t !== curT) {
+    clearSearch(true);
+    if (r.t) showRoster(r.t.split(',')); else { browse = {mode:'home'}; drawBrowse(); }
+  }
+  if (r.p !== (sel||'')) { sel = r.p || null; if (sel) loadPlayer(sel); drawResearch(); markAdds(); $('#research').scrollTop = 0; }
+  setView(r.v || 'find');
+}
+const view = id => go({p:id, v:'research'});
 function markAdds(){
   document.querySelectorAll('.add[data-add]').forEach(b => { const on = inSlip(b.dataset.add); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.textContent = on ? '✓' : '+'; b.title = on ? 'Remove from slip' : 'Add to slip'; });
   document.querySelectorAll('.prow').forEach(r => r.classList.toggle('sel', r.dataset.id===sel));
   const n = slip.length; $('#badge').hidden = !n; $('#badge').textContent = n;
 }
-function setView(v){ document.body.dataset.view = v; document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('on', b.dataset.tab===v)); }
+const scrolls = {};
+function setView(v){
+  const cur = document.body.dataset.view;
+  if (cur && cur !== v) scrolls[cur] = $('#'+cur).scrollTop;
+  document.body.dataset.view = v;
+  document.querySelectorAll('nav.tabs [data-tab]').forEach(b=>{ b.classList.toggle('on', b.dataset.tab===v); b.toggleAttribute('aria-current', b.dataset.tab===v); });
+  if (cur !== v && v !== 'research') $('#'+v).scrollTop = scrolls[v] || 0;
+}
 
 function playerRow(id, p){
   people[id] = {...(people[id]||{}), ...p};
@@ -353,12 +409,38 @@ function playerRow(id, p){
       <span><b>${esc(p.name)}</b><small class="${p.inj?'r':''}">${esc([p.abbr, p.pos, p.jersey?'#'+p.jersey:'', p.inj].filter(Boolean).join(' · ') || 'NBA')}</small></span></button>
     <button class="add" data-add="${esc(id)}" aria-label="Add ${esc(p.name)} to slip">+</button></div>`;
 }
+const BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>';
+function drawCrumbs(){
+  const el = $('#crumbs');
+  if (browse.mode === 'search') {
+    el.innerHTML = `<button class="iconbtn" data-clearq aria-label="Back">${BACK}</button><div class="crumbs"><span class="cur">Search results</span></div>`;
+  } else if (browse.mode === 'roster') {
+    const ts = browse.ids.map(teamBy).filter(Boolean);
+    const title = ts.length > 1 ? ts.map(t=>t.abbr).join(' @ ') : ts[0]?.name || 'Team';
+    el.innerHTML = `<button class="iconbtn" data-home aria-label="Back to all games and teams">${BACK}</button>
+      <div class="crumbs"><button class="crumb" data-home>Games &amp; teams</button><span class="sep">/</span><span class="cur">${ts.length===1?`<img src="${esc(ts[0].logo)}" alt="">`:''}${esc(title)}</span></div>`;
+  } else {
+    el.innerHTML = `<h2>Find players</h2><span class="hint">Pick a game, a team or search</span>`;
+  }
+}
+function rosterHTML(){
+  const tid = browse.active, list = browse.data?.[tid];
+  if (!list) return '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
+  const t = teamBy(tid) || {};
+  const rows = list.map(p => { const inj = (p.injuries||[])[0]; return {p, inj:inj?(inj.status||'Injured'):''}; });
+  const row = ({p,inj}) => playerRow(p.id, {name:p.displayName, img:p.headshot?.href, abbr:t.abbr, pos:p.position?.abbreviation, jersey:p.jersey, inj});
+  const fit = rows.filter(x=>!x.inj), hurt = rows.filter(x=>x.inj);
+  return `<div class="sec">${esc(t.name)} roster <span>${fit.length} available</span></div>${fit.map(row).join('') || '<div class="empty">No players listed.</div>'}
+    ${hurt.length?`<div class="sec">Injury report <span>${hurt.length}</span></div>${hurt.map(row).join('')}`:''}`;
+}
 function drawBrowse(){
   const el = $('#browse');
+  drawCrumbs();
   if (browse.mode === 'search') {
-    el.innerHTML = `<div class="sec">Search results</div>${browse.html || '<div class="empty">Searching…</div>'}`;
+    el.innerHTML = `<div class="sec">Players matching “${esc(browse.q)}”</div>${browse.html || '<div class="skel"></div><div class="skel"></div>'}`;
   } else if (browse.mode === 'roster') {
-    el.innerHTML = `<button class="back" data-home style="margin-top:10px">← All games and teams</button>${browse.html || '<div class="skel"></div><div class="skel"></div><div class="skel"></div>'}`;
+    const tabs = browse.ids.length > 1 ? `<div class="tteams" role="tablist">${browse.ids.map(tid => { const t = teamBy(tid) || {}; return `<button role="tab" aria-selected="${tid===browse.active}" class="${tid===browse.active?'on':''}" data-rtab="${esc(tid)}"><img src="${esc(t.logo)}" alt="">${esc(t.abbr)}</button>`; }).join('')}</div>` : '';
+    el.innerHTML = tabs + (browse.err ? `<div class="empty r">Could not load roster (${esc(browse.err)}).</div><button class="btn" data-reroster>Try again</button>` : rosterHTML()) + `<p class="rhint">Tap a player to see their game log. Tap + to add them to your slip.</p>`;
   } else {
     const gHTML = games.length ? games.map(g => {
       const c = g.competitions?.[0]?.competitors || [];
@@ -375,24 +457,28 @@ function drawBrowse(){
   }
   markAdds();
 }
+const rosters = {};
 async function showRoster(ids){
-  browse = {mode:'roster', ids}; drawBrowse();
+  const b = browse = {mode:'roster', ids, active:ids[0], data:{}};
+  ids.forEach(id => { if (rosters[id]) b.data[id] = rosters[id]; });
+  drawBrowse(); $('#find').scrollTop = 0;
   try {
-    const lists = await Promise.all(ids.map(id => getJSON(`${SITE}/teams/${id}/roster`).then(d=>d.athletes||[])));
-    if (browse.ids !== ids) return;
-    browse.html = ids.map((tid,k) => {
-      const t = teamBy(tid) || {};
-      return `<div class="thead"><img src="${esc(t.logo)}" alt=""><b>${esc(t.name)}</b></div>` +
-        lists[k].map(p => { const inj = (p.injuries||[])[0]; return playerRow(p.id, {name:p.displayName, img:p.headshot?.href, abbr:t.abbr, pos:p.position?.abbreviation, jersey:p.jersey, inj:inj?(inj.status||'Injured'):''}); }).join('');
-    }).join('');
-  } catch (e) { browse.html = `<div class="empty r">Could not load roster (${esc(e.message)}). Try again.</div>`; }
-  drawBrowse();
+    await Promise.all(ids.filter(id=>!rosters[id]).map(id => getJSON(`${SITE}/teams/${id}/roster`).then(d => { rosters[id] = b.data[id] = d.athletes || []; if (browse === b) drawBrowse(); })));
+  } catch (e) { b.err = e.message; }
+  if (browse === b) drawBrowse();
+}
+function clearSearch(silent){
+  clearTimeout(qT); $('#q').value = ''; $('#sbox').classList.remove('has');
+  if (browse.mode === 'search') { browse = browse.prev || {mode:'home'}; if (!silent) drawBrowse(); }
 }
 let qT;
+$('#q').addEventListener('keydown', e => { if (e.key === 'Escape') { clearSearch(); e.target.blur(); } else if (e.key === 'Enter') e.target.blur(); });
+$('#qclr').addEventListener('click', () => { clearSearch(); $('#q').focus(); });
 $('#q').addEventListener('input', e => {
   const q = e.target.value.trim(); clearTimeout(qT);
-  if (q.length < 3) { if (browse.mode==='search') { browse = {mode:'home'}; drawBrowse(); } return; }
-  browse = {mode:'search', q}; drawBrowse();
+  $('#sbox').classList.toggle('has', !!e.target.value);
+  if (q.length < 3) { if (browse.mode==='search') { browse = browse.prev || {mode:'home'}; drawBrowse(); } return; }
+  browse = {mode:'search', q, prev: browse.mode==='search' ? browse.prev : browse}; drawBrowse(); $('#find').scrollTop = 0;
   qT = setTimeout(async () => {
     try {
       const d = await getJSON(`${API}/search?limit=10&type=player&sport=basketball&league=nba&query=${encodeURIComponent(q)}`);
@@ -428,7 +514,9 @@ function logTable(id){
 function drawResearch(){
   const el = $('#research');
   const strip = slip.length ? `<div class="strip">${slip.map(l=>`<button class="chip${l.id===sel?' on':''}" data-view="${esc(l.id)}"><img src="${esc(l.img)}" alt="">${esc((l.name||'').split(' ').slice(-1)[0])}</button>`).join('')}</div>` : '';
-  const head = `<div class="ph"><h2>Player research</h2></div>`;
+  const findLbl = browse.mode==='roster' || browse.prev?.mode==='roster' ? 'Roster' : 'Players';
+  const head = `<div class="ph"><button class="iconbtn m-only" data-tab="find" aria-label="Back to ${findLbl.toLowerCase()}">${BACK}</button><h2>${sel?'<span class="m-only crumb" style="font-size:15px">'+findLbl+' /&nbsp;</span>':''}Player research</h2>
+    <div class="right"><button class="btn sm m-only slipbtn${slip.length?' pri':''}" data-tab="slip">Bet slip${slip.length?` <span class="n">${slip.length}</span>`:''} →</button></div></div>`;
   if (!sel) {
     el.innerHTML = head + strip + `<div class="welcome"><h1>Build your parlay in three steps</h1><p>Every number comes from real game logs, loaded live.</p>
       <div class="steps">
@@ -538,12 +626,19 @@ function changed(id){ persist(); if (id===sel) drawResearch(); if (inSlip(id)) d
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const ds = b.dataset, id = ds.id;
-  if (ds.tab) return setView(ds.tab);
+  if (ds.tab) {
+    // Tapping Find while already on it goes back up to games & teams.
+    if (ds.tab === 'find' && route.v !== 'research' && route.v !== 'slip' && b.closest('nav.tabs')) { if (browse.mode==='search') return clearSearch(); if (route.t) return go({t:''}); }
+    return go({v: ds.tab === 'find' ? '' : ds.tab});
+  }
   if (ds.add) return addLeg(ds.add);
   if (ds.view) return view(ds.view);
-  if (ds.team) return showRoster([ds.team]);
-  if (ds.game) return showRoster(ds.game.split(','));
-  if ('home' in ds) { browse = {mode:'home'}; return drawBrowse(); }
+  if (ds.team) return go({t:ds.team, v:''});
+  if (ds.game) return go({t:ds.game, v:''});
+  if ('home' in ds) return go({t:'', v:''});
+  if ('clearq' in ds) return clearSearch();
+  if (ds.rtab) { browse.active = ds.rtab; return drawBrowse(); }
+  if ('reroster' in ds) return showRoster(browse.ids);
   if (ds.remove) { slip = slip.filter(l=>l.id!==ds.remove); persist(); drawSlip(); drawResearch(); return; }
   if ('clear' in ds) { slip = []; persist(); drawSlip(); drawResearch(); return; }
   if (ds.retry) { delete cache[ds.retry]; loadPlayer(ds.retry); drawResearch(); return; }
@@ -599,9 +694,13 @@ async function migrate(){
   persist();
 }
 
-setView(innerWidth < 1100 && slip.length ? 'slip' : 'find');
+$('#home').addEventListener('click', () => go({t:'', p:'', v:''}));
+addEventListener('popstate', () => apply(parseRoute()));
 drawBrowse(); drawResearch(); drawSlip(); loadGames();
-migrate().then(() => { slip.forEach(l => loadPlayer(l.id)); if (slip[0] && innerWidth >= 1100) view(slip[0].id); drawSlip(); });
+const start = parseRoute();
+if (!location.hash && innerWidth < 1100 && slip.length) start.v = 'slip';
+go(start, true);
+migrate().then(() => { slip.forEach(l => loadPlayer(l.id)); if (slip[0] && !route.p && innerWidth >= 1100) go({p:slip[0].id}, true); drawSlip(); });
 }
 </script>
 </body>
