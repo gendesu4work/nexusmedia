@@ -556,9 +556,19 @@ let lok=false;
 const setD=v=>{dirty=v;try{v?localStorage.setItem('ppt-dirty-'+uidU,v):localStorage.removeItem('ppt-dirty-'+uidU)}catch(e){}};
 function status(msg){const s=$('#sync');if(!s)return;if(guest&&!msg){s.textContent='Guest mode: nothing is saved. If you refresh or close the page, your data is erased. Sign up to keep it.';return}const off=!navigator.onLine;s.textContent=(msg||(dirty?(off?'📴 Offline: changes are saved on this phone and will sync when you are online.':'⏳ Waiting to sync…'):(off?'📴 Offline: you can keep working.':'☁️ Saved to your account')))+(arMiss&&!msg?' Some older months could not load. Connect to the internet to see them.':'')}
 function save(){if(guest){status();return}if(!uidU)return;setM(null);lok=wjOk('ppt-'+uidU,S);setD(new Date().toISOString());status();clearTimeout(timer);timer=setTimeout(trySync,600)}
-async function trySync(){if(!uidU||!dirty||syncing||!navigator.onLine)return;syncing=true;const ts=dirty;
- try{const r=await sb.from('app_data').upsert({user_id:uidU,data:S,updated_at:ts});if(!r.error&&dirty===ts){setD(null);if(lok)setM(ts)}}catch(e){}
+// entering: true while enter() is loading an account. S is still the blank EMPTY() then, so nothing may be uploaded
+// (an upload in that window once replaced a customer's whole account with a blank one).
+let entering=false;
+async function trySync(){if(entering||!uidU||!dirty||syncing||!navigator.onLine)return;syncing=true;const ts=dirty,u=uidU;let pull=false;
+ try{const r=await sb.from('app_data').upsert({user_id:u,data:S,updated_at:ts}).select('updated_at').maybeSingle();
+  if(!r.error&&dirty===ts&&u===uidU){setD(null);
+   // The server stored something different from what was sent (it merged in records this phone did not have): load it.
+   if(r.data&&r.data.updated_at&&!sameT(r.data.updated_at,ts))pull=true;else if(lok)setM(ts)}}catch(e){}
+ if(pull)await pullServer(u);
  syncing=false;status();if(dirty&&dirty!==ts){clearTimeout(timer);timer=setTimeout(trySync,600)}else if(!dirty)archRun()}
+async function pullServer(u){try{const r=await sb.from('app_data').select('data,updated_at').eq('user_id',u).maybeSingle();
+ if(r.error||!r.data||!r.data.data||u!==uidU||dirty)return;const pal=curPal();S=Object.assign(EMPTY(),r.data.data);S.set=S.set||{};S.set.pal=pal;
+ lok=wjOk('ppt-'+u,S);setM(lok?r.data.updated_at:null);render()}catch(e){}}
 // ===== Archive: sales, refunds and receipts older than this month + the 3 before it move to app_archive (one row per month) =====
 // app_data stays small. Reports load archived months when needed (cached on this phone in IndexedDB).
 const ARK=['sales','refunds','rcpt'],KEEPM=3;
@@ -585,7 +595,7 @@ async function arLoad(ms){const u=uidU,got={};for(const M of ms){const c=await i
   if(!r.error)(r.data||[]).forEach(x=>{got[x.month]={at:x.updated_at,data:x.data||{}};idbPut(x.month,got[x.month])})}
  ms.forEach(M=>{if(M in AC)return;if(!ix[M])AC[M]={};else if(got[M]&&got[M].at===ix[M])AC[M]=got[M].data})}
 // Move old months out of S. The archive row is saved first; records leave S only after the server confirms.
-async function archRun(){if(arRun||arDone||guest||!uidU||!sb||dirty||!navigator.onLine)return;arRun=true;const u=uidU;
+async function archRun(){if(entering||arRun||arDone||guest||!uidU||!sb||dirty||!navigator.onLine)return;arRun=true;const u=uidU;
  try{const cut=arCut(),ms=new Set((S.hy||[]).filter(M=>M<cut));ARK.forEach(k=>(S[k]||[]).forEach(x=>{const M=ymOf(x);if(/^\d{4}-\d{2}$/.test(M)&&M<cut)ms.add(M)}));
   for(const M of [...ms].sort()){
    const rep=(S.hy||[]).includes(M),mine={},data={};ARK.forEach(k=>{mine[k]=(S[k]||[]).filter(x=>ymOf(x)===M);data[k]=mine[k].slice()});
@@ -619,7 +629,8 @@ async function start(){regSW();try{localStorage.removeItem('ppt-guest')}catch(e)
  const go=new URLSearchParams(location.search).get('start');
  if(go==='guest'||go==='signup'){history.replaceState(null,'',location.pathname);startGuest();if(go==='signup'){gtClose();openPackage()}return}
  showLogin('')}
-async function enter(u){guest=false;arReset();clearTimeout(promoT);$('#promo').style.display='none';uidU=u.id;S=EMPTY();const lc=rj('ppt-'+uidU);let paid=null;
+async function enter(u){entering=true;try{await enterLoad(u)}finally{entering=false}if(uidU){trySync();archRun()}}
+async function enterLoad(u){guest=false;arReset();clearTimeout(promoT);$('#promo').style.display='none';uidU=u.id;S=EMPTY();const lc=rj('ppt-'+uidU);let paid=null;
  try{const pr=await sb.from('profiles').select('paid').eq('user_id',uidU).maybeSingle();if(!pr.error)paid=!!(pr.data&&pr.data.paid)}catch(e){}
  if(paid===false){try{await sb.auth.signOut()}catch(e){}uidU=null;showLogin('Your payment is not confirmed yet. If you just paid, wait a minute and log in again. If you did not finish paying, tap Sign up again with the same email.');return}
  if(paid===null&&!lc){uidU=null;showLogin(navigator.onLine?DOWN:'Could not check your account. Connect to the internet and try again.');return}
@@ -640,7 +651,7 @@ async function enter(u){guest=false;arReset();clearTimeout(promoT);$('#promo').s
  S.set=S.set||{};S.set.pal=curPal();
  const wok=wjOk('ppt-'+uidU,S);wj('ppt-last',{id:u.id,email:u.email});
  if(!err){if(!useLocal&&row&&row.updated_at&&wok)setM(row.updated_at);else setM(null)}
- $('#login').style.display='none';$('#shell').style.display='';uEmail=u.email||'';$('#bar').innerHTML=esc(u.email)+' · <a href="#" onclick="doLogout();return false" style="color:var(--ac);font-weight:700">Log out</a>';render();status();trySync();archRun()}
+ $('#login').style.display='none';$('#shell').style.display='';uEmail=u.email||'';$('#bar').innerHTML=esc(u.email)+' · <a href="#" onclick="doLogout();return false" style="color:var(--ac);font-weight:700">Log out</a>';render();status()}
 let recovering=false;
 let promoT=null,promoH=null,promoN=0;
 function schedulePromo(){clearTimeout(promoT);if(guest)promoT=setTimeout(showPromo,(promoN>=2?15:promoN?10:5)*60000)}
