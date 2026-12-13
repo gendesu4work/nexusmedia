@@ -46,12 +46,14 @@ if(now||(!localStorage.getItem('pc-intro-off')&&!(Date.now()-upd<15000)))documen
   function mix(a, b, pct){ var A = hx(a), B = hx(b), t = pct/100; return '#' + A.map(function(v,i){ return Math.round(v*t + B[i]*(1-t)).toString(16).padStart(2,'0'); }).join(''); }
   function lum(h){ var c = hx(h); return (c[0]*.299 + c[1]*.587 + c[2]*.114)/255; }
   function load(){ try { return JSON.parse(localStorage.getItem('pc-theme')) || {}; } catch(e){ return {}; } }
+  // Defaults for a device that hasn't picked anything: dark mode, Sunset (orange) theme.
+  var DEFAULT_THEME = 'sunset';
   var mq = window.matchMedia ? matchMedia('(prefers-color-scheme: light)') : null;
   function apply(t){
     t = t || load();
     var mode = t.mode === 'light' || t.mode === 'dark' ? t.mode : (mq && mq.matches ? 'light' : 'dark');
     if (!t.mode) mode = 'dark';
-    var acc = (THEMES[t.theme] || THEMES.emerald)[1], b = BASE[mode], r = document.documentElement.style, k = b.tint;
+    var acc = (THEMES[t.theme] || THEMES[DEFAULT_THEME])[1], b = BASE[mode], r = document.documentElement.style, k = b.tint;
     var v = {bg:mix(acc,b.bg,k[0]), panel:mix(acc,b.panel,k[1]), raise:mix(acc,b.raise,k[2]), raise2:mix(acc,b.raise2,k[3]), line:mix(acc,b.line,k[4]), navbg:mix(acc,b.navbg,k[5]),
              ink:b.ink, dim:b.dim, faint:b.faint, scroll:b.scroll, green:b.green, red:b.red, amber:b.amber, 'on-ink':b.onInk,
              acc:acc, 'acc-rgb':hx(acc).join(','), 'acc-ink': lum(acc) > .45 ? '#0b0c0e' : '#ffffff', 'acc-tx': mode === 'light' ? mix(acc,'#000000', lum(acc) > .6 ? 55 : 72) : acc};
@@ -61,7 +63,7 @@ if(now||(!localStorage.getItem('pc-intro-off')&&!(Date.now()-upd<15000)))documen
     document.documentElement.dataset.mode = mode;
     var m = document.querySelector('meta[name=theme-color]'); if (m) m.content = v.bg;
   }
-  window.PCTheme = {THEMES:THEMES, BASE:BASE, mix:mix, load:load, apply:apply,
+  window.PCTheme = {THEMES:THEMES, BASE:BASE, DEFAULT_THEME:DEFAULT_THEME, mix:mix, load:load, apply:apply,
     set:function(p){ var t = load(); for (var k in p) t[k] = p[k]; try { localStorage.setItem('pc-theme', JSON.stringify(t)); } catch(e){} apply(t); },
     reset:function(){ try { localStorage.removeItem('pc-theme'); } catch(e){} apply({}); }};
   if (mq && mq.addEventListener) mq.addEventListener('change', function(){ if (load().mode === 'auto') apply(); });
@@ -771,7 +773,7 @@ function themePreview(acc, mode){
   return `<span class="pv" style="background:${bg}"><i style="left:6px;top:6px;right:6px;height:10px;background:${pn}"></i><i style="left:6px;top:21px;width:44%;height:27px;background:${pn}"></i><i style="right:6px;top:21px;width:38%;height:12px;background:${acc}"></i><i style="right:6px;top:37px;width:38%;height:11px;background:${rs}"></i></span>`;
 }
 function drawSettings(){
-  const t = PCTheme.load(), mode = t.mode || 'dark', theme = PCTheme.THEMES[t.theme] ? t.theme : 'emerald';
+  const t = PCTheme.load(), mode = t.mode || 'dark', theme = PCTheme.THEMES[t.theme] ? t.theme : PCTheme.DEFAULT_THEME;
   const shown = document.documentElement.dataset.mode || 'dark';
   const standalone = isStandalone();
   let app;
