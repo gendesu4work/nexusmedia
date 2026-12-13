@@ -1,6 +1,6 @@
 // Opening animation: the logo sketches itself in pencil strokes in the middle of the screen,
 // turns into the full-colour logo, then shrinks and flies to the logo in the top-left of the header.
-// Plays once per visit (not on reloads in the same tab), never under reduced motion.
+// Plays every time the page opens unless turned off in Settings (see the head script in index.html).
 // A click, tap or key press skips it.
 (function () {
   var root = document.documentElement;
