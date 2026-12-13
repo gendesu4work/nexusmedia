@@ -130,7 +130,47 @@ nav.tabs{display:none}
 .seg{display:flex;gap:2px;overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px;margin:14px 0 0;scrollbar-width:none}
 .seg button{flex:1 0 auto;min-height:34px;padding:0 12px;border-radius:9px;font-size:13px;font-weight:500;color:var(--dim)}
 .seg button.on{background:var(--raise2);color:var(--ink);font-weight:700}
-.seg.q{margin-top:6px}
+/* Research: filter card, sticky section tabs, section headings, quarter tiles */
+.ctrl{background:var(--panel);border:1px solid var(--line);border-radius:16px;margin-top:14px;overflow:hidden}
+.crow{display:grid;grid-template-columns:78px minmax(0,1fr);align-items:center;gap:6px;padding:6px 6px 6px 0}
+.crow+.crow{border-top:1px solid var(--line)}
+.clab{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);padding-left:14px}
+.panel{position:relative}
+.crow .seg{margin:0;border:0;background:none;padding:0}
+.crow .seg.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+.crow .seg button{min-height:32px;padding:0 8px}
+.seg.q button{font-weight:600}
+@media(max-width:560px){.crow{grid-template-columns:minmax(0,1fr);gap:4px;padding:8px 6px}.clab{padding-left:8px}}
+.rtop{position:sticky;top:0;z-index:4;background:rgba(11,12,14,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.rtop .ph{position:static;background:none;backdrop-filter:none;border-bottom:0;padding-bottom:6px}
+.snav{display:flex;gap:4px;padding:0 12px;overflow-x:auto;scrollbar-width:none}
+.snav button{position:relative;flex:none;display:flex;align-items:center;gap:7px;min-height:42px;padding:0 12px;font-size:13px;font-weight:600;color:var(--dim)}
+.snav button:hover{color:var(--ink)}
+.snav button.on{color:var(--ink)}
+.snav button.on::after{content:"";position:absolute;left:10px;right:10px;bottom:0;height:2px;border-radius:2px;background:var(--green)}
+.snav svg{width:16px;height:16px}
+.snav .ptag{margin-left:auto;align-self:center}
+@media(max-width:560px){.snav .ptag{display:none}.snav{padding:0 4px}}
+.ptag{display:inline-flex;align-items:center;gap:5px;background:rgba(46,212,122,.12);color:var(--green);border:1px solid rgba(46,212,122,.35);font-size:11px;font-weight:700;letter-spacing:.02em;padding:3px 9px;border-radius:99px;white-space:nowrap}
+.ptag.full{background:var(--raise);color:var(--dim);border-color:var(--line)}
+.shd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:26px 2px 0}
+.shd h3{margin:0;font-size:17px;font-weight:700}
+.shd .sub2{font-size:12px;color:var(--dim)}
+.shd .ptag{margin-left:auto}
+.rsec{scroll-margin-top:120px}
+.qtiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:14px}
+.qtiles.ot{grid-template-columns:repeat(5,minmax(0,1fr))}
+.qtile{display:block;text-align:left;background:var(--raise);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.qtile:hover{background:var(--raise2)}
+.qtile small{display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:var(--dim)}
+.qtile b{display:block;font:700 26px/1.1 "Barlow Condensed",sans-serif;margin-top:2px}
+.qtile .bar{display:block;height:4px;border-radius:99px;background:var(--raise2);margin-top:8px;overflow:hidden}
+.qtile .bar i{display:block;height:100%;background:var(--faint);border-radius:99px}
+.qtile.on{border-color:var(--green);background:rgba(46,212,122,.07)}
+.qtile.on .bar i{background:var(--green)}
+.qtile.on small{color:var(--green)}
+.qtip{font-size:12px;color:var(--dim);padding:0 14px 12px;margin-top:-4px}
+.panelbox{margin-top:10px}
 .seg.q button.on{background:var(--green);color:#04150b}
 .qhead{display:flex;align-items:baseline;gap:8px;padding:14px 14px 4px}
 .qhead .tt{padding:0}
@@ -579,45 +619,70 @@ function logTable(id){
   const base = {pts:'PTS',reb:'REB',ast:'AST','3pm':'3PM',stl:'STL',blk:'BLK'};
   const cols = [['MIN','min'],['PTS','pts'],['REB','reb'],['AST','ast'],['3PM','tpm'],['STL','stl'],['BLK','blk'],['TO','to']].filter(c => !s.part || c[1]!=='min');
   const combo = !base[s.stat];
-  return `<div class="tt">Game log${s.part?' · '+esc(PART_NAME[s.part]):''}</div><div class="scroll"><table><thead><tr><th>Date</th><th>Opp</th><th>Result</th>${cols.map(c=>`<th>${c[0]}</th>`).join('')}${combo?`<th>${esc(SHORT[s.stat])}</th>`:''}</tr></thead><tbody>
+  return `<div class="scroll"><table><thead><tr><th>Date</th><th>Opp</th><th>Result</th>${cols.map(c=>`<th>${c[0]}</th>`).join('')}${combo?`<th>${esc(SHORT[s.stat])}</th>`:''}</tr></thead><tbody>
     ${gs.map(g => { const v = f(g), w = won(v,l,s.under), cl = w===null?'':w?'hit':'miss';
       return `<tr><td>${esc(fmtD(g.date))}</td><td>${esc(g.opp)}</td><td>${esc(g.res)} ${esc(g.score)}</td>${cols.map(([c,k])=>`<td class="${!combo && base[s.stat]===c ? cl : ''}">${g[k]}</td>`).join('')}${combo?`<td class="${cl}">${v}</td>`:''}</tr>`; }).join('')}
     </tbody></table></div>`;
 }
+const PNAME = k => PART_NAME[k||''].replace(' (incl. OT)','');
+const ptag = s => `<span class="ptag${s.part?'':' full'}" title="Period">${s.part?'● ':''}${esc(PNAME(s.part))}</span>`;
 function quarters(id){
   const s = S(id), f = STATS[s.stat][1], gs = full(id, s.range);
-  if (!gs.length) return '';
+  if (!gs.length) return {tiles:'', body:'<div class="empty" style="padding:16px">No games yet.</div>'};
   needQ(gs.map(g=>g.ev));
   const pr = qprog(gs);
   const rows = gs.filter(g=>qdata[g.ev]).map(g => {
-    const ps = qdata[g.ev][id] || {}, ot = Object.keys(ps).some(q=>+q>4) || Object.values(qdata[g.ev]).some(p=>Object.keys(p).some(q=>+q>4));
+    const ps = qdata[g.ev][id] || {}, ot = Object.values(qdata[g.ev]).some(p=>Object.keys(p).some(q=>+q>4));
     return {g, q:[1,2,3,4].map(n => f(sumQ(ps, x=>x===n))), ot: ot ? f(sumQ(ps, x=>x>4)) : null, tot: f(sumQ(ps, ()=>true))};
   });
-  const anyOT = rows.some(r=>r.ot!=null);
-  const on = n => s.part===n+'q' || (s.part==='1h' && n<=2) || (s.part==='2h' && n>=3) ? ' qon' : '';
-  const otOn = s.part==='2h' ? ' qon' : '';
-  const a = k => rows.length ? f1(avg(rows, k)) : '–';
-  const otRows = rows.filter(r=>r.ot!=null);
+  const anyOT = rows.some(r=>r.ot!=null), otRows = rows.filter(r=>r.ot!=null);
+  const inPart = n => s.part===n+'q' || (s.part==='1h' && n<=2) || (s.part==='2h' && n>=3);
+  const on = n => inPart(n) ? ' qon' : '', otOn = s.part==='2h' ? ' qon' : '';
+  const qa = [1,2,3,4].map(n => rows.length ? avg(rows, r=>r.q[n-1]) : null);
+  const ota = otRows.length ? avg(otRows, r=>r.ot) : null;
+  const mx = Math.max(...qa.filter(v=>v!=null), ota||0, 0.1), tot = rows.length ? avg(rows, r=>r.tot) : 0;
+  const tile = (lbl, v, part, onq) => `<button class="qtile${onq?' on':''}" data-part="${part}" data-id="${esc(id)}" aria-pressed="${onq}" title="Show ${esc(PART_NAME[part]||'overtime')} stats">
+      <small><span>${lbl}</span><span>${v!=null&&tot&&part?Math.round(v/tot*100)+'%':''}</span></small><b>${v==null?'–':f1(v)}</b><span class="bar"><i style="width:${v==null?0:v/mx*100}%"></i></span></button>`;
+  const tiles = `<div class="qtiles${anyOT?' ot':''}">${[1,2,3,4].map(n=>tile('Q'+n, qa[n-1], n+'q', inPart(n))).join('')}${anyOT?tile('OT', ota, '2h', s.part==='2h'):''}</div>
+    <div class="qtip">Average ${esc(SHORT[s.stat].toLowerCase())} per quarter${anyOT?' (OT: games that went to overtime)':''}. Tap a quarter to research that period.</div>`;
   const loading = pr.done + pr.bad < pr.n ? `<div class="qload">Loading play-by-play… ${pr.done} of ${pr.n} games</div>`
     : pr.bad ? `<div class="qload">${pr.bad} game${pr.bad>1?'s have':' has'} no play-by-play from ESPN and ${pr.bad>1?'are':'is'} left out.</div>` : '';
-  return `<div class="qhead"><div class="tt">${esc(SHORT[s.stat])} by quarter</div><small>${s.range?'Last '+s.range:'Season'} · ${rows.length} games</small></div>${loading}
-    ${rows.length?`<div class="scroll"><table><thead><tr><th>Date</th><th>Opp</th><th>Result</th>${[1,2,3,4].map(n=>`<th class="${on(n)}">Q${n}</th>`).join('')}${anyOT?`<th class="${otOn}">OT</th>`:''}<th>Game</th></tr></thead><tbody>
-      <tr class="qavg"><td>Average</td><td></td><td></td>${[1,2,3,4].map(n=>`<td class="${on(n)}">${a(r=>r.q[n-1])}</td>`).join('')}${anyOT?`<td class="${otOn}">${otRows.length?f1(avg(otRows,r=>r.ot)):'–'}</td>`:''}<td>${a(r=>r.tot)}</td></tr>
+  const table = rows.length ? `<div class="scroll"><table><thead><tr><th>Date</th><th>Opp</th><th>Result</th>${[1,2,3,4].map(n=>`<th class="${on(n)}">Q${n}</th>`).join('')}${anyOT?`<th class="${otOn}">OT</th>`:''}<th>Game</th></tr></thead><tbody>
+      <tr class="qavg"><td>Average</td><td></td><td></td>${qa.map((v,i)=>`<td class="${on(i+1)}">${f1(v)}</td>`).join('')}${anyOT?`<td class="${otOn}">${ota==null?'–':f1(ota)}</td>`:''}<td>${f1(tot)}</td></tr>
       ${rows.map(r=>`<tr><td>${esc(fmtD(r.g.date))}</td><td>${esc(r.g.opp)}</td><td>${esc(r.g.res)} ${esc(r.g.score)}</td>${r.q.map((v,i)=>`<td class="${on(i+1)}">${v}</td>`).join('')}${anyOT?`<td class="${otOn}">${r.ot==null?'–':r.ot}</td>`:''}<td>${r.tot}</td></tr>`).join('')}
-    </tbody></table></div>`:''}`;
+    </tbody></table></div>` : '';
+  return {tiles: loading + tiles, body: table, n: rows.length};
 }
+const SECS = [['ov','Overview','<path d="M5 20V10M12 20V4M19 20v-7"/>'],['qt','By quarter','<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>'],['gl','Game log','<path d="M4 6h16M4 12h16M4 18h16"/>']];
+let secOn = 'ov';
+function markSec(){
+  const el = $('#research'), top = el.querySelector('.rtop'); if (!top) return;
+  const y = el.scrollTop + top.offsetHeight + 40;
+  let cur = 'ov';
+  for (const [k] of SECS) { const sx = document.getElementById('sec-'+k); if (sx && sx.offsetTop <= y) cur = k; }
+  if (el.scrollTop + el.clientHeight >= el.scrollHeight - 4) cur = SECS[SECS.length-1][0];
+  secOn = cur;
+  el.querySelectorAll('.snav [data-jump]').forEach(b => { b.classList.toggle('on', b.dataset.jump===cur); b.toggleAttribute('aria-current', b.dataset.jump===cur); });
+}
+function jump(k){
+  const el = $('#research'), sx = document.getElementById('sec-'+k), top = el.querySelector('.rtop'); if (!sx) return;
+  el.scrollTo({top: k==='ov' ? 0 : sx.offsetTop - top.offsetHeight - 8, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+}
+$('#research').addEventListener('scroll', () => requestAnimationFrame(markSec), {passive:true});
 function drawResearch(){
   const el = $('#research');
   const strip = slip.length ? `<div class="strip">${slip.map(l=>`<button class="chip${l.id===sel?' on':''}" data-view="${esc(l.id)}"><img src="${esc(l.img)}" alt="">${esc((l.name||'').split(' ').slice(-1)[0])}</button>`).join('')}</div>` : '';
   const findLbl = browse.mode==='roster' || browse.prev?.mode==='roster' ? 'Roster' : 'Players';
-  const head = `<div class="ph"><button class="iconbtn m-only" data-tab="find" aria-label="Back to ${findLbl.toLowerCase()}">${BACK}</button><h2>${sel?'<span class="m-only crumb" style="font-size:15px">'+findLbl+' /&nbsp;</span>':''}Player research</h2>
+  const ph = `<div class="ph"><button class="iconbtn m-only" data-tab="find" aria-label="Back to ${findLbl.toLowerCase()}">${BACK}</button><h2>${sel?'<span class="m-only crumb" style="font-size:15px">'+findLbl+' /&nbsp;</span>':''}Player research</h2>
     <div class="right"><button class="btn sm m-only slipbtn${slip.length?' pri':''}" data-tab="slip">Bet slip${slip.length?` <span class="n">${slip.length}</span>`:''} →</button></div></div>`;
+  const ready = sel && D(sel);
+  const head = `<div class="rtop">${ph}${ready?`<nav class="snav" aria-label="Sections">${SECS.map(([k,lb,ic])=>`<button data-jump="${k}" class="${k===secOn?'on':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">${ic}</svg>${lb}</button>`).join('')}${ptag(S(sel))}</nav>`:''}</div>`;
   if (!sel) {
     el.innerHTML = head + strip + `<div class="welcome"><h1>Build your parlay in three steps</h1><p>Every number comes from real game logs, loaded live.</p>
       <div class="steps">
         <div><i>1</i><span><b>Find your players</b><span>Pick a game or team, or search a name. Tap + to add a player to your slip.</span></span></div>
-        <div><i>2</i><span><b>Research each one</b><span>Tap a player to see their recent games against your line, with hit rates.</span></span></div>
-        <div><i>3</i><span><b>Check your slip</b><span>Set each prop and line, see the chance the whole parlay hits, and compare it with your book's odds.</span></span></div>
+        <div><i>2</i><span><b>Research each one</b><span>Tap a player to see their recent games against your line, with hit rates, quarter by quarter.</span></span></div>
+        <div><i>3</i><span><b>Check your slip</b><span>Set each prop, period and line, see the chance the whole parlay hits, and compare it with your book's odds.</span></span></div>
       </div></div>`;
     return;
   }
@@ -626,8 +691,11 @@ function drawResearch(){
   if (c.err) { el.innerHTML = head + strip + `<div class="rwrap"><p class="r">Could not load this player (${esc(c.err)}).</p><button class="btn" data-retry="${esc(sel)}">Try again</button></div>`; return; }
   const id = sel, d = D(id), s = S(id), f = STATS[s.stat][1], l = lineFor(id), gs = pick(id, s.range), r = rate(id, gs), a = avg(gs, f);
   const good = s.under ? a < l : a > l, last = d.games[0], on = inSlip(id), rl = s.range ? 'L'+s.range : 'season';
+  const rangeTxt = s.range ? `last ${s.range} games` : 'this season';
   const fg = full(id, s.range), fa = avg(fg, f), pr = s.part ? qprog(fg) : null, busy = pr && pr.done + pr.bad < pr.n;
   const rangeBtn = n => { if (!s.part) return rate(id, pick(id,n)); const b = full(id,n), p = qprog(b); return p.done + p.bad < p.n ? 'wait' : rate(id, pick(id,n,true)); };
+  const qt = quarters(id);
+  const keep = el.scrollTop;
   el.innerHTML = head + strip + `<div class="rwrap">
     <div class="hero"><div class="hinfo">
         <h1>${esc(d.name)}</h1>
@@ -636,8 +704,13 @@ function drawResearch(){
         <div class="hbtns"><button class="btn ${on?'':'pri'}" data-add="${esc(id)}">${on?'✓ In your slip':'+ Add to slip'}</button></div>
       </div><img src="${esc(d.img)}" alt=""></div>
     ${d.note?`<p class="note">${esc(d.note)}</p>`:''}
-    <div class="seg" role="tablist">${Object.keys(STATS).map(k=>`<button role="tab" aria-selected="${k===s.stat}" class="${k===s.stat?'on':''}" data-stat="${k}" data-id="${esc(id)}">${SHORT[k]}</button>`).join('')}</div>
-    <div class="seg q" role="group" aria-label="Quarter">${PARTS.map(([k,lb])=>`<button aria-pressed="${k===(s.part||'')}" class="${k===(s.part||'')?'on':''}" data-part="${k}" data-id="${esc(id)}" title="${esc(PART_NAME[k])}">${lb}</button>`).join('')}</div>
+    <div class="ctrl">
+      <div class="crow"><span class="clab" id="lab-stat">Stat</span><div class="seg stats" role="tablist" aria-labelledby="lab-stat">${Object.keys(STATS).map(k=>`<button role="tab" aria-selected="${k===s.stat}" class="${k===s.stat?'on':''}" data-stat="${k}" data-id="${esc(id)}">${SHORT[k]}</button>`).join('')}</div></div>
+      <div class="crow"><span class="clab" id="lab-per">Period</span><div class="seg q" role="group" aria-labelledby="lab-per">${PARTS.map(([k,lb])=>`<button aria-pressed="${k===(s.part||'')}" class="${k===(s.part||'')?'on':''}" data-part="${k}" data-id="${esc(id)}" title="${esc(PART_NAME[k])}">${k?lb:'Full game'}</button>`).join('')}</div></div>
+    </div>
+
+    <section class="rsec" id="sec-ov">
+    <div class="shd"><h3>Overview</h3><span class="sub2">${esc(STATS[s.stat][0])} · ${esc(rangeTxt)}</span>${ptag(s)}</div>
     <div class="panelbox">
       ${busy?`<div class="qload" style="padding-top:10px">Loading ${esc(PART_NAME[s.part].toLowerCase())} stats… ${pr.done} of ${pr.n} games</div>`:''}
       <div class="kpis">
@@ -646,19 +719,29 @@ function drawResearch(){
         <div><small>Hit rate ${rl}</small><b class="${rc(r)}">${r?Math.round(r.pct*100)+'%':'–'}</b><em>${r?r.h+' of '+r.n:''}</em></div>
         <div><small>Average ${rl}</small><b class="${gs.length?(good?'g':'r'):''}">${gs.length?f1(a):'–'}</b></div>
         ${s.part ? `<div><small>Full game avg ${rl}</small><b>${fg.length?f1(fa):'–'}</b></div>
-        <div><small>Share of game</small><b>${gs.length&&fa?Math.round(a/fa*100)+'%':'–'}</b><em>${esc(PART_NAME[s.part].replace(' (incl. OT)',''))}</em></div>`
+        <div><small>Share of game</small><b>${gs.length&&fa?Math.round(a/fa*100)+'%':'–'}</b><em>${esc(PNAME(s.part))}</em></div>`
         : `<div><small>Season average</small><b>${d.games.length?f1(avg(d.games,f)):'–'}</b><em>${d.games.length} gp</em></div>
         <div><small>Minutes ${rl}</small><b>${gs.length?f1(avg(gs,g=>g.min)):'–'}</b></div>`}
       </div>
       ${chart(id)}
       <div class="ranges">${RANGES.map(([lb,n])=>{const rr=rangeBtn(n);return `<button class="${n===s.range?'on':''}" data-range="${n}" data-id="${esc(id)}">${lb}<b class="${rr==='wait'?'dim':rc(rr)}">${rr==='wait'?'…':rr?Math.round(rr.pct*100)+'%':'–'}</b></button>`}).join('')}</div>
     </div>
-    <div class="panelbox">${quarters(id)}</div>
+    </section>
+
+    <section class="rsec" id="sec-qt">
+    <div class="shd"><h3>By quarter</h3><span class="sub2">${esc(STATS[s.stat][0])} · ${esc(rangeTxt)}${qt.n?` · ${qt.n} games`:''}</span></div>
+    <div class="panelbox">${qt.tiles}${qt.body}</div>
+    </section>
+
+    <section class="rsec" id="sec-gl">
+    <div class="shd"><h3>Game log</h3><span class="sub2">Every stat · ${esc(rangeTxt)}</span>${ptag(s)}</div>
     <div class="panelbox">${logTable(id)}</div>
     ${last?`<p class="note">Last game ${esc(fmtD(last.date))} ${esc(last.opp)}: ${last.pts} pts, ${last.reb} reb, ${last.ast} ast, ${last.tpm} 3PM in ${last.min} min (${esc(last.res)} ${esc(last.score)}).</p>`:''}
+    </section>
   </div>`;
+  el.scrollTop = keep;
+  markSec();
 }
-
 function together(ids){
   if (ids.length < 2 || new Set(ids.map(id=>D(id).abbr)).size !== 1) return null;
   const key = g => g.date ? g.date.toISOString().slice(0,10) : '';
@@ -734,6 +817,7 @@ document.addEventListener('click', e => {
     if (ds.tab === 'find' && route.v !== 'research' && route.v !== 'slip' && b.closest('nav.tabs')) { if (browse.mode==='search') return clearSearch(); if (route.t) return go({t:''}); }
     return go({v: ds.tab === 'find' ? '' : ds.tab});
   }
+  if (ds.jump) return jump(ds.jump);
   if (ds.add) return addLeg(ds.add);
   if (ds.view) return view(ds.view);
   if (ds.team) return go({t:ds.team, v:''});
