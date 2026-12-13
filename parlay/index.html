@@ -956,8 +956,8 @@ function drawBrowse(){
       return `<button class="game" data-game="${esc(order.map(t=>t.team.id).join(','))}">
         ${order.map(t=>`<span class="t"><img src="${esc(teamBy(t.team.id)?.logo||'')}" alt="">${esc(t.team.abbreviation)}${recOf(t.team.id)?` <span class="rec">${esc(recOf(t.team.id))}</span>`:''}${state!=='pre'?`<b>${esc(t.score)}</b>`:''}</span>`).join('')}
         <small class="${state==='in'?'live':''}">${esc(when)}</small></button>`;
-    }).join('') : '<div class="empty">No NBA games today.</div>';
-    el.innerHTML = `<div class="sec">Today's games <span>${games.length||''}</span></div><div class="games">${gHTML}</div>
+    }).join('') : '<div class="empty">No NBA games on this game day.</div>';
+    el.innerHTML = `<div class="sec">${esc(gamesTitle())} <span>${games.length||''}</span></div><div class="games">${gHTML}</div>
       <div class="sec">All teams <span><span class="g">●</span> plays today</span></div>
       <div class="teams">${TEAMS.map(t=>`<button class="team${todayIds.has(t.id)?' today':''}" data-team="${t.id}" title="${esc(t.name)}"><img src="${esc(t.logo)}" alt="" loading="lazy">${esc(t.abbr)}${recOf(t.id)?`<span class="rec">${esc(recOf(t.id))}</span>`:''}</button>`).join('')}</div>`;
   }
@@ -1317,8 +1317,29 @@ $('#refresh').addEventListener('click', () => {
   drawSlip(); drawResearch(); loadGames(); loadStandings(); toast('Refreshing stats');
 });
 
+// The NBA's game day runs on US Eastern time, not the phone's. In the Philippines the phone's date is already
+// "tomorrow" for much of the US day, which used to load the next day's games. Until 6 AM Eastern the previous
+// night's slate stays up so late games can finish.
+function nbaDay(){
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', {timeZone:'America/New_York', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', hourCycle:'h23'})
+    .formatToParts(new Date()).map(x => [x.type, x.value]));
+  const d = new Date(Date.UTC(+p.year, +p.month-1, +p.day));
+  if (+p.hour < 6) d.setUTCDate(d.getUTCDate()-1);
+  return d.toISOString().slice(0,10).replace(/-/g,'');
+}
+let gamesDay = '';
+// Section title in the viewer's own calendar: "Today's games", "Tomorrow's games" or the weekday and date.
+function gamesTitle(){
+  const local = d => d.toLocaleDateString('en-CA');
+  const first = games.length ? new Date(games[0].date) : null;
+  if (!first || isNaN(first)) return "Today's games";
+  const now = new Date(), tmr = new Date(now); tmr.setDate(now.getDate()+1);
+  const yst = new Date(now); yst.setDate(now.getDate()-1);
+  const day = first.toLocaleDateString([], {weekday:'short', month:'short', day:'numeric'});
+  return local(first) === local(now) ? "Today's games" : local(first) === local(tmr) ? `Tomorrow's games · ${day}` : local(first) === local(yst) ? `Yesterday's games · ${day}` : `Games · ${day}`;
+}
 async function loadGames(){
-  const n = new Date(), ymd = `${n.getFullYear()}${String(n.getMonth()+1).padStart(2,'0')}${String(n.getDate()).padStart(2,'0')}`;
+  const ymd = gamesDay = nbaDay();
   try { games = (await getJSON(`${SITE}/scoreboard?dates=${ymd}`)).events || []; } catch { games = []; }
   todayIds = new Set(games.flatMap(g => (g.competitions?.[0]?.competitors||[]).map(c=>c.team.id)));
   if (browse.mode === 'home') drawBrowse();
@@ -1451,6 +1472,8 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target.classList?.contains('post') && e.target.dataset.open) window.open(e.target.dataset.open, '_blank', 'noopener');
 });
 setInterval(() => { if (document.visibilityState === 'visible') loadNews(); }, 5*60000);
+setInterval(() => { if (document.visibilityState === 'visible' && (nbaDay() !== gamesDay || games.some(g => g.status?.type?.state === 'in'))) loadGames(); }, 2*60000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && nbaDay() !== gamesDay) loadGames(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now()-news.at > 5*60000) loadNews(); });
 
 drawBrowse(); drawResearch(); drawSlip(); loadGames(); loadStandings(); loadNews();
