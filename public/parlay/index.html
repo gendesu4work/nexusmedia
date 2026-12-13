@@ -5,7 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0c0e">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
+<meta property="og:title" content="Parlay Check">
+<meta property="og:description" content="NBA player props research and parlay checker with live ESPN stats.">
+<meta property="og:image" content="https://nexusmediaph.com/parlay/logo.png">
+<meta name="twitter:card" content="summary">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -61,7 +66,7 @@ input,select{font:inherit;color:inherit}
 .g{color:var(--green)}.r{color:var(--red)}.a{color:var(--amber)}.dim{color:var(--dim)}
 
 header{height:var(--hdr);display:flex;align-items:center;gap:12px;padding:0 18px;border-bottom:1px solid var(--line);background:var(--bg)}
-.logo{display:flex;align-items:flex-end;gap:3px;height:22px}
+.logoimg{width:36px;height:36px;border-radius:9px;display:block;box-shadow:0 0 0 1px var(--line)}
 .logo i{width:6px;border-radius:2px;background:var(--acc)}
 .brand{font:800 24px/1 "Barlow Condensed",sans-serif;letter-spacing:.2px}
 .brand span{color:var(--acc-tx)}
@@ -392,7 +397,7 @@ dialog#settings::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(3px)}
 </head>
 <body data-view="find">
 <header>
-  <button id="home" style="display:flex;align-items:center;gap:12px" aria-label="Parlay Check home"><div class="logo" aria-hidden="true"><i style="height:45%"></i><i style="height:72%"></i><i style="height:100%"></i></div>
+  <button id="home" style="display:flex;align-items:center;gap:12px" aria-label="Parlay Check home"><img class="logoimg" src="logo-mark.png" alt="" width="36" height="36">
   <div class="brand">Parlay <span>Check</span></div></button>
   <div class="hmeta"><span class="upd" id="upd"></span><button class="btn" id="refresh" title="Reload all stats">↻ Refresh</button><button class="hbtn" data-settings aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
 </header>

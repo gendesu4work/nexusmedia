@@ -1,6 +1,6 @@
 // Parlay Check app helper. Network first, so updates show right away;
 // falls back to the last saved copy of the page when offline. Only this site's files are cached.
-const CACHE = 'parlay-shell-v1';
+const CACHE = 'parlay-shell-v2';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(
   caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('parlay-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
