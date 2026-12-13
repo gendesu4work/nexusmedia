@@ -68,6 +68,16 @@ nav.tabs{display:none}
 .team{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0;border-radius:10px;font-size:11px;font-weight:700;color:var(--dim);position:relative}
 .team:hover{background:var(--panel);color:var(--ink)}
 .team img{width:28px;height:28px}
+.team .rec{font-size:10px;font-weight:600;color:var(--faint);font-variant-numeric:tabular-nums}
+.team:hover .rec{color:var(--dim)}
+.game .t .rec{font-size:11px;font-weight:600;color:var(--dim);font-variant-numeric:tabular-nums}
+.tteams button .rec{font-size:12px;font-weight:600;color:var(--dim)}
+.tsum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:12px 0 4px}
+.tsum>div{background:var(--panel);padding:8px 10px}
+.tsum small{display:block;font-size:10px;font-weight:600;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
+.tsum b{font:700 18px/1.2 "Barlow Condensed",sans-serif}
+.tsum b.big{font-size:22px}
+.recpill{display:inline-block;margin-left:2px;padding:1px 7px;border-radius:99px;background:rgba(255,255,255,.08);color:var(--ink);font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
 .team.today::after{content:"";position:absolute;top:6px;right:10px;width:6px;height:6px;border-radius:50%;background:var(--green)}
 .back{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--dim);min-height:36px}
 .back:hover{color:var(--ink)}
@@ -633,12 +643,37 @@ function rosterHTML(){
   const fit = rest.filter(x=>!x.inj), hurt = rest.filter(x=>x.inj);
   const startHTML = starters.length ? `<div class="sec">Starting 5 <span>ESPN depth chart</span></div>${starters.map(o => row(o.r, o.x.slot)).join('')}`
     : browse.depth?.[tid] === undefined ? '<div class="sec">Starting 5</div><div class="skel"></div><div class="skel"></div>' : '';
-  return `${startHTML}<div class="sec">${starters.length?'Bench':esc(t.name)+' roster'} <span>${fit.length} available</span></div>${fit.map(r=>row(r)).join('') || '<div class="empty">No players listed.</div>'}
+  const R = recs[tid];
+  const sumHTML = R ? `<div class="tsum" aria-label="${esc(t.name)} season">
+      <div><small>Record</small><b class="big">${esc(R.rec)}</b></div>
+      <div><small>${esc(R.conf)}</small><b>${R.seed?esc(ord(R.seed)):'–'}</b></div>
+      <div><small>Last 10</small><b>${esc(R.last10||'–')}</b></div>
+      <div><small>Streak</small><b class="${/^W/.test(R.streak)?'g':/^L/.test(R.streak)?'r':''}">${esc(R.streak||'–')}</b></div>
+      <div><small>Home</small><b>${esc(R.home||'–')}</b></div>
+      <div><small>Road</small><b>${esc(R.road||'–')}</b></div>
+      <div><small>GB</small><b>${esc(R.gb||'–')}</b></div>
+      <div><small>Played</small><b>${esc(R.rec.split('-').map(Number).reduce((a,b)=>a+b,0))}</b></div>
+    </div>` : '';
+  return `${sumHTML}${startHTML}<div class="sec">${starters.length?'Bench':esc(t.name)+' roster'} <span>${fit.length} available</span></div>${fit.map(r=>row(r)).join('') || '<div class="empty">No players listed.</div>'}
     ${hurt.length?`<div class="sec">Injury report <span>${hurt.length}</span></div>${hurt.map(r=>row(r)).join('')}`:''}`;
 }
 const CORE = 'https://sports.core.api.espn.com/v2/sports/basketball/leagues/nba';
 const SLOTS = ['pg','sg','sf','pf','c'];
 const depths = {};
+// Season records from ESPN standings: one request for all 30 teams.
+const recs = {};
+const ord = n => n + (n%100>=11 && n%100<=13 ? 'th' : ['th','st','nd','rd'][n%10] || 'th');
+const recOf = tid => recs[tid]?.rec || '';
+async function loadStandings(){
+  try {
+    const j = await getJSON('https://site.web.api.espn.com/apis/v2/sports/basketball/nba/standings');
+    for (const c of j.children || []) for (const e of c.standings?.entries || []) {
+      const v = Object.fromEntries((e.stats||[]).map(x => [x.name, x.summary ?? x.displayValue]));
+      recs[e.team.id] = {rec:v.overall || `${v.wins}-${v.losses}`, seed:+v.playoffSeed || null, conf:c.abbreviation, streak:v.streak || '', last10:v['Last Ten Games'] || '', home:v.Home || '', road:v.Road || '', gb:v.gamesBehind || ''};
+    }
+    drawBrowse(); if (sel) drawResearch();
+  } catch {}
+}
 async function loadDepth(tid){
   const d = new Date(), yr = d.getMonth() >= 7 ? d.getFullYear() + 1 : d.getFullYear(); // the 2026-27 season is "2027"
   for (const y of [yr, yr - 1]) {
@@ -665,7 +700,7 @@ function drawBrowse(){
   if (browse.mode === 'search') {
     el.innerHTML = `<div class="sec">Players matching “${esc(browse.q)}”</div>${browse.html || '<div class="skel"></div><div class="skel"></div>'}`;
   } else if (browse.mode === 'roster') {
-    const tabs = browse.ids.length > 1 ? `<div class="tteams" role="tablist">${browse.ids.map(tid => { const t = teamBy(tid) || {}; return `<button role="tab" aria-selected="${tid===browse.active}" class="${tid===browse.active?'on':''}" data-rtab="${esc(tid)}"><img src="${esc(t.logo)}" alt="">${esc(t.abbr)}</button>`; }).join('')}</div>` : '';
+    const tabs = browse.ids.length > 1 ? `<div class="tteams" role="tablist">${browse.ids.map(tid => { const t = teamBy(tid) || {}; return `<button role="tab" aria-selected="${tid===browse.active}" class="${tid===browse.active?'on':''}" data-rtab="${esc(tid)}"><img src="${esc(t.logo)}" alt="">${esc(t.abbr)}${recOf(tid)?` <span class="rec">${esc(recOf(tid))}</span>`:''}</button>`; }).join('')}</div>` : '';
     el.innerHTML = tabs + (browse.err ? `<div class="empty r">Could not load roster (${esc(browse.err)}).</div><button class="btn" data-reroster>Try again</button>` : rosterHTML()) + `<p class="rhint">Tap a player to see their game log. Tap + to add them to your slip.</p>`;
   } else {
     const gHTML = games.length ? games.map(g => {
@@ -674,12 +709,12 @@ function drawBrowse(){
       const state = g.status?.type?.state;
       const when = state==='pre' ? new Date(g.date).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}) : state==='in' ? 'Live · '+(g.status?.type?.shortDetail||'') : 'Final';
       return `<button class="game" data-game="${esc(order.map(t=>t.team.id).join(','))}">
-        ${order.map(t=>`<span class="t"><img src="${esc(teamBy(t.team.id)?.logo||'')}" alt="">${esc(t.team.abbreviation)}${state!=='pre'?`<b>${esc(t.score)}</b>`:''}</span>`).join('')}
+        ${order.map(t=>`<span class="t"><img src="${esc(teamBy(t.team.id)?.logo||'')}" alt="">${esc(t.team.abbreviation)}${recOf(t.team.id)?` <span class="rec">${esc(recOf(t.team.id))}</span>`:''}${state!=='pre'?`<b>${esc(t.score)}</b>`:''}</span>`).join('')}
         <small class="${state==='in'?'live':''}">${esc(when)}</small></button>`;
     }).join('') : '<div class="empty">No NBA games today.</div>';
     el.innerHTML = `<div class="sec">Today's games <span>${games.length||''}</span></div><div class="games">${gHTML}</div>
       <div class="sec">All teams <span><span class="g">●</span> plays today</span></div>
-      <div class="teams">${TEAMS.map(t=>`<button class="team${todayIds.has(t.id)?' today':''}" data-team="${t.id}" title="${esc(t.name)}"><img src="${esc(t.logo)}" alt="" loading="lazy">${esc(t.abbr)}</button>`).join('')}</div>`;
+      <div class="teams">${TEAMS.map(t=>`<button class="team${todayIds.has(t.id)?' today':''}" data-team="${t.id}" title="${esc(t.name)}"><img src="${esc(t.logo)}" alt="" loading="lazy">${esc(t.abbr)}${recOf(t.id)?`<span class="rec">${esc(recOf(t.id))}</span>`:''}</button>`).join('')}</div>`;
   }
   markAdds();
 }
@@ -813,7 +848,7 @@ function drawResearch(){
   el.innerHTML = head + strip + `<div class="rwrap">
     <div class="hero${d.col?' tm':''}"${d.col?` style="--tc:${d.col.tc};--ta:${d.col.ta}"`:''}>${d.col&&d.tlogo?`<span class="tlogo" style="background-image:url('${esc(d.tlogo)}')" aria-hidden="true"></span>`:''}<div class="hinfo">
         <h1>${esc(d.name)}</h1>
-        <div class="sub">${esc([d.team, d.pos, d.jersey?'#'+d.jersey:''].filter(Boolean).join(' · '))}</div>
+        <div class="sub">${esc(d.team)}${(() => { const r = recOf(teamByAbbr(d.abbr)?.id); return r ? ` <span class="recpill">${esc(r)}</span>` : ''; })()}${esc([d.pos, d.jersey?'#'+d.jersey:''].filter(Boolean).map(x=>' · '+x).join(''))}</div>
         ${d.status?`<span class="pill">${esc(d.status)}</span>`:''}
         ${(() => { const b = researchBet(id), have = slip.some(l => sameBet(l, id, b)), n = slip.filter(l=>l.id===id).length;
           return `<div class="hbtns"><button class="btn ${have?'':'pri'}" data-addbet="${esc(id)}">${have?`✓ ${esc(betName(b))} in slip`:`+ Add ${esc(betName(b))}`}</button>${n?`<button class="btn" data-tab="slip">${n} bet${n>1?'s':''} on slip →</button>`:''}</div>`; })()}
@@ -1017,7 +1052,7 @@ document.addEventListener('input', e => {
 $('#refresh').addEventListener('click', () => {
   for (const k in cache) delete cache[k];
   slip.forEach(l => loadPlayer(l.id)); if (sel) loadPlayer(sel);
-  drawSlip(); drawResearch(); loadGames(); toast('Refreshing stats');
+  drawSlip(); drawResearch(); loadGames(); loadStandings(); toast('Refreshing stats');
 });
 
 async function loadGames(){
@@ -1057,7 +1092,7 @@ addEventListener('popstate', () => apply(parseRoute()));
     if (live && mine && live - mine > 5000) { sessionStorage.setItem('pc-upd', Date.now()); location.reload(); }
   } catch {}
 })();
-drawBrowse(); drawResearch(); drawSlip(); loadGames();
+drawBrowse(); drawResearch(); drawSlip(); loadGames(); loadStandings();
 const start = parseRoute();
 if (!location.hash && innerWidth < 1100 && slip.length) start.v = 'slip';
 go(start, true);
