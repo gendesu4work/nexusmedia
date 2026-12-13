@@ -245,7 +245,17 @@ td.hit{color:var(--green);font-weight:700}td.miss{color:var(--red);font-weight:7
 
 .leg{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px}
 .leg.off{opacity:.5}
-.lt{display:grid;grid-template-columns:22px 34px minmax(0,1fr) auto 28px;gap:10px;align-items:center}
+.bet{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+.bet.off .bsum,.bet.off .lc,.bet.off .pct{opacity:.45}
+.bt{display:grid;grid-template-columns:22px minmax(0,1fr) auto 28px;gap:10px;align-items:center}
+.bt input[type=checkbox]{width:18px;height:18px;accent-color:var(--green);margin:0}
+.bsum{font-size:13px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bsum b{color:var(--ink);font-weight:700}
+.bsum .ptag{margin-left:4px;padding:1px 7px;font-size:10px}
+.bt .pct{font:800 22px "Barlow Condensed",sans-serif;text-align:right}
+.morebet{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:38px;margin-top:10px;border-radius:10px;border:1px dashed #3a4048;color:var(--green);font-size:13px;font-weight:700}
+.morebet:hover{background:rgba(46,212,122,.08);border-color:var(--green)}
+.lt{display:grid;grid-template-columns:34px minmax(0,1fr) 28px;gap:10px;align-items:center}
 .lt input[type=checkbox]{width:18px;height:18px;accent-color:var(--green);margin:0}
 .lt .av{width:34px;height:34px}
 .lt b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -370,7 +380,7 @@ const teamByAbbr = ab => TEAMS.find(t=>t.abbr===ab);
 // Round headshot background in the team colour.
 const avStyle = ab => { const t = teamByAbbr(ab), c = t && teamCol(t.id); return c ? ` style="background:radial-gradient(circle at 50% 35%, color-mix(in srgb,${c.tc} 85%,#fff) 0%, ${c.tc} 55%, color-mix(in srgb,${c.tc} 55%,#000) 100%)"` : ''; };
 
-let slip = load('pc-slip', []);
+let slip = load('pc-slip', []);  // one entry per bet: {lid, id (player), name, img, abbr, on, stat, part, under, line}
 const st = load('pc-state', {});
 const bet = load('parlay-bet', {basis:10, odds:'', stake:'100'});
 // Odds format: 'dec' = decimal like x3.80 (Philippine books), 'us' = American like +280.
@@ -431,6 +441,14 @@ const qv = (g, id, part) => qdata[g.ev] ? {...g, ...sumQ(qdata[g.ev][id] || {}, 
 const qprog = gs => ({done: gs.filter(g=>qdata[g.ev]).length, bad: gs.filter(g=>qerr[g.ev]).length, n: gs.length});
 const D = id => cache[id]?.games ? cache[id] : null;
 const inSlip = id => slip.some(l=>l.id===id);
+const newLid = () => Math.random().toString(36).slice(2, 9);
+function newLeg(id, o = {}){
+  const p = D(id) || people[id] || {};
+  return {lid:newLid(), id, name:p.name||'', img:p.img||headshot(id), abbr:p.abbr||'', on:true, stat:o.stat||'pts', part:o.part||'', under:!!o.under, line:o.line ?? null};
+}
+// Older saves had one entry per player whose bet lived in the research state; give each its own bet.
+slip.forEach(l => { if (l.lid) return; const s = S(l.id); Object.assign(l, {lid:newLid(), stat:s.stat||'pts', part:s.part||'', under:!!s.under, line:s.lines?.[lkeyOf(s.stat||'pts', s.part)] ?? null}); });
+function lkeyOf(stat, part){ return stat + (part ? '@'+part : ''); }
 const persist = () => { save('pc-slip', slip); save('pc-state', st); save('parlay-bet', bet); };
 
 function loadPlayer(id){
@@ -457,8 +475,9 @@ function loadPlayer(id){
       jersey:a.jersey||'', img:a.headshot?.href||headshot(id),
       status: inj ? `${inj.status||'Injured'}${inj.details?.type?' · '+inj.details.type:''}` : (a.status?.name && a.status.name!=='Active' ? a.status.name : ''),
       note: inj?.shortComment || ''};
-    const l = slip.find(l=>l.id===id);
-    if (l) { l.abbr = cache[id].abbr; l.name = cache[id].name || l.name; persist(); }
+    const mine = slip.filter(l=>l.id===id);
+    mine.forEach(l => { l.abbr = cache[id].abbr; l.name = cache[id].name || l.name; });
+    if (mine.length) persist();
     refresh(id);
   })
   .catch(e => { cache[id] = {err:e.message}; refresh(id); });
@@ -466,25 +485,31 @@ function loadPlayer(id){
 function refresh(id){ if (id === sel) drawResearch(); if (inSlip(id)) drawSlip(); stamp(); }
 function stamp(){ $('#upd').textContent = 'Updated ' + new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}); }
 
-const lkey = (s, stat) => stat + (s.part ? '@'+s.part : '');
+const lkey = (s, stat) => lkeyOf(stat, s.part);
+// Default line: full game = season average; quarter/half = last 10 games (final once their play-by-play has loaded).
+function defLine(id, stat, part){
+  const d = D(id); if (!d) return {v:null, fin:false};
+  const base = part ? d.games.slice(0,10) : d.games, gs = part ? pick(id, 10, false, part) : d.games;
+  const v = gs.length ? Math.floor(avg(gs, STATS[stat][1])) + 0.5 : 0.5;
+  return {v, fin: !part || qprog(base).done + qprog(base).bad >= base.length};
+}
 function lineFor(id, stat){
   const s = S(id); stat ||= s.stat; const k = lkey(s, stat);
-  if (s.lines[k] == null) {
-    const d = D(id); if (!d) return null;
-    // Full game: season average. Quarter/half: last 10 games, once they have loaded.
-    const base = s.part ? d.games.slice(0,10) : d.games, gs = s.part ? pick(id, 10) : d.games;
-    const v = gs.length ? Math.floor(avg(gs, STATS[stat][1])) + 0.5 : 0.5;
-    if (s.part && qprog(base).done + qprog(base).bad < base.length) return v;
-    s.lines[k] = v;
-  }
+  if (s.lines[k] == null) { const r = defLine(id, stat, s.part); if (!r.fin) return r.v; s.lines[k] = r.v; }
   return s.lines[k];
+}
+// A bet's own line (set when it is added, or its default once the player's data is in).
+function lineOf(leg){
+  if (leg.line == null) { const r = defLine(leg.id, leg.stat, leg.part); if (r.fin && r.v != null) leg.line = r.v; return r.v; }
+  return leg.line;
 }
 const won = (v,l,u) => v===l ? null : (u ? v<l : v>l);
 // Games for player id (last n, or all). With a quarter/half picked, each game holds that period's stats;
 // games whose play-by-play hasn't loaded are left out (and requested unless lazy).
-const pick = (id,n,lazy) => {
+const pick = (id,n,lazy,part) => {
   const d = D(id); if (!d) return [];
-  const gs = n ? d.games.slice(0,n) : d.games, part = S(id).part;
+  const gs = n ? d.games.slice(0,n) : d.games;
+  part ??= S(id).part;
   if (!part) return gs;
   if (!lazy) needQ(gs.map(g=>g.ev));
   return gs.map(g=>qv(g,id,part)).filter(Boolean);
@@ -496,8 +521,14 @@ function rate(id, gs){
   const h = gs.filter(g=>won(f(g),l,s.under)).length;
   return {h, n:gs.length, pct:h/gs.length};
 }
-function legP(id){
-  const sm = n => { const r = rate(id, pick(id,n)); return r ? (r.h+1)/(r.n+2) : null; };
+function rateL(leg, gs){
+  const l = lineOf(leg); if (!gs.length || l == null) return null;
+  const f = STATS[leg.stat][1], h = gs.filter(g=>won(f(g), l, leg.under)).length;
+  return {h, n:gs.length, pct:h/gs.length};
+}
+// Chance one bet hits, from the slip's chosen games ("Based on").
+function legP(leg){
+  const sm = n => { const r = rateL(leg, pick(leg.id, n, false, leg.part)); return r ? (r.h+1)/(r.n+2) : null; };
   if (bet.basis === -1) { const a = sm(10), b = sm(0); return a==null ? null : (a+b)/2; }
   return sm(bet.basis);
 }
@@ -522,9 +553,14 @@ function parseOdds(v){
   return n > 1 ? n : NaN;
 }
 
+const betName = l => `${STATS[l.stat][0]}${l.part ? ' · '+PNAME(l.part) : ''}`;
+// The bet currently shown in Player research for this player.
+const researchBet = id => { const s = S(id); return {stat:s.stat, part:s.part||'', under:!!s.under, line: D(id) ? lineFor(id) : null}; };
+const sameBet = (l, id, b) => l.id===id && l.stat===b.stat && (l.part||'')===(b.part||'');
+// Roster "+": add the player (with the bet from research); "✓" removes all of their bets.
 function addLeg(id){
-  if (inSlip(id)) { slip = slip.filter(l=>l.id!==id); toast('Removed from slip'); }
-  else { const p = D(id) || people[id] || {}; slip.push({id, name:p.name||'', img:p.img||headshot(id), abbr:p.abbr||'', on:true}); loadPlayer(id); toast('Added to slip'); }
+  if (inSlip(id)) { const n = slip.filter(l=>l.id===id).length; slip = slip.filter(l=>l.id!==id); toast(n > 1 ? `Removed ${n} bets` : 'Removed from slip'); }
+  else { slip.push(newLeg(id, researchBet(id))); loadPlayer(id); toast('Added to slip'); }
   persist(); drawSlip(); markAdds(); drawResearch();
 }
 /* Routing: the URL hash holds team(s) t, player p and phone view v, so the back button and links work. */
@@ -749,7 +785,7 @@ function jump(k){
 $('#research').addEventListener('scroll', () => requestAnimationFrame(markSec), {passive:true});
 function drawResearch(){
   const el = $('#research');
-  const strip = slip.length ? `<div class="strip">${slip.map(l=>`<button class="chip${l.id===sel?' on':''}" data-view="${esc(l.id)}"><img src="${esc(l.img)}" alt=""${avStyle(l.abbr)}>${esc((l.name||'').split(' ').slice(-1)[0])}</button>`).join('')}</div>` : '';
+  const strip = slip.length ? `<div class="strip">${slip.filter((l,i)=>slip.findIndex(x=>x.id===l.id)===i).map(l=>`<button class="chip${l.id===sel?' on':''}" data-view="${esc(l.id)}"><img src="${esc(l.img)}" alt=""${avStyle(l.abbr)}>${esc((l.name||'').split(' ').slice(-1)[0])}</button>`).join('')}</div>` : '';
   const findLbl = browse.mode==='roster' || browse.prev?.mode==='roster' ? 'Roster' : 'Players';
   const ph = `<div class="ph"><button class="iconbtn m-only" data-tab="find" aria-label="Back to ${findLbl.toLowerCase()}">${BACK}</button><h2>${sel?'<span class="m-only crumb" style="font-size:15px">'+findLbl+' /&nbsp;</span>':''}Player research</h2>
     <div class="right"><button class="btn sm m-only slipbtn${slip.length?' pri':''}" data-tab="slip">Bet slip${slip.length?` <span class="n">${slip.length}</span>`:''} →</button></div></div>`;
@@ -779,7 +815,8 @@ function drawResearch(){
         <h1>${esc(d.name)}</h1>
         <div class="sub">${esc([d.team, d.pos, d.jersey?'#'+d.jersey:''].filter(Boolean).join(' · '))}</div>
         ${d.status?`<span class="pill">${esc(d.status)}</span>`:''}
-        <div class="hbtns"><button class="btn ${on?'':'pri'}" data-add="${esc(id)}">${on?'✓ In your slip':'+ Add to slip'}</button></div>
+        ${(() => { const b = researchBet(id), have = slip.some(l => sameBet(l, id, b)), n = slip.filter(l=>l.id===id).length;
+          return `<div class="hbtns"><button class="btn ${have?'':'pri'}" data-addbet="${esc(id)}">${have?`✓ ${esc(betName(b))} in slip`:`+ Add ${esc(betName(b))}`}</button>${n?`<button class="btn" data-tab="slip">${n} bet${n>1?'s':''} on slip →</button>`:''}</div>`; })()}
       </div><img src="${esc(d.img)}" alt=""></div>
     ${d.note?`<p class="note">${esc(d.note)}</p>`:''}
     <div class="ctrl">
@@ -820,13 +857,14 @@ function drawResearch(){
   el.scrollTop = keep;
   markSec();
 }
-function together(ids){
-  if (ids.length < 2 || new Set(ids.map(id=>D(id).abbr)).size !== 1) return null;
+// How often every bet hit in the same game (only when all bets are on one team, so the games are shared).
+function together(legs){
+  if (legs.length < 2 || new Set(legs.map(l=>D(l.id).abbr)).size !== 1) return null;
   const key = g => g.date ? g.date.toISOString().slice(0,10) : '';
-  const maps = ids.map(id => new Map(pick(id, bet.basis>0 ? bet.basis : 0).map(g=>[key(g),g])));
+  const maps = legs.map(l => new Map(pick(l.id, bet.basis>0 ? bet.basis : 0, false, l.part).map(g=>[key(g),g])));
   const dates = [...maps[0].keys()].filter(d => d && maps.every(m=>m.has(d)));
   if (!dates.length) return null;
-  const hits = dates.filter(dt => ids.every((id,k) => { const s = S(id); return won(STATS[s.stat][1](maps[k].get(dt)), lineFor(id), s.under); })).length;
+  const hits = dates.filter(dt => legs.every((l,k) => won(STATS[l.stat][1](maps[k].get(dt)), lineOf(l), l.under))).length;
   return {hits, n:dates.length};
 }
 function payout(prob){
@@ -843,38 +881,50 @@ function payout(prob){
     <div><small>Stats chance</small><b class="${pc(prob)}">${pctS(prob)}</b><em>fair ${fair(prob)}</em></div></div>
     <p class="verdict">${esc(v)}</p>`;
 }
-const legProb = () => { const ids = slip.filter(l=>l.on && D(l.id)?.games.length).map(l=>l.id); return {ids, p: ids.length ? ids.map(legP).reduce((a,b)=>a*b,1) : null}; };
+const legProb = () => { const legs = slip.filter(l=>l.on && D(l.id)?.games.length); return {legs, p: legs.length ? legs.map(legP).reduce((a,b)=>a*b,1) : null}; };
 function drawSlip(){
   const el = $('#slip');
-  const head = `<div class="ph"><h2>Bet slip</h2>${slip.length?`<span class="count">${slip.length}</span>`:''}<div class="right">${slip.length?'<button class="btn sm" data-clear>Clear</button>':''}</div></div>`;
+  const head = `<div class="ph"><h2>Bet slip</h2>${slip.length?`<span class="count" title="Bets">${slip.length}</span>`:''}<div class="right">${slip.length?'<button class="btn sm" data-clear>Clear</button>':''}</div></div>`;
   if (!slip.length) { el.innerHTML = head + `<div class="pb"><div class="welcome" style="margin:6vh auto"><p>Your slip is empty.<br>Add players from Find players with the + button.</p><button class="btn pri" data-tab="find">Find players</button></div></div>`; markAdds(); return; }
-  const legs = slip.map(l => {
-    const id = l.id, c = cache[id] || {}, d = D(id), s = S(id);
-    const p = d && d.games.length ? legP(id) : null;
+  const players = [...new Set(slip.map(l=>l.id))];
+  const legs = players.map(id => {
+    const bets = slip.filter(l=>l.id===id), l0 = bets[0], c = cache[id] || {}, d = D(id);
     const status = d?.status ? ` · <span class="r">${esc(d.status)}</span>` : '';
-    return `<div class="leg${l.on?'':' off'}">
-      <div class="lt"><input type="checkbox" data-leg="${esc(id)}" ${l.on?'checked':''} aria-label="Include ${esc(l.name)}">
-        <img class="av" src="${esc(l.img)}" alt=""${avStyle(l.abbr)}>
-        <button data-view="${esc(id)}" style="text-align:left"><b>${esc(l.name)}</b><small>${esc(l.abbr)}${status}</small></button>
-        <span class="pct ${pc(p)}">${c.loading?'<span class="dim" style="font-size:13px">loading</span>':c.err?'<span class="r" style="font-size:13px">error</span>':pctS(p)}</span>
-        <button class="x" data-remove="${esc(id)}" aria-label="Remove ${esc(l.name)}">×</button></div>
-      ${d ? `<div class="lc">
-        <select data-prop="${esc(id)}" aria-label="Prop">${Object.keys(STATS).map(k=>`<option value="${k}" ${k===s.stat?'selected':''}>${STATS[k][0]}</option>`).join('')}</select>
-        <select data-qpart="${esc(id)}" aria-label="Quarter">${PARTS.map(([k])=>`<option value="${k}" ${k===(s.part||'')?'selected':''}>${esc(PART_NAME[k].replace(' (incl. OT)',''))}</option>`).join('')}</select>
-        <span class="ou"><button class="${s.under?'':'on'}" data-ou="0" data-id="${esc(id)}">Over</button><button class="${s.under?'on':''}" data-ou="1" data-id="${esc(id)}">Under</button></span>
-        <span class="stepper"><button data-step="-0.5" data-id="${esc(id)}" aria-label="Lower line">−</button><input data-line="${esc(id)}" value="${esc(lineFor(id))}" inputmode="decimal" aria-label="Line"><button data-step="0.5" data-id="${esc(id)}" aria-label="Raise line">+</button></span>
-      </div><div class="meterline"><i style="width:${(p||0)*100}%;background:${pbg(p||0)}"></i></div>` : ''}
+    const rows = bets.map(l => {
+      const p = d && d.games.length ? legP(l) : null, ln = lineOf(l);
+      return `<div class="bet${l.on?'':' off'}">
+        <div class="bt"><input type="checkbox" data-lon="${l.lid}" ${l.on?'checked':''} aria-label="Include ${esc(betName(l))}">
+          <span class="bsum">${d?`${l.under?'Under':'Over'} ${ln==null?'…':esc(ln)} <b>${esc(STATS[l.stat][0])}</b>${l.part?` <span class="ptag">${esc(PNAME(l.part))}</span>`:''}`:'<span class="dim">Loading…</span>'}</span>
+          <span class="pct ${pc(p)}">${c.loading?'<span class="dim" style="font-size:13px">loading</span>':c.err?'<span class="r" style="font-size:13px">error</span>':pctS(p)}</span>
+          <button class="x" data-lrm="${l.lid}" aria-label="Remove ${esc(betName(l))} bet">×</button></div>
+        ${d ? `<div class="lc">
+          <select data-lprop="${l.lid}" aria-label="Prop">${Object.keys(STATS).map(k=>`<option value="${k}" ${k===l.stat?'selected':''}>${STATS[k][0]}</option>`).join('')}</select>
+          <select data-lpart="${l.lid}" aria-label="Period">${PARTS.map(([k])=>`<option value="${k}" ${k===(l.part||'')?'selected':''}>${esc(PNAME(k))}</option>`).join('')}</select>
+          <span class="ou"><button class="${l.under?'':'on'}" data-lou="${l.lid}" data-v="0">Over</button><button class="${l.under?'on':''}" data-lou="${l.lid}" data-v="1">Under</button></span>
+          <span class="stepper"><button data-lstep="${l.lid}" data-v="-0.5" aria-label="Lower line">−</button><input data-lline="${l.lid}" value="${esc(ln ?? '')}" inputmode="decimal" aria-label="Line"><button data-lstep="${l.lid}" data-v="0.5" aria-label="Raise line">+</button></span>
+        </div><div class="meterline"><i style="width:${(p||0)*100}%;background:${pbg(p||0)}"></i></div>` : ''}
+      </div>`;
+    }).join('');
+    return `<div class="leg">
+      <div class="lt"><img class="av" src="${esc(l0.img)}" alt=""${avStyle(l0.abbr)}>
+        <button data-view="${esc(id)}" style="text-align:left"><b>${esc(l0.name)}</b><small>${esc(l0.abbr)}${status}${bets.length>1?` · ${bets.length} bets`:''}</small></button>
+        <button class="x" data-remove="${esc(id)}" aria-label="Remove ${esc(l0.name)} and all their bets" title="Remove player">×</button></div>
+      ${rows}
+      ${d ? `<button class="morebet" data-more="${esc(id)}">+ Add another bet on ${esc((l0.name||'').split(' ').slice(-1)[0] || 'this player')}</button>` : ''}
     </div>`;
   }).join('');
-  const {ids, p} = legProb();
-  const tog = together(ids);
-  const warns = [], byTeam = {};
-  ids.forEach(id => (byTeam[D(id).abbr] ||= []).push(D(id).name));
+  const {legs: on, p} = legProb();
+  const tog = together(on);
+  const warns = [], byTeam = {}, byPlayer = {};
+  on.forEach(l => (byPlayer[l.id] ||= []).push(l));
+  Object.keys(byPlayer).forEach(id => (byTeam[D(id).abbr] ||= []).push(D(id).name));
   Object.values(byTeam).filter(n=>n.length>1).forEach(n => warns.push(`${n.join(' and ')} are teammates, so their results are linked. The combined chance treats them as independent${tog?'; the shared-games line above shows how they actually did together':''}.`));
-  ids.forEach(id => { const d = D(id); if (d.status) warns.push(`${d.name} is listed ${d.status}.`); if (d.games.length < 8) warns.push(`${d.name} has only ${d.games.length} games, so this chance is less reliable.`); });
+  Object.entries(byPlayer).filter(([,ls])=>ls.length>1).forEach(([id,ls]) => warns.push(`${D(id).name}'s ${ls.length} bets (${ls.map(betName).join(', ')}) come from the same games, so they're linked. The combined chance treats them as independent${tog?'; the line above shows how often they all hit together':''}.`));
+  Object.keys(byPlayer).forEach(id => { const d = D(id); if (d.status) warns.push(`${d.name} is listed ${d.status}.`); if (d.games.length < 8) warns.push(`${d.name} has only ${d.games.length} games, so this chance is less reliable.`); });
+  const ids = on;
   el.innerHTML = head + `<div class="pb">${legs}
     <div class="sum">
-      <div class="sumtop"><div class="big ${pc(p)}">${pctS(p)}</div><div class="dim">chance all ${ids.length} leg${ids.length===1?'':'s'} hit${p>0?`<br>about 1 in ${(1/p).toFixed(p>0.2?1:0)}`:''}</div></div>
+      <div class="sumtop"><div class="big ${pc(p)}">${pctS(p)}</div><div class="dim">chance all ${ids.length} bet${ids.length===1?'':'s'} hit${p>0?`<br>about 1 in ${(1/p).toFixed(p>0.2?1:0)}`:''}</div></div>
       <div class="meter"><i style="width:${p?Math.max(1,p*100):0}%;background:${pbg(p||0)}"></i></div>
       ${tog?`<p class="tog">All hit together in <b>${tog.hits} of ${tog.n}</b> games they shared${bet.basis>0?` (last ${bet.basis})`:''}.</p>`:''}
       <div class="blabel">Based on</div>
@@ -885,11 +935,29 @@ function drawSlip(){
       <div id="payout">${payout(p||0)}</div>
       ${warns.length?`<ul class="warn">${warns.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`:''}
     </div>
-    <p class="fine">Each leg's chance is how often the player cleared the line in the selected games, adjusted slightly so short streaks don't read as 100% or 0%. Quarter and half stats are counted from ESPN's play-by-play. Past results don't guarantee the next game.</p></div>`;
+    <p class="fine">Each bet's chance is how often the player cleared the line in the selected games, adjusted slightly so short streaks don't read as 100% or 0%. Quarter and half stats are counted from ESPN's play-by-play. Past results don't guarantee the next game.</p></div>`;
   markAdds();
 }
 
 function changed(id){ persist(); if (id===sel) drawResearch(); if (inSlip(id)) drawSlip(); }
+// Research button: add the bet on screen, or remove it if it is already in the slip.
+function toggleResearchBet(id){
+  const b = researchBet(id), have = slip.find(l => sameBet(l, id, b));
+  if (have) { slip = slip.filter(l => l !== have); toast(`Removed ${betName(have)}`); }
+  else { const l = newLeg(id, b); slip.push(l); loadPlayer(id); toast(`Added ${betName(l)}`); }
+  persist(); drawSlip(); markAdds(); drawResearch();
+}
+// Slip "+ Add another bet": next stat this player doesn't have yet, full game, default line.
+function moreBet(id){
+  const used = new Set(slip.filter(l=>l.id===id && !l.part).map(l=>l.stat));
+  const stat = Object.keys(STATS).find(k=>!used.has(k)) || 'pts';
+  const l = newLeg(id, {stat}); const last = slip.map(x=>x.id).lastIndexOf(id);
+  slip.splice(last + 1, 0, l);
+  persist(); drawSlip(); drawResearch(); toast(`Added ${betName(l)}`);
+  requestAnimationFrame(() => document.querySelector(`[data-lprop="${l.lid}"]`)?.focus());
+}
+const legBy = lid => slip.find(l=>l.lid===lid);
+function legChanged(){ persist(); drawSlip(); drawResearch(); }
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const ds = b.dataset, id = ds.id;
@@ -900,6 +968,11 @@ document.addEventListener('click', e => {
   }
   if (ds.jump) return jump(ds.jump);
   if (ds.add) return addLeg(ds.add);
+  if (ds.addbet) return toggleResearchBet(ds.addbet);
+  if (ds.more) return moreBet(ds.more);
+  if (ds.lrm) { slip = slip.filter(l=>l.lid!==ds.lrm); return legChanged(); }
+  if (ds.lou) { const l = legBy(ds.lou); if (l) l.under = ds.v === '1'; return legChanged(); }
+  if (ds.lstep) { const l = legBy(ds.lstep); if (l) l.line = Math.max(0, (lineOf(l) ?? 0) + +ds.v); return legChanged(); }
   if (ds.view) return view(ds.view);
   if (ds.team) return go({t:ds.team, v:''});
   if (ds.game) return go({t:ds.game, v:''});
@@ -929,9 +1002,10 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target, ds = t.dataset;
-  if (ds.leg) { const l = slip.find(l=>l.id===ds.leg); if (l) l.on = t.checked; persist(); return drawSlip(); }
-  if (ds.prop) { S(ds.prop).stat = t.value; return changed(ds.prop); }
-  if (ds.qpart) { S(ds.qpart).part = t.value; return changed(ds.qpart); }
+  if (ds.lon) { const l = legBy(ds.lon); if (l) l.on = t.checked; return legChanged(); }
+  if (ds.lprop) { const l = legBy(ds.lprop); if (l) { l.stat = t.value; l.line = null; } return legChanged(); }
+  if (ds.lpart) { const l = legBy(ds.lpart); if (l) { l.part = t.value; l.line = null; } return legChanged(); }
+  if (ds.lline) { const l = legBy(ds.lline), v = parseFloat(t.value); if (l && !isNaN(v) && v >= 0) l.line = v; return legChanged(); }
   if (ds.line) { const v = parseFloat(t.value); if (!isNaN(v) && v >= 0) { const s = S(ds.line); s.lines[lkey(s, s.stat)] = v; } return changed(ds.line); }
 });
 document.addEventListener('input', e => {
@@ -964,7 +1038,7 @@ async function migrate(){
       const d = await getJSON(`${API}/search?limit=3&type=player&sport=basketball&league=nba&query=${encodeURIComponent(name.join(' '))}`);
       const hit = (d.items||[]).find(i=>i.league==='nba'); if (!hit) continue;
       const s = S(hit.id); if (stat) s.stat = stat; if (stat && line!=null) s.lines[stat] = line; s.under = under;
-      slip.push({id:hit.id, name:hit.displayName, img:headshot(hit.id), abbr:'', on:true});
+      slip.push({lid:newLid(), id:hit.id, name:hit.displayName, img:headshot(hit.id), abbr:'', on:true, stat:s.stat, part:'', under, line: stat && line!=null ? line : null});
     } catch {}
   }
   try { localStorage.removeItem('parlay-list'); } catch {}
@@ -987,7 +1061,7 @@ drawBrowse(); drawResearch(); drawSlip(); loadGames();
 const start = parseRoute();
 if (!location.hash && innerWidth < 1100 && slip.length) start.v = 'slip';
 go(start, true);
-migrate().then(() => { slip.forEach(l => loadPlayer(l.id)); if (slip[0] && !route.p && innerWidth >= 1100) go({p:slip[0].id}, true); drawSlip(); });
+migrate().then(() => { [...new Set(slip.map(l=>l.id))].forEach(loadPlayer); if (slip[0] && !route.p && innerWidth >= 1100) go({p:slip[0].id}, true); drawSlip(); });
 }
 </script>
 </body>
