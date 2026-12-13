@@ -565,10 +565,40 @@ function rosterHTML(){
   if (!list) return '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
   const t = teamBy(tid) || {};
   const rows = list.map(p => { const inj = (p.injuries||[])[0]; return {p, inj:inj?(inj.status||'Injured'):''}; });
-  const row = ({p,inj}) => playerRow(p.id, {name:p.displayName, img:p.headshot?.href, abbr:t.abbr, pos:p.position?.abbreviation, jersey:p.jersey, inj});
-  const fit = rows.filter(x=>!x.inj), hurt = rows.filter(x=>x.inj);
-  return `<div class="sec">${esc(t.name)} roster <span>${fit.length} available</span></div>${fit.map(row).join('') || '<div class="empty">No players listed.</div>'}
-    ${hurt.length?`<div class="sec">Injury report <span>${hurt.length}</span></div>${hurt.map(row).join('')}`:''}`;
+  const row = ({p,inj}, slot) => playerRow(p.id, {name:p.displayName, img:p.headshot?.href, abbr:t.abbr, pos:slot||p.position?.abbreviation, jersey:p.jersey, inj});
+  // Starting 5 = ESPN depth chart's first player at PG, SG, SF, PF and C (shown even if listed injured, as ESPN does).
+  const dep = browse.depth?.[tid] || [];
+  const starters = dep.map(x => ({x, r: rows.find(r => String(r.p.id) === x.id)})).filter(o => o.r);
+  const sIds = new Set(starters.map(o => String(o.r.p.id)));
+  const rk = dep.rank || {}, rest = rows.filter(r => !sIds.has(String(r.p.id))).sort((a,b) => (rk[a.p.id] ?? 99) - (rk[b.p.id] ?? 99));
+  const fit = rest.filter(x=>!x.inj), hurt = rest.filter(x=>x.inj);
+  const startHTML = starters.length ? `<div class="sec">Starting 5 <span>ESPN depth chart</span></div>${starters.map(o => row(o.r, o.x.slot)).join('')}`
+    : browse.depth?.[tid] === undefined ? '<div class="sec">Starting 5</div><div class="skel"></div><div class="skel"></div>' : '';
+  return `${startHTML}<div class="sec">${starters.length?'Bench':esc(t.name)+' roster'} <span>${fit.length} available</span></div>${fit.map(r=>row(r)).join('') || '<div class="empty">No players listed.</div>'}
+    ${hurt.length?`<div class="sec">Injury report <span>${hurt.length}</span></div>${hurt.map(r=>row(r)).join('')}`:''}`;
+}
+const CORE = 'https://sports.core.api.espn.com/v2/sports/basketball/leagues/nba';
+const SLOTS = ['pg','sg','sf','pf','c'];
+const depths = {};
+async function loadDepth(tid){
+  const d = new Date(), yr = d.getMonth() >= 7 ? d.getFullYear() + 1 : d.getFullYear(); // the 2026-27 season is "2027"
+  for (const y of [yr, yr - 1]) {
+    try {
+      const pos = (await getJSON(`${CORE}/seasons/${y}/teams/${tid}/depthcharts`, 1)).items?.[0]?.positions;
+      if (!pos) continue;
+      const used = new Set(), out = [], rank = {};
+      // Bench order: each player's best depth-chart rank at any position.
+      for (const k in pos) for (const a of pos[k].athletes || []) { const id = (a.athlete?.$ref || '').match(/athletes\/(\d+)/)?.[1]; if (id) rank[id] = Math.min(rank[id] ?? 99, a.rank); }
+      out.rank = rank;
+      for (const k of SLOTS) {
+        const a = (pos[k]?.athletes || []).slice().sort((x,y)=>x.rank-y.rank)
+          .map(a => (a.athlete?.$ref || '').match(/athletes\/(\d+)/)?.[1]).find(id => id && !used.has(id));
+        if (a) { used.add(a); out.push({id:a, slot:k.toUpperCase()}); }
+      }
+      if (out.length) return out;
+    } catch {}
+  }
+  return [];
 }
 function drawBrowse(){
   const el = $('#browse');
@@ -596,9 +626,10 @@ function drawBrowse(){
 }
 const rosters = {};
 async function showRoster(ids){
-  const b = browse = {mode:'roster', ids, active:ids[0], data:{}};
-  ids.forEach(id => { if (rosters[id]) b.data[id] = rosters[id]; });
+  const b = browse = {mode:'roster', ids, active:ids[0], data:{}, depth:{}};
+  ids.forEach(id => { if (rosters[id]) b.data[id] = rosters[id]; if (depths[id]) b.depth[id] = depths[id]; });
   drawBrowse(); $('#find').scrollTop = 0;
+  ids.filter(id=>!depths[id]).forEach(id => loadDepth(id).then(dp => { if (dp.length) depths[id] = dp; b.depth[id] = dp; if (browse === b) drawBrowse(); }));
   try {
     await Promise.all(ids.filter(id=>!rosters[id]).map(id => getJSON(`${SITE}/teams/${id}/roster`).then(d => { rosters[id] = b.data[id] = d.athletes || []; if (browse === b) drawBrowse(); })));
   } catch (e) { b.err = e.message; }
