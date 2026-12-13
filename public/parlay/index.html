@@ -4,35 +4,77 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0c0e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Parlay Check">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>
+/* Theme engine: mode (dark / light / auto) + colour theme. Runs before the page draws so there is no flash. */
+(function(){
+  var THEMES = {emerald:['Emerald','#2ed47a'], ocean:['Ocean','#4c9dff'], amethyst:['Amethyst','#a78bfa'], sunset:['Sunset','#ff8a3d'],
+                rose:['Rose','#f472b6'], gold:['Gold','#f5c542'], lagoon:['Lagoon','#2dd4bf'], graphite:['Graphite','#cbd5e1']};
+  var BASE = {
+    dark: {bg:'#0b0c0e',panel:'#121417',raise:'#1a1d21',raise2:'#22262b',line:'#24282d',ink:'#f3f4f6',dim:'#8b9099',faint:'#5d636c',navbg:'#0f1113',scroll:'#2a2e34',green:'#2ed47a',red:'#ff4d55',amber:'#ffb020',onInk:'#000000', tint:[3,4,5,6,7,3]},
+    light:{bg:'#f3f4f7',panel:'#ffffff',raise:'#eef0f3',raise2:'#e2e5ea',line:'#dde1e6',ink:'#14171c',dim:'#5b6370',faint:'#9aa1ab',navbg:'#ffffff',scroll:'#c5cad2',green:'#11994c',red:'#dc3545',amber:'#b86e00',onInk:'#ffffff', tint:[5,2,7,10,11,2]}
+  };
+  function hx(h){ h = h.replace('#',''); return [parseInt(h.substr(0,2),16), parseInt(h.substr(2,2),16), parseInt(h.substr(4,2),16)]; }
+  function mix(a, b, pct){ var A = hx(a), B = hx(b), t = pct/100; return '#' + A.map(function(v,i){ return Math.round(v*t + B[i]*(1-t)).toString(16).padStart(2,'0'); }).join(''); }
+  function lum(h){ var c = hx(h); return (c[0]*.299 + c[1]*.587 + c[2]*.114)/255; }
+  function load(){ try { return JSON.parse(localStorage.getItem('pc-theme')) || {}; } catch(e){ return {}; } }
+  var mq = window.matchMedia ? matchMedia('(prefers-color-scheme: light)') : null;
+  function apply(t){
+    t = t || load();
+    var mode = t.mode === 'light' || t.mode === 'dark' ? t.mode : (mq && mq.matches ? 'light' : 'dark');
+    if (!t.mode) mode = 'dark';
+    var acc = (THEMES[t.theme] || THEMES.emerald)[1], b = BASE[mode], r = document.documentElement.style, k = b.tint;
+    var v = {bg:mix(acc,b.bg,k[0]), panel:mix(acc,b.panel,k[1]), raise:mix(acc,b.raise,k[2]), raise2:mix(acc,b.raise2,k[3]), line:mix(acc,b.line,k[4]), navbg:mix(acc,b.navbg,k[5]),
+             ink:b.ink, dim:b.dim, faint:b.faint, scroll:b.scroll, green:b.green, red:b.red, amber:b.amber, 'on-ink':b.onInk,
+             acc:acc, 'acc-rgb':hx(acc).join(','), 'acc-ink': lum(acc) > .45 ? '#0b0c0e' : '#ffffff', 'acc-tx': mode === 'light' ? mix(acc,'#000000', lum(acc) > .6 ? 55 : 72) : acc};
+    for (var n in v) r.setProperty('--'+n, v[n]);
+    var c = hx(v.bg); r.setProperty('--glass', 'rgba('+c.join(',')+',.94)');
+    r.colorScheme = mode;
+    document.documentElement.dataset.mode = mode;
+    var m = document.querySelector('meta[name=theme-color]'); if (m) m.content = v.bg;
+  }
+  window.PCTheme = {THEMES:THEMES, BASE:BASE, mix:mix, load:load, apply:apply,
+    set:function(p){ var t = load(); for (var k in p) t[k] = p[k]; try { localStorage.setItem('pc-theme', JSON.stringify(t)); } catch(e){} apply(t); },
+    reset:function(){ try { localStorage.removeItem('pc-theme'); } catch(e){} apply({}); }};
+  if (mq && mq.addEventListener) mq.addEventListener('change', function(){ if (load().mode === 'auto') apply(); });
+  apply();
+})();
+</script>
 <title>Parlay Check</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#0b0c0e;--panel:#121417;--raise:#1a1d21;--raise2:#22262b;--line:#24282d;--ink:#f3f4f6;--dim:#8b9099;--faint:#5d636c;--green:#2ed47a;--red:#ff4d55;--amber:#ffb020;--hdr:60px;--nav:0px}
+:root{color-scheme:dark;--acc:#2ed47a;--acc-rgb:46,212,122;--acc-ink:#04150b;--acc-tx:#2ed47a;--on-ink:#000;--glass:rgba(11,12,14,.94);--navbg:#0f1113;--scroll:#2a2e34;--bg:#0b0c0e;--panel:#121417;--raise:#1a1d21;--raise2:#22262b;--line:#24282d;--ink:#f3f4f6;--dim:#8b9099;--faint:#5d636c;--green:#2ed47a;--red:#ff4d55;--amber:#ffb020;--hdr:60px;--nav:0px}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif;overflow:hidden}
 button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
 input,select{font:inherit;color:inherit}
-:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .g{color:var(--green)}.r{color:var(--red)}.a{color:var(--amber)}.dim{color:var(--dim)}
 
 header{height:var(--hdr);display:flex;align-items:center;gap:12px;padding:0 18px;border-bottom:1px solid var(--line);background:var(--bg)}
 .logo{display:flex;align-items:flex-end;gap:3px;height:22px}
-.logo i{width:6px;border-radius:2px;background:var(--green)}
+.logo i{width:6px;border-radius:2px;background:var(--acc)}
 .brand{font:800 24px/1 "Barlow Condensed",sans-serif;letter-spacing:.2px}
-.brand span{color:var(--green)}
+.brand span{color:var(--acc-tx)}
 .hmeta{margin-left:auto;display:flex;align-items:center;gap:12px;color:var(--dim);font-size:13px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:0 14px;border-radius:10px;background:var(--raise);border:1px solid var(--line);font-weight:600;font-size:13px}
 .btn:hover{background:var(--raise2)}
-.btn.pri{background:var(--green);border-color:var(--green);color:#04150b}
+.btn.pri{background:var(--acc);border-color:var(--acc-tx);color:var(--acc-ink)}
 .btn.sm{min-height:30px;padding:0 10px;font-size:12px}
 
 .app{display:grid;grid-template-columns:340px minmax(0,1fr) 390px;height:calc(100dvh - var(--hdr) - var(--nav))}
-.panel{overflow-y:auto;overscroll-behavior:contain;border-right:1px solid var(--line);scrollbar-width:thin;scrollbar-color:#2a2e34 transparent}
+.panel{overflow-y:auto;overscroll-behavior:contain;border-right:1px solid var(--line);scrollbar-width:thin;scrollbar-color:var(--scroll) transparent}
 .panel:last-child{border-right:0}
-.ph{position:sticky;top:0;z-index:3;background:rgba(11,12,14,.94);backdrop-filter:blur(8px);display:flex;align-items:center;gap:10px;padding:14px 16px 12px;border-bottom:1px solid var(--line)}
+.ph{position:sticky;top:0;z-index:3;background:var(--glass);backdrop-filter:blur(8px);display:flex;align-items:center;gap:10px;padding:14px 16px 12px;border-bottom:1px solid var(--line)}
 .ph h2{margin:0;font-size:15px;font-weight:700}
 .ph .count{background:var(--raise2);border-radius:99px;padding:1px 8px;font-size:12px;font-weight:700}
 .ph .right{margin-left:auto;display:flex;gap:6px}
@@ -44,12 +86,12 @@ nav.tabs{display:none}
   .app{grid-template-columns:minmax(0,1fr)}
   .panel{display:none;border-right:0}
   body[data-view=find] #find,body[data-view=research] #research,body[data-view=slip] #slip{display:block}
-  nav.tabs{display:grid;grid-template-columns:repeat(3,1fr);position:fixed;left:0;right:0;bottom:0;height:calc(var(--nav) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:#0f1113;border-top:1px solid var(--line);z-index:20}
+  nav.tabs{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;height:calc(var(--nav) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:var(--navbg);border-top:1px solid var(--line);z-index:20}
   nav.tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:600;color:var(--dim);position:relative}
   nav.tabs button svg{width:22px;height:22px}
   nav.tabs button.on{color:var(--ink)}
-  nav.tabs button.on svg{color:var(--green)}
-  nav.tabs .badge{position:absolute;top:8px;left:calc(50% + 6px);background:var(--green);color:#04150b;font-size:10px;font-weight:800;border-radius:99px;min-width:17px;height:17px;display:grid;place-items:center;padding:0 4px}
+  nav.tabs button.on svg{color:var(--acc-tx)}
+  nav.tabs .badge{position:absolute;top:8px;left:calc(50% + 6px);background:var(--acc);color:var(--acc-ink);font-size:10px;font-weight:800;border-radius:99px;min-width:17px;height:17px;display:grid;place-items:center;padding:0 4px}
   .hmeta .upd{display:none}
 }
 
@@ -77,8 +119,8 @@ nav.tabs{display:none}
 .tsum small{display:block;font-size:10px;font-weight:600;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
 .tsum b{font:700 18px/1.2 "Barlow Condensed",sans-serif}
 .tsum b.big{font-size:22px}
-.recpill{display:inline-block;margin-left:2px;padding:1px 7px;border-radius:99px;background:rgba(255,255,255,.08);color:var(--ink);font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
-.team.today::after{content:"";position:absolute;top:6px;right:10px;width:6px;height:6px;border-radius:50%;background:var(--green)}
+.recpill{display:inline-block;margin-left:2px;padding:1px 7px;border-radius:99px;background:var(--raise2);color:var(--ink);font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+.team.today::after{content:"";position:absolute;top:6px;right:10px;width:6px;height:6px;border-radius:50%;background:var(--acc)}
 .back{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--dim);min-height:36px}
 .back:hover{color:var(--ink)}
 .thead{display:flex;align-items:center;gap:10px;margin:14px 0 8px}
@@ -93,14 +135,14 @@ nav.tabs{display:none}
 .pinfo small{font-size:12px;color:var(--dim)}
 .pinfo small.r{color:var(--red)}
 .add{width:32px;height:32px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-size:18px;font-weight:600;color:var(--dim)}
-.add:hover{border-color:var(--green);color:var(--green)}
-.add.on{background:var(--green);border-color:var(--green);color:#04150b;font-size:14px}
+.add:hover{border-color:var(--acc-tx);color:var(--acc-tx)}
+.add.on{background:var(--acc);border-color:var(--acc-tx);color:var(--acc-ink);font-size:14px}
 .empty{color:var(--dim);font-size:13px;padding:8px 2px}
 .ph.stack{flex-direction:column;align-items:stretch;gap:10px}
 .phrow{display:flex;align-items:center;gap:10px;min-height:36px}
 .phrow .hint{margin-left:auto;font-size:12px;color:var(--dim)}
 .iconbtn{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--raise);border:1px solid var(--line);color:var(--ink)}
-.iconbtn:hover{background:var(--raise2);border-color:#30353b}
+.iconbtn:hover{background:var(--raise2);border-color:var(--faint)}
 .iconbtn svg{width:18px;height:18px}
 .crumbs{display:flex;align-items:center;gap:6px;min-width:0;flex:1}
 .crumb{font-size:13px;font-weight:600;color:var(--dim);white-space:nowrap}
@@ -115,10 +157,10 @@ nav.tabs{display:none}
 .tteams{display:flex;gap:6px;margin:14px 0 6px}
 .tteams button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-weight:700;color:var(--dim)}
 .tteams button:hover{color:var(--ink)}
-.tteams button.on{border-color:var(--green);background:var(--raise);color:var(--ink)}
+.tteams button.on{border-color:var(--acc-tx);background:var(--raise);color:var(--ink)}
 .tteams img{width:24px;height:24px;object-fit:contain}
 .rhint{font-size:12px;color:var(--dim);margin:2px 2px 8px}
-.ph .slipbtn .n{background:#04150b;color:var(--green);border-radius:99px;padding:0 6px;font-size:11px}
+.ph .slipbtn .n{background:var(--acc-ink);color:var(--acc);border-radius:99px;padding:0 6px;font-size:11px}
 @media(min-width:1100px){.m-only{display:none!important}}
 .panel{scroll-behavior:auto}
 @media(prefers-reduced-motion:no-preference){.panel{animation:fade .18s ease-out}@keyframes fade{from{opacity:.4}}}
@@ -126,7 +168,7 @@ nav.tabs{display:none}
 .strip{display:flex;gap:6px;overflow-x:auto;padding:10px 16px;border-bottom:1px solid var(--line);scrollbar-width:none}
 .chip{flex:none;display:flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border-radius:99px;background:var(--panel);border:1px solid var(--line);font-size:12px;font-weight:600}
 .chip img{width:24px;height:24px;border-radius:50%;object-fit:cover;object-position:top;background:var(--raise2)}
-.chip.on{border-color:var(--green)}
+.chip.on{border-color:var(--acc-tx)}
 .rwrap{max-width:900px;margin:0 auto;padding:16px}
 .hero{display:flex;gap:16px;align-items:flex-end;background:linear-gradient(180deg,var(--panel),var(--raise));border:1px solid var(--line);border-radius:18px;padding:18px 18px 0;overflow:hidden}
 .hero .hinfo{flex:1;padding-bottom:16px}
@@ -135,7 +177,7 @@ nav.tabs{display:none}
 .hero img{width:170px;height:124px;object-fit:cover;object-position:top}
 /* Team theme: glow in the team colour behind the photo, faded logo, two-colour stripe. */
 .hero.tm{position:relative;isolation:isolate;--tc:#2a2e34;--ta:#2a2e34;
-  background:radial-gradient(120% 150% at 100% 55%, color-mix(in srgb,var(--tc) 78%,#000) 0%, color-mix(in srgb,var(--tc) 38%,#0b0c0e) 42%, var(--panel) 74%);
+  background:radial-gradient(120% 150% at 100% 55%, color-mix(in srgb,var(--tc) 78%,#000) 0%, color-mix(in srgb,var(--tc) 38%,var(--bg)) 42%, var(--panel) 74%);
   border-color:color-mix(in srgb,var(--tc) 45%,var(--line))}
 .hero.tm::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--tc),var(--ta));z-index:2}
 .hero.tm .tlogo{position:absolute;right:-18px;top:50%;width:230px;height:230px;transform:translateY(-50%);background:center/contain no-repeat;opacity:.2;z-index:-1;pointer-events:none}
@@ -160,17 +202,17 @@ nav.tabs{display:none}
 .crow .seg button{min-height:32px;padding:0 8px}
 .seg.q button{font-weight:600}
 @media(max-width:560px){.crow{grid-template-columns:minmax(0,1fr);gap:4px;padding:8px 6px}.clab{padding-left:8px}}
-.rtop{position:sticky;top:0;z-index:4;background:rgba(11,12,14,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.rtop{position:sticky;top:0;z-index:4;background:var(--glass);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .rtop .ph{position:static;background:none;backdrop-filter:none;border-bottom:0;padding-bottom:6px}
 .snav{display:flex;gap:4px;padding:0 12px;overflow-x:auto;scrollbar-width:none}
 .snav button{position:relative;flex:none;display:flex;align-items:center;gap:7px;min-height:42px;padding:0 12px;font-size:13px;font-weight:600;color:var(--dim)}
 .snav button:hover{color:var(--ink)}
 .snav button.on{color:var(--ink)}
-.snav button.on::after{content:"";position:absolute;left:10px;right:10px;bottom:0;height:2px;border-radius:2px;background:var(--green)}
+.snav button.on::after{content:"";position:absolute;left:10px;right:10px;bottom:0;height:2px;border-radius:2px;background:var(--acc)}
 .snav svg{width:16px;height:16px}
 .snav .ptag{margin-left:auto;align-self:center}
 @media(max-width:560px){.snav .ptag{display:none}.snav{padding:0 4px}}
-.ptag{display:inline-flex;align-items:center;gap:5px;background:rgba(46,212,122,.12);color:var(--green);border:1px solid rgba(46,212,122,.35);font-size:11px;font-weight:700;letter-spacing:.02em;padding:3px 9px;border-radius:99px;white-space:nowrap}
+.ptag{display:inline-flex;align-items:center;gap:5px;background:rgba(var(--acc-rgb),.12);color:var(--acc-tx);border:1px solid rgba(var(--acc-rgb),.35);font-size:11px;font-weight:700;letter-spacing:.02em;padding:3px 9px;border-radius:99px;white-space:nowrap}
 .ptag.full{background:var(--raise);color:var(--dim);border-color:var(--line)}
 .shd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:26px 2px 0}
 .shd h3{margin:0;font-size:17px;font-weight:700}
@@ -185,16 +227,16 @@ nav.tabs{display:none}
 .qtile b{display:block;font:700 26px/1.1 "Barlow Condensed",sans-serif;margin-top:2px}
 .qtile .bar{display:block;height:4px;border-radius:99px;background:var(--raise2);margin-top:8px;overflow:hidden}
 .qtile .bar i{display:block;height:100%;background:var(--faint);border-radius:99px}
-.qtile.on{border-color:var(--green);background:rgba(46,212,122,.07)}
-.qtile.on .bar i{background:var(--green)}
-.qtile.on small{color:var(--green)}
+.qtile.on{border-color:var(--acc-tx);background:rgba(var(--acc-rgb),.07)}
+.qtile.on .bar i{background:var(--acc)}
+.qtile.on small{color:var(--acc-tx)}
 .qtip{font-size:12px;color:var(--dim);padding:0 14px 12px;margin-top:-4px}
 .panelbox{margin-top:10px}
-.seg.q button.on{background:var(--green);color:#04150b}
+.seg.q button.on{background:var(--acc);color:var(--acc-ink)}
 .qhead{display:flex;align-items:baseline;gap:8px;padding:14px 14px 4px}
 .qhead .tt{padding:0}
 .qhead small{margin-left:auto;font-size:12px;color:var(--dim)}
-td.qon,th.qon{background:rgba(46,212,122,.08)}
+td.qon,th.qon{background:rgba(var(--acc-rgb),.08)}
 tr.qavg td{font-weight:700;background:var(--raise)}
 .qload{font-size:12px;color:var(--dim);padding:0 14px 10px}
 .panelbox{background:var(--panel);border:1px solid var(--line);border-radius:18px;margin-top:12px;overflow:hidden}
@@ -216,7 +258,7 @@ tr.qavg td{font-weight:700;background:var(--raise)}
 .stepper input{width:54px;text-align:center;font:700 20px "Barlow Condensed",sans-serif;background:none;border:0;border-bottom:1px dashed var(--faint);padding:0}
 .ou{display:inline-flex;background:var(--raise2);border-radius:8px;padding:2px;margin-top:2px}
 .ou button{min-height:26px;padding:0 10px;border-radius:6px;font-size:12px;font-weight:700;color:var(--dim)}
-.ou button.on{background:var(--ink);color:#000}
+.ou button.on{background:var(--ink);color:var(--on-ink)}
 .chart{padding:16px 14px 6px 40px}
 .plot{position:relative;height:210px;display:flex;align-items:flex-end;gap:4px;border-bottom:1px solid var(--line)}
 .col{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end}
@@ -225,7 +267,7 @@ tr.qavg td{font-weight:700;background:var(--raise)}
 .col i.bg-r span,.col i.bg-p span{color:#fff}
 .col i.short span{bottom:auto;top:-18px;color:var(--ink)}
 .bg-g{background:var(--green)}.bg-r{background:var(--red)}.bg-p{background:#5d636c}
-.ln{position:absolute;left:0;right:0;border-top:1.5px dashed rgba(255,255,255,.75);pointer-events:none}
+.ln{position:absolute;left:0;right:0;border-top:1.5px dashed color-mix(in srgb,var(--ink) 70%,transparent);pointer-events:none}
 .ln b{position:absolute;left:-36px;top:-9px;width:30px;text-align:right;font:600 12px "Barlow Condensed",sans-serif}
 .labels{display:flex;gap:4px;padding-top:6px}
 .labels div{flex:1;text-align:center;font-size:10px;line-height:1.3;color:var(--dim);overflow:hidden;white-space:nowrap}
@@ -247,7 +289,7 @@ td.hit{color:var(--green);font-weight:700}td.miss{color:var(--red);font-weight:7
 .welcome p{color:var(--dim);margin:0 0 22px}
 .steps{display:grid;gap:8px;text-align:left}
 .steps>div{display:grid;grid-template-columns:32px minmax(0,1fr);gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}
-.steps i{width:32px;height:32px;border-radius:50%;background:var(--raise2);display:grid;place-items:center;font-style:normal;font-weight:800;color:var(--green)}
+.steps i{width:32px;height:32px;border-radius:50%;background:var(--raise2);display:grid;place-items:center;font-style:normal;font-weight:800;color:var(--acc-tx)}
 .steps b{display:block}
 .steps span span{font-size:13px;color:var(--dim)}
 .skel{height:14px;border-radius:6px;background:linear-gradient(90deg,var(--raise),var(--raise2),var(--raise));background-size:200% 100%;animation:sh 1.2s infinite linear;margin:10px 0}
@@ -258,15 +300,15 @@ td.hit{color:var(--green);font-weight:700}td.miss{color:var(--red);font-weight:7
 .bet{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
 .bet.off .bsum,.bet.off .lc,.bet.off .pct{opacity:.45}
 .bt{display:grid;grid-template-columns:22px minmax(0,1fr) auto 28px;gap:10px;align-items:center}
-.bt input[type=checkbox]{width:18px;height:18px;accent-color:var(--green);margin:0}
+.bt input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc-tx);margin:0}
 .bsum{font-size:13px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bsum b{color:var(--ink);font-weight:700}
 .bsum .ptag{margin-left:4px;padding:1px 7px;font-size:10px}
 .bt .pct{font:800 22px "Barlow Condensed",sans-serif;text-align:right}
-.morebet{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:38px;margin-top:10px;border-radius:10px;border:1px dashed #3a4048;color:var(--green);font-size:13px;font-weight:700}
-.morebet:hover{background:rgba(46,212,122,.08);border-color:var(--green)}
+.morebet{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:38px;margin-top:10px;border-radius:10px;border:1px dashed var(--faint);color:var(--acc-tx);font-size:13px;font-weight:700}
+.morebet:hover{background:rgba(var(--acc-rgb),.08);border-color:var(--acc-tx)}
 .lt{display:grid;grid-template-columns:34px minmax(0,1fr) 28px;gap:10px;align-items:center}
-.lt input[type=checkbox]{width:18px;height:18px;accent-color:var(--green);margin:0}
+.lt input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc-tx);margin:0}
 .lt .av{width:34px;height:34px}
 .lt b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lt small{font-size:12px;color:var(--dim)}
@@ -285,7 +327,7 @@ td.hit{color:var(--green);font-weight:700}td.miss{color:var(--red);font-weight:7
 .meter i{display:block;height:100%;border-radius:99px}
 .basis{display:flex;gap:4px;margin-top:14px}
 .basis button{flex:1;min-height:32px;border-radius:8px;background:var(--raise);font-size:12px;font-weight:600;color:var(--dim)}
-.basis button.on{background:var(--ink);color:#000}
+.basis button.on{background:var(--ink);color:var(--on-ink)}
 .blabel{font-size:12px;color:var(--dim);font-weight:600;margin-top:14px}
 .blabel+.basis{margin-top:6px}
 .tog{font-size:13px;margin:12px 0 0}
@@ -293,7 +335,7 @@ td.hit{color:var(--green);font-weight:700}td.miss{color:var(--red);font-weight:7
 .odds label{font-size:12px;color:var(--dim);font-weight:600}
 .odds input{display:block;width:100%;margin-top:4px;min-height:42px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font:700 20px "Barlow Condensed",sans-serif}
 .oin{position:relative;display:block}
-.oin i{display:none;position:absolute;left:12px;top:50%;transform:translateY(-38%);font:700 20px "Barlow Condensed",sans-serif;font-style:normal;color:var(--green);pointer-events:none}
+.oin i{display:none;position:absolute;left:12px;top:50%;transform:translateY(-38%);font:700 20px "Barlow Condensed",sans-serif;font-style:normal;color:var(--acc-tx);pointer-events:none}
 .oin.mul i{display:block}
 .oin.mul input{padding-left:26px}
 .res{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
@@ -307,16 +349,52 @@ td.hit{color:var(--green);font-weight:700}td.miss{color:var(--red);font-weight:7
 .warn li::before{content:"!";position:absolute;left:3px;color:var(--amber);font-weight:800}
 .fine{font-size:12px;color:var(--faint);margin:14px 0 0}
 
-#toast{position:fixed;left:50%;bottom:calc(var(--nav) + 18px);transform:translate(-50%,20px);opacity:0;background:var(--ink);color:#000;font-weight:600;font-size:13px;padding:10px 16px;border-radius:99px;pointer-events:none;transition:.2s;z-index:30}
+#toast{position:fixed;left:50%;bottom:calc(var(--nav) + 18px);transform:translate(-50%,20px);opacity:0;background:var(--ink);color:var(--on-ink);font-weight:600;font-size:13px;padding:10px 16px;border-radius:99px;pointer-events:none;transition:.2s;z-index:30}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 @media(prefers-reduced-motion:no-preference){.col i{animation:grow .35s ease-out;transform-origin:bottom}@keyframes grow{from{transform:scaleY(0)}}}
+
+/* Settings */
+.hbtn{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--raise);border:1px solid var(--line);color:var(--ink)}
+.hbtn:hover{background:var(--raise2)}
+.hbtn svg{width:18px;height:18px}
+dialog#settings{width:min(480px,calc(100vw - 24px));max-height:min(86dvh,760px);padding:0;border:1px solid var(--line);border-radius:20px;background:var(--panel);color:var(--ink);overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.45)}
+dialog#settings[open]{display:flex;flex-direction:column}
+dialog#settings::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(3px)}
+@media(max-width:600px){dialog#settings{width:100vw;max-width:100vw;margin:auto 0 0;border-radius:20px 20px 0 0;max-height:90dvh;border-bottom:0}}
+@media(prefers-reduced-motion:no-preference){dialog#settings[open]{animation:pop .2s ease-out}@keyframes pop{from{opacity:0;transform:translateY(14px)}}}
+.sethead{display:flex;align-items:center;gap:10px;padding:16px 18px;border-bottom:1px solid var(--line)}
+.sethead h2{margin:0;font-size:17px}
+.sethead .iconbtn{margin-left:auto;font-size:20px}
+.setbody{overflow-y:auto;padding:4px 18px 22px;overscroll-behavior:contain}
+.setsec h3{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin:20px 0 10px}
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:var(--raise);border:1px solid var(--line);border-radius:14px;padding:4px}
+.modes button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:40px;border-radius:10px;font-size:13px;font-weight:600;color:var(--dim)}
+.modes button svg{width:17px;height:17px}
+.modes button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.themes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media(max-width:400px){.themes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.thm{display:block;text-align:left;border-radius:14px;border:2px solid var(--line);padding:4px;background:var(--raise)}
+.thm:hover{border-color:var(--faint)}
+.thm.on{border-color:var(--acc)}
+.thm .pv{display:block;height:54px;border-radius:10px;position:relative;overflow:hidden}
+.thm .pv i{position:absolute;display:block;border-radius:3px}
+.thm b{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:600;padding:6px 4px 3px}
+.thm b span{width:16px;height:16px;border-radius:50%;display:grid;place-items:center;font-size:10px;color:var(--acc-ink);background:var(--acc)}
+.appcard{display:grid;grid-template-columns:52px minmax(0,1fr);gap:14px;align-items:center;background:var(--raise);border:1px solid var(--line);border-radius:16px;padding:14px}
+.appcard img{width:52px;height:52px;border-radius:12px}
+.appcard b{display:block;font-size:14px}
+.appcard p{margin:2px 0 0;font-size:12px;color:var(--dim)}
+.appbtn{grid-column:1/-1;min-height:44px;font-size:14px}
+.apphelp{grid-column:1/-1;margin:0;padding:12px 14px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-size:13px;line-height:1.55}
+.apphelp ol{margin:6px 0 0;padding-left:20px}
+.setfoot{display:flex;justify-content:space-between;align-items:center;margin-top:20px;font-size:12px;color:var(--faint)}
 </style>
 </head>
 <body data-view="find">
 <header>
   <button id="home" style="display:flex;align-items:center;gap:12px" aria-label="Parlay Check home"><div class="logo" aria-hidden="true"><i style="height:45%"></i><i style="height:72%"></i><i style="height:100%"></i></div>
   <div class="brand">Parlay <span>Check</span></div></button>
-  <div class="hmeta"><span class="upd" id="upd"></span><button class="btn" id="refresh" title="Reload all stats">↻ Refresh</button></div>
+  <div class="hmeta"><span class="upd" id="upd"></span><button class="btn" id="refresh" title="Reload all stats">↻ Refresh</button><button class="hbtn" data-settings aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
 </header>
 
 <div class="app">
@@ -338,7 +416,12 @@ td.hit{color:var(--green);font-weight:700}td.miss{color:var(--red);font-weight:7
   <button data-tab="find"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Find</button>
   <button data-tab="research"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Research</button>
   <button data-tab="slip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Bet slip<span class="badge" id="badge" hidden></span></button>
+  <button data-settings><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</button>
 </nav>
+<dialog id="settings" aria-labelledby="set-title">
+  <div class="sethead"><h2 id="set-title">Settings</h2><button class="iconbtn" data-closeset aria-label="Close settings">×</button></div>
+  <div class="setbody" id="setbody"></div>
+</dialog>
 <div id="toast" role="status"></div>
 
 <script>
@@ -573,6 +656,57 @@ function addLeg(id){
   else { slip.push(newLeg(id, researchBet(id))); loadPlayer(id); toast('Added to slip'); }
   persist(); drawSlip(); markAdds(); drawResearch();
 }
+/* Settings: mode, theme and "Make this an app". */
+const MODES = [['dark','Dark','<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'],['light','Light','<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'],['auto','Auto','<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>']];
+let installEvt = null;
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let appHelp = false;
+function themePreview(acc, mode){
+  const P = PCTheme, b = P.BASE[mode], k = b.tint;
+  const bg = P.mix(acc, b.bg, k[0]), pn = P.mix(acc, b.panel, k[1]), rs = P.mix(acc, b.raise2, k[3]);
+  return `<span class="pv" style="background:${bg}"><i style="left:6px;top:6px;right:6px;height:10px;background:${pn}"></i><i style="left:6px;top:21px;width:44%;height:27px;background:${pn}"></i><i style="right:6px;top:21px;width:38%;height:12px;background:${acc}"></i><i style="right:6px;top:37px;width:38%;height:11px;background:${rs}"></i></span>`;
+}
+function drawSettings(){
+  const t = PCTheme.load(), mode = t.mode || 'dark', theme = PCTheme.THEMES[t.theme] ? t.theme : 'emerald';
+  const shown = document.documentElement.dataset.mode || 'dark';
+  const standalone = isStandalone();
+  let app;
+  if (standalone) app = `<p class="apphelp">✓ You're using Parlay Check as an app.</p>`;
+  else {
+    app = `<button class="btn pri appbtn" data-install>${installEvt ? '⬇ Make this an app' : '📲 Make this an app'}</button>`;
+    if (appHelp) app += isIOS
+      ? `<div class="apphelp"><b>On iPhone or iPad (Safari):</b><ol><li>Tap the <b>Share</b> button <span aria-hidden="true">⎋</span> at the bottom of Safari.</li><li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>. Parlay Check appears on your home screen like an app.</li></ol></div>`
+      : `<div class="apphelp"><b>Your browser didn't offer the install window, so do it from the menu:</b><ol><li><b>Android (Chrome):</b> tap <b>⋮</b> at the top right, then <b>Install app</b> or <b>Add to Home screen</b>.</li><li><b>Computer (Chrome or Edge):</b> click the install icon <span aria-hidden="true">⊕</span> at the right of the address bar, or open the menu and choose <b>Install Parlay Check</b>.</li><li><b>Samsung Internet:</b> tap <b>☰</b>, then <b>Add page to</b> → <b>Home screen</b>.</li></ol></div>`;
+  }
+  $('#setbody').innerHTML = `
+    <div class="setsec"><h3>Appearance</h3>
+      <div class="modes" role="radiogroup" aria-label="Appearance">${MODES.map(([k,lb,ic])=>`<button role="radio" aria-checked="${k===mode}" class="${k===mode?'on':''}" data-mode="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic}</svg>${lb}</button>`).join('')}</div>
+      ${mode==='auto'?`<p class="fine" style="margin-top:8px">Follows your device: ${shown==='light'?'light':'dark'} right now.</p>`:''}
+    </div>
+    <div class="setsec"><h3>Theme</h3>
+      <div class="themes" role="radiogroup" aria-label="Theme">${Object.entries(PCTheme.THEMES).map(([k,[name,acc]])=>`<button role="radio" aria-checked="${k===theme}" class="thm${k===theme?' on':''}" data-theme="${k}">${themePreview(acc, shown)}<b>${esc(name)}${k===theme?'<span>✓</span>':''}</b></button>`).join('')}</div>
+    </div>
+    <div class="setsec"><h3>App</h3>
+      <div class="appcard"><img src="icon-192.png" alt=""><div><b>Parlay Check on your home screen</b><p>Opens full screen like a real app, with its own icon. Free, nothing to download from a store.</p></div>${app}</div>
+    </div>
+    <div class="setfoot"><span>Saved on this device</span><button class="btn sm" data-resettheme>Reset to default</button></div>`;
+}
+function openSettings(){ appHelp = false; drawSettings(); const d = $('#settings'); if (!d.open) d.showModal(); }
+async function installApp(){
+  if (installEvt) {
+    installEvt.prompt();
+    const r = await installEvt.userChoice.catch(() => null);
+    installEvt = null;
+    if (r?.outcome === 'accepted') toast('Installing Parlay Check…');
+  } else appHelp = true;
+  drawSettings();
+}
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if ($('#settings').open) drawSettings(); });
+addEventListener('appinstalled', () => { installEvt = null; toast('Parlay Check is on your home screen'); if ($('#settings').open) drawSettings(); });
+$('#settings').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); }); // tap outside to close
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+
 /* Routing: the URL hash holds team(s) t, player p and phone view v, so the back button and links work. */
 const parseRoute = () => { const h = new URLSearchParams(location.hash.slice(1)); return {t:h.get('t')||'', p:h.get('p')||'', v:h.get('v')||''}; };
 let route = {t:'', p:'', v:''};
@@ -1001,6 +1135,12 @@ document.addEventListener('click', e => {
     if (ds.tab === 'find' && route.v !== 'research' && route.v !== 'slip' && b.closest('nav.tabs')) { if (browse.mode==='search') return clearSearch(); if (route.t) return go({t:''}); }
     return go({v: ds.tab === 'find' ? '' : ds.tab});
   }
+  if ('settings' in ds) return openSettings();
+  if ('closeset' in ds) return $('#settings').close();
+  if (ds.mode) { PCTheme.set({mode:ds.mode}); return drawSettings(); }
+  if (ds.theme) { PCTheme.set({theme:ds.theme}); return drawSettings(); }
+  if ('install' in ds) return installApp();
+  if ('resettheme' in ds) { PCTheme.reset(); toast('Theme reset'); return drawSettings(); }
   if (ds.jump) return jump(ds.jump);
   if (ds.add) return addLeg(ds.add);
   if (ds.addbet) return toggleResearchBet(ds.addbet);
