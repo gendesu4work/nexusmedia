@@ -464,10 +464,17 @@ function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add
 const STATS = {
   pts:['Points',g=>g.pts], reb:['Rebounds',g=>g.reb], ast:['Assists',g=>g.ast], '3pm':['3-pointers',g=>g.tpm],
   pra:['Pts+Reb+Ast',g=>g.pts+g.reb+g.ast], pa:['Pts+Ast',g=>g.pts+g.ast], pr:['Pts+Reb',g=>g.pts+g.reb], ra:['Reb+Ast',g=>g.reb+g.ast],
-  stl:['Steals',g=>g.stl], blk:['Blocks',g=>g.blk]
+  stl:['Steals',g=>g.stl], blk:['Blocks',g=>g.blk],
+  dd:['Double-Double',g=>dcats(g)], td:['Triple-Double',g=>dcats(g)]
 };
-const SHORT = {pts:'Points',reb:'Rebs',ast:'Assists','3pm':'3PM',pra:'PRA',pa:'P+A',pr:'P+R',ra:'R+A',stl:'Steals',blk:'Blocks'};
-const ALIAS = {points:'pts',rebounds:'reb',rebs:'reb',assists:'ast','3pt':'3pm','3ptm':'3pm',threes:'3pm'};
+// Double-double / triple-double: a yes/no prop. The value is how many of PTS, REB, AST, STL, BLK reached 10;
+// the line is fixed (1.5 = 2 or more, 2.5 = 3 or more), so Over means Yes and Under means No. Full game only.
+function dcats(g){ return [g.pts,g.reb,g.ast,g.stl,g.blk].filter(v=>v>=10).length; }
+const YN = {dd:1.5, td:2.5};
+const ynWord = (stat, under) => YN[stat] ? (under ? 'No' : 'Yes') : (under ? 'Under' : 'Over');
+const cats = g => [['PTS',g.pts],['REB',g.reb],['AST',g.ast],['STL',g.stl],['BLK',g.blk]].filter(c=>c[1]>=10).map(c=>c[1]+' '+c[0]).join(', ');
+const SHORT = {pts:'Points',reb:'Rebs',ast:'Assists','3pm':'3PM',pra:'PRA',pa:'P+A',pr:'P+R',ra:'R+A',stl:'Steals',blk:'Blocks',dd:'Dbl-Dbl',td:'Trip-Dbl'};
+const ALIAS = {points:'pts',rebounds:'reb',rebs:'reb',assists:'ast','3pt':'3pm','3ptm':'3pm',threes:'3pm',dd:'dd','double-double':'dd',doubledouble:'dd',td:'td','triple-double':'td',tripledouble:'td'};
 const PARTS = [['','Game'],['1q','1Q'],['2q','2Q'],['3q','3Q'],['4q','4Q'],['1h','1H'],['2h','2H']];
 const PERIODS = {'1q':q=>q===1, '2q':q=>q===2, '3q':q=>q===3, '4q':q=>q===4, '1h':q=>q<=2, '2h':q=>q>=3};
 const PART_NAME = {'':'Full game','1q':'1st quarter','2q':'2nd quarter','3q':'3rd quarter','4q':'4th quarter','1h':'1st half','2h':'2nd half (incl. OT)'};
@@ -599,17 +606,20 @@ const lkey = (s, stat) => lkeyOf(stat, s.part);
 // Default line: full game = season average; quarter/half = last 10 games (final once their play-by-play has loaded).
 function defLine(id, stat, part){
   const d = D(id); if (!d) return {v:null, fin:false};
+  if (YN[stat]) return {v:YN[stat], fin:true};
   const base = part ? d.games.slice(0,10) : d.games, gs = part ? pick(id, 10, false, part) : d.games;
   const v = gs.length ? Math.floor(avg(gs, STATS[stat][1])) + 0.5 : 0.5;
   return {v, fin: !part || qprog(base).done + qprog(base).bad >= base.length};
 }
 function lineFor(id, stat){
   const s = S(id); stat ||= s.stat; const k = lkey(s, stat);
+  if (YN[stat]) return YN[stat];
   if (s.lines[k] == null) { const r = defLine(id, stat, s.part); if (!r.fin) return r.v; s.lines[k] = r.v; }
   return s.lines[k];
 }
 // A bet's own line (set when it is added, or its default once the player's data is in).
 function lineOf(leg){
+  if (YN[leg.stat]) return YN[leg.stat];
   if (leg.line == null) { const r = defLine(leg.id, leg.stat, leg.part); if (r.fin && r.v != null) leg.line = r.v; return r.v; }
   return leg.line;
 }
@@ -663,7 +673,7 @@ function parseOdds(v){
   return n > 1 ? n : NaN;
 }
 
-const betName = l => `${STATS[l.stat][0]}${l.part ? ' · '+PNAME(l.part) : ''}`;
+const betName = l => YN[l.stat] ? `${STATS[l.stat][0]} ${l.under?'No':'Yes'}` : `${STATS[l.stat][0]}${l.part ? ' · '+PNAME(l.part) : ''}`;
 // The bet currently shown in Player research for this player.
 const researchBet = id => { const s = S(id); return {stat:s.stat, part:s.part||'', under:!!s.under, line: D(id) ? lineFor(id) : null}; };
 const sameBet = (l, id, b) => l.id===id && l.stat===b.stat && (l.part||'')===(b.part||'');
@@ -907,6 +917,11 @@ function chart(id){
   const s = S(id), f = STATS[s.stat][1], l = lineFor(id);
   const gs = pick(id, s.range).slice().reverse();
   if (!gs.length) return '<div class="empty" style="padding:16px">No regular season games logged yet.</div>';
+  if (YN[s.stat]) return `<div class="chart${gs.length>20?' dense':''}"><div class="plot">${gs.map(g => {
+      const v = f(g), w = won(v,l,s.under), yes = v > l;
+      return `<div class="col" title="${esc(fmtD(g.date)+' '+g.opp+': '+(cats(g)||'no double-digit stats'))}"><i class="${w?'bg-g':'bg-r'}" style="height:${yes?100:22}%"><span>${yes?'✓':'✗'}</span></i></div>`;
+    }).join('')}</div>
+    <div class="labels">${gs.map(g=>`<div>${esc(fmtD(g.date))}<br>${esc(g.opp.replace('vs ',''))}</div>`).join('')}</div></div>`;
   const mx = Math.max(l*1.3, ...gs.map(f), 1);
   return `<div class="chart${gs.length>20?' dense':''}"><div class="plot">${gs.map(g => {
       const v = f(g), w = won(v,l,s.under), h = v/mx*100;
@@ -921,13 +936,15 @@ function logTable(id){
   const combo = !base[s.stat];
   return `<div class="scroll"><table><thead><tr><th>Date</th><th>Opp</th><th>Result</th>${cols.map(c=>`<th>${c[0]}</th>`).join('')}${combo?`<th>${esc(SHORT[s.stat])}</th>`:''}</tr></thead><tbody>
     ${gs.map(g => { const v = f(g), w = won(v,l,s.under), cl = w===null?'':w?'hit':'miss';
-      return `<tr><td>${esc(fmtD(g.date))}</td><td>${esc(g.opp)}</td><td>${esc(g.res)} ${esc(g.score)}</td>${cols.map(([c,k])=>`<td class="${!combo && base[s.stat]===c ? cl : ''}">${g[k]}</td>`).join('')}${combo?`<td class="${cl}">${v}</td>`:''}</tr>`; }).join('')}
+      const yn = YN[s.stat], tenUp = k => yn && ['pts','reb','ast','stl','blk'].includes(k) && g[k] >= 10;
+      return `<tr><td>${esc(fmtD(g.date))}</td><td>${esc(g.opp)}</td><td>${esc(g.res)} ${esc(g.score)}</td>${cols.map(([c,k])=>`<td class="${!combo && base[s.stat]===c ? cl : ''}"${tenUp(k)?' style="font-weight:800;color:var(--acc-tx)"':''}>${g[k]}</td>`).join('')}${combo?`<td class="${cl}">${yn ? (v > l ? 'Yes' : 'No') : v}</td>`:''}</tr>`; }).join('')}
     </tbody></table></div>`;
 }
 const PNAME = k => PART_NAME[k||''].replace(' (incl. OT)','');
 const ptag = s => `<span class="ptag${s.part?'':' full'}" title="Period">${s.part?'● ':''}${esc(PNAME(s.part))}</span>`;
 function quarters(id){
   const s = S(id), f = STATS[s.stat][1], gs = full(id, s.range);
+  if (YN[s.stat]) return {tiles:`<div class="empty" style="padding:16px">${esc(STATS[s.stat][0])}s count the whole game, so there is no quarter split. Pick Points, Rebounds or another stat to see quarters.</div>`, body:''};
   if (!gs.length) return {tiles:'', body:'<div class="empty" style="padding:16px">No games yet.</div>'};
   needQ(gs.map(g=>g.ev));
   const pr = qprog(gs);
@@ -1007,7 +1024,7 @@ function drawResearch(){
     ${d.note?`<p class="note">${esc(d.note)}</p>`:''}
     <div class="ctrl">
       <div class="crow"><span class="clab" id="lab-stat">Stat</span><div class="seg stats" role="tablist" aria-labelledby="lab-stat">${Object.keys(STATS).map(k=>`<button role="tab" aria-selected="${k===s.stat}" class="${k===s.stat?'on':''}" data-stat="${k}" data-id="${esc(id)}">${SHORT[k]}</button>`).join('')}</div></div>
-      <div class="crow"><span class="clab" id="lab-per">Period</span><div class="seg q" role="group" aria-labelledby="lab-per">${PARTS.map(([k,lb])=>`<button aria-pressed="${k===(s.part||'')}" class="${k===(s.part||'')?'on':''}" data-part="${k}" data-id="${esc(id)}" title="${esc(PART_NAME[k])}">${k?lb:'Full game'}</button>`).join('')}</div></div>
+      <div class="crow"><span class="clab" id="lab-per">Period</span><div class="seg q" role="group" aria-labelledby="lab-per">${PARTS.map(([k,lb])=>`<button aria-pressed="${k===(s.part||'')}" class="${k===(s.part||'')?'on':''}" data-part="${k}" data-id="${esc(id)}" title="${esc(YN[s.stat]&&k?'Full game only for this prop':PART_NAME[k])}"${YN[s.stat]&&k?' disabled style="opacity:.35"':''}>${k?lb:'Full game'}</button>`).join('')}</div></div>
     </div>
 
     <section class="rsec" id="sec-ov">
@@ -1015,12 +1032,14 @@ function drawResearch(){
     <div class="panelbox">
       ${busy?`<div class="qload" style="padding-top:10px">Loading ${esc(PART_NAME[s.part].toLowerCase())} stats… ${pr.done} of ${pr.n} games</div>`:''}
       <div class="kpis">
-        <div><small>Line</small><span class="stepper"><button data-step="-0.5" data-id="${esc(id)}" aria-label="Lower line">−</button><input data-line="${esc(id)}" value="${esc(l)}" inputmode="decimal" aria-label="Line"><button data-step="0.5" data-id="${esc(id)}" aria-label="Raise line">+</button></span></div>
-        <div><small>Pick</small><span class="ou"><button class="${s.under?'':'on'}" data-ou="0" data-id="${esc(id)}">Over</button><button class="${s.under?'on':''}" data-ou="1" data-id="${esc(id)}">Under</button></span></div>
+        ${YN[s.stat] ? `<div><small>Prop</small><b style="font-size:17px">${s.stat==='dd'?'2+ stats':'3+ stats'} at 10+</b><em>PTS, REB, AST, STL, BLK</em></div>` : `<div><small>Line</small><span class="stepper"><button data-step="-0.5" data-id="${esc(id)}" aria-label="Lower line">−</button><input data-line="${esc(id)}" value="${esc(l)}" inputmode="decimal" aria-label="Line"><button data-step="0.5" data-id="${esc(id)}" aria-label="Raise line">+</button></span></div>`}
+        <div><small>Pick</small><span class="ou"><button class="${s.under?'':'on'}" data-ou="0" data-id="${esc(id)}">${ynWord(s.stat,false)}</button><button class="${s.under?'on':''}" data-ou="1" data-id="${esc(id)}">${ynWord(s.stat,true)}</button></span></div>
         <div><small>Hit rate ${rl}</small><b class="${rc(r)}">${r?Math.round(r.pct*100)+'%':'–'}</b><em>${r?r.h+' of '+r.n:''}</em></div>
-        <div><small>Average ${rl}</small><b class="${gs.length?(good?'g':'r'):''}">${gs.length?f1(a):'–'}</b></div>
+        ${YN[s.stat] ? `<div><small>${esc(STATS[s.stat][0])}s ${rl}</small><b>${gs.filter(g=>f(g)>l).length}</b><em>in ${gs.length} games</em></div>`
+        : `<div><small>Average ${rl}</small><b class="${gs.length?(good?'g':'r'):''}">${gs.length?f1(a):'–'}</b></div>`}
         ${s.part ? `<div><small>Full game avg ${rl}</small><b>${fg.length?f1(fa):'–'}</b></div>
         <div><small>Share of game</small><b>${gs.length&&fa?Math.round(a/fa*100)+'%':'–'}</b><em>${esc(PNAME(s.part))}</em></div>`
+        : YN[s.stat] ? `<div><small>${esc(STATS[s.stat][0])}s season</small><b>${d.games.filter(g=>f(g)>l).length}</b><em>${d.games.length} gp</em></div>`
         : `<div><small>Season average</small><b>${d.games.length?f1(avg(d.games,f)):'–'}</b><em>${d.games.length} gp</em></div>
         <div><small>Minutes ${rl}</small><b>${gs.length?f1(avg(gs,g=>g.min)):'–'}</b></div>`}
       </div>
@@ -1080,14 +1099,14 @@ function drawSlip(){
       const p = d && d.games.length ? legP(l) : null, ln = lineOf(l);
       return `<div class="bet${l.on?'':' off'}">
         <div class="bt"><input type="checkbox" data-lon="${l.lid}" ${l.on?'checked':''} aria-label="Include ${esc(betName(l))}">
-          <span class="bsum">${d?`${l.under?'Under':'Over'} ${ln==null?'…':esc(ln)} <b>${esc(STATS[l.stat][0])}</b>${l.part?` <span class="ptag">${esc(PNAME(l.part))}</span>`:''}`:'<span class="dim">Loading…</span>'}</span>
+          <span class="bsum">${d?YN[l.stat]?`<b>${esc(STATS[l.stat][0])}</b> ${l.under?'No':'Yes'}`:`${l.under?'Under':'Over'} ${ln==null?'…':esc(ln)} <b>${esc(STATS[l.stat][0])}</b>${l.part?` <span class="ptag">${esc(PNAME(l.part))}</span>`:''}`:'<span class="dim">Loading…</span>'}</span>
           <span class="pct ${pc(p)}">${c.loading?'<span class="dim" style="font-size:13px">loading</span>':c.err?'<span class="r" style="font-size:13px">error</span>':pctS(p)}</span>
           <button class="x" data-lrm="${l.lid}" aria-label="Remove ${esc(betName(l))} bet">×</button></div>
         ${d ? `<div class="lc">
           <select data-lprop="${l.lid}" aria-label="Prop">${Object.keys(STATS).map(k=>`<option value="${k}" ${k===l.stat?'selected':''}>${STATS[k][0]}</option>`).join('')}</select>
-          <select data-lpart="${l.lid}" aria-label="Period">${PARTS.map(([k])=>`<option value="${k}" ${k===(l.part||'')?'selected':''}>${esc(PNAME(k))}</option>`).join('')}</select>
-          <span class="ou"><button class="${l.under?'':'on'}" data-lou="${l.lid}" data-v="0">Over</button><button class="${l.under?'on':''}" data-lou="${l.lid}" data-v="1">Under</button></span>
-          <span class="stepper"><button data-lstep="${l.lid}" data-v="-0.5" aria-label="Lower line">−</button><input data-lline="${l.lid}" value="${esc(ln ?? '')}" inputmode="decimal" aria-label="Line"><button data-lstep="${l.lid}" data-v="0.5" aria-label="Raise line">+</button></span>
+          <select data-lpart="${l.lid}" aria-label="Period"${YN[l.stat]?' disabled':''}>${PARTS.map(([k])=>`<option value="${k}" ${k===(l.part||'')?'selected':''}>${esc(PNAME(k))}</option>`).join('')}</select>
+          <span class="ou"><button class="${l.under?'':'on'}" data-lou="${l.lid}" data-v="0">${ynWord(l.stat,false)}</button><button class="${l.under?'on':''}" data-lou="${l.lid}" data-v="1">${ynWord(l.stat,true)}</button></span>
+          <span class="stepper"${YN[l.stat]?' hidden':''}><button data-lstep="${l.lid}" data-v="-0.5" aria-label="Lower line">−</button><input data-lline="${l.lid}" value="${esc(ln ?? '')}" inputmode="decimal" aria-label="Line"><button data-lstep="${l.lid}" data-v="0.5" aria-label="Raise line">+</button></span>
         </div><div class="meterline"><i style="width:${(p||0)*100}%;background:${pbg(p||0)}"></i></div>` : ''}
       </div>`;
     }).join('');
@@ -1184,8 +1203,8 @@ document.addEventListener('click', e => {
   }
   if (!id) return;
   const s = S(id);
-  if (ds.stat) s.stat = ds.stat;
-  else if ('part' in ds) s.part = ds.part;
+  if (ds.stat) { s.stat = ds.stat; if (YN[s.stat]) s.part = ''; }
+  else if ('part' in ds) { if (YN[s.stat] && ds.part) return; s.part = ds.part; }
   else if (ds.range) s.range = +ds.range;
   else if (ds.step) s.lines[lkey(s, s.stat)] = Math.max(0, lineFor(id) + +ds.step);
   else if (ds.ou) s.under = ds.ou === '1';
@@ -1195,7 +1214,7 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => {
   const t = e.target, ds = t.dataset;
   if (ds.lon) { const l = legBy(ds.lon); if (l) l.on = t.checked; return legChanged(); }
-  if (ds.lprop) { const l = legBy(ds.lprop); if (l) { l.stat = t.value; l.line = null; } return legChanged(); }
+  if (ds.lprop) { const l = legBy(ds.lprop); if (l) { l.stat = t.value; l.line = null; if (YN[l.stat]) l.part = ''; } return legChanged(); }
   if (ds.lpart) { const l = legBy(ds.lpart); if (l) { l.part = t.value; l.line = null; } return legChanged(); }
   if (ds.lline) { const l = legBy(ds.lline), v = parseFloat(t.value); if (l && !isNaN(v) && v >= 0) l.line = v; return legChanged(); }
   if (ds.line) { const v = parseFloat(t.value); if (!isNaN(v) && v >= 0) { const s = S(ds.line); s.lines[lkey(s, s.stat)] = v; } return changed(ds.line); }
