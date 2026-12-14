@@ -1814,7 +1814,7 @@ function openUpgrade(why, id){
       ${pro ? '<p class="uppro">⭐ Pro is already on for this device.</p>' : ''}
       <ul class="upfeats">${PRO_FEATS.map(([k,t,dsc])=>`<li class="${k===why?'hl':''}"><i>✓</i><span><b>${esc(t)}</b>${esc(dsc)}</span></li>`).join('')}</ul>
       ${pro ? '' : `<button class="btn pri upbuy" data-buy>Unlock Pro · ₱249</button>
-      <p class="uppay">GCash · Maya · Card. Pay once, no subscription.</p>
+      <p class="uppay">GCash · Maya · Card. Pay once, no subscription. By paying you agree to the <a href="terms/" target="_blank" rel="noopener">Terms</a>.</p>
       ${account() ? '' : '<p class="uppay">Have an account? <a href="login/">Sign in</a> · <a href="login/#signup">Create one</a></p>'}
       ${canLook ? `<button class="btn uplook" data-uselook="${esc(lookId)}">⭐ Use today's free Pro look on ${esc(lookName.split(' ').slice(-1)[0] || 'this player')}</button><p class="uppay">One player a day, everything unlocked until midnight.</p>` : ''}`}
       <p class="upfine">Stats research only. Past results don't guarantee the next game. For 18+.</p>
