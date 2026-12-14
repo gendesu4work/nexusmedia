@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0c0e">
+<meta name="robots" content="noindex">
+<title>Sign in · Parlay Check Pro</title>
+<link rel="icon" href="../favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../app-icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Same look as the app: dark Sunset theme, rounded cards, Inter + Barlow Condensed.
+   Rows of team logos slide across the background (see the game-menu block at the end). */
+:root{color-scheme:dark;--acc:#ff8a3d;--acc-ink:#1a0b00;--bg:#0b0c0e;--panel:#121417;--raise:#1a1d21;--raise2:#22262b;--line:#24282d;--ink:#f3f4f6;--dim:#8b9099;--faint:#5d636c;--red:#ff4d55;--green:#2ed47a;--amber:#ffb020;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+a{color:var(--acc)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+.wall{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.wall .rows{display:grid;gap:56px;padding:40px 0;transform:translateX(-40px)}
+.wall .row{display:flex;gap:56px}
+.wall .row:nth-child(even){margin-left:-70px}
+.wall img{flex:none;width:92px;height:92px;object-fit:contain;opacity:.09;filter:grayscale(1)}
+.shade{position:fixed;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(11,12,14,.55),rgba(11,12,14,.85) 55%,rgba(11,12,14,.95))}
+
+header{position:relative;z-index:2;height:calc(60px + var(--sat));display:flex;align-items:center;gap:12px;padding:var(--sat) 18px 0;border-bottom:1px solid var(--line);background:rgba(11,12,14,.9)}
+.home{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none}
+.home img{width:36px;height:36px}
+.brand{font:800 24px/1 "Barlow Condensed",sans-serif;letter-spacing:.2px;white-space:nowrap}
+.brand span{color:var(--acc)}
+.hright{margin-left:auto;display:flex;align-items:center;gap:10px}
+.preview{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--amber);background:rgba(255,176,32,.1);border:1px solid rgba(255,176,32,.25);border-radius:99px;padding:3px 9px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:0 14px;border-radius:10px;background:var(--raise);border:1px solid var(--line);font-weight:600;font-size:13px;color:var(--ink);text-decoration:none}
+.btn:hover{background:var(--raise2)}
+
+.page{position:relative;z-index:2;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:64px;align-items:center;max-width:1080px;min-height:calc(100dvh - 60px - var(--sat));margin:0 auto;padding:40px 24px calc(40px + var(--sab))}
+.kicker{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.hero h1{margin:10px 0 0;font:800 64px/.95 "Barlow Condensed",sans-serif;letter-spacing:.2px}
+.hero h1 span{color:var(--acc)}
+.hero p{max-width:440px;margin:16px 0 0;color:var(--dim);font-size:15px}
+.perks{list-style:none;margin:24px 0 0;padding:0;display:grid;gap:12px;max-width:440px}
+.perks li{display:flex;gap:10px;align-items:flex-start;font-size:14px}
+.perks li i{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:rgba(255,138,61,.14);color:var(--acc);font-style:normal;font-size:12px;font-weight:800;margin-top:1px}
+
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin-bottom:22px;background:var(--bg);border:1px solid var(--line);border-radius:12px}
+.tabs button{padding:9px 8px;border-radius:9px;font-weight:600;font-size:13.5px;color:var(--dim);white-space:nowrap}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected=true]{background:var(--raise2);color:var(--ink)}
+h2{margin:0 0 4px;font:800 28px/1.05 "Barlow Condensed",sans-serif;letter-spacing:.2px}
+.sub{margin:0 0 20px;color:var(--dim);font-size:13.5px}
+.field{margin-bottom:14px}
+.field label{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;font-size:12.5px;font-weight:600;color:var(--dim)}
+.field label button{font-size:12.5px;font-weight:600;color:var(--acc)}
+.inp{display:flex;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:10px;transition:border-color .15s}
+.inp:focus-within{border-color:var(--acc)}
+.inp svg{flex:none;width:17px;height:17px;margin-left:12px;color:var(--faint)}
+.inp input{flex:1;min-width:0;height:44px;padding:0 12px;background:none;border:0;outline:0;font-size:14px}
+.inp input::placeholder{color:var(--faint)}
+.inp .eye{padding:0 12px;height:44px;color:var(--dim);font-size:12.5px;font-weight:600}
+.inp .eye:hover{color:var(--ink)}
+.field.bad .inp{border-color:var(--red)}
+.err{margin-top:6px;font-size:12.5px;color:var(--red);display:none}
+.field.bad .err{display:block}
+.meter{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:8px}
+.meter i{height:4px;border-radius:99px;background:var(--raise2)}
+.meter[data-s="1"] i:nth-child(-n+1){background:var(--red)}
+.meter[data-s="2"] i:nth-child(-n+2){background:var(--amber)}
+.meter[data-s="3"] i:nth-child(-n+3){background:var(--green)}
+.meter[data-s="4"] i{background:var(--green)}
+.hint{margin-top:6px;font-size:12px;color:var(--faint)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.check{display:flex;gap:10px;align-items:flex-start;margin:4px 0 10px;font-size:13px;color:var(--dim);cursor:pointer}
+.check input{appearance:none;flex:none;width:18px;height:18px;margin:1px 0 0;border:1px solid var(--faint);border-radius:5px;background:var(--bg);display:grid;place-items:center;cursor:pointer}
+.check input:checked{background:var(--acc);border-color:var(--acc)}
+.check input:checked::after{content:"✓";color:var(--acc-ink);font-weight:800;font-size:12px}
+.check.bad input{border-color:var(--red)}
+.go{width:100%;height:46px;margin-top:8px;border-radius:10px;background:var(--acc);color:var(--acc-ink);font-weight:700;font-size:15px}
+.go:hover{filter:brightness(1.06)}
+.go[disabled]{opacity:.6;cursor:wait}
+.or{display:flex;align-items:center;gap:12px;margin:18px 0;color:var(--faint);font-size:12px}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.alt{width:100%;height:44px;display:flex;align-items:center;justify-content:center;gap:10px;border-radius:10px;border:1px solid var(--line);background:var(--raise);font-weight:600;font-size:14px}
+.alt:hover{background:var(--raise2)}
+.alt svg{width:18px;height:18px}
+.switch{margin:18px 0 0;text-align:center;font-size:13px;color:var(--dim)}
+.switch button{color:var(--acc);font-weight:600}
+.legal{margin:16px 0 0;padding-top:14px;border-top:1px solid var(--line);font-size:11.5px;color:var(--faint);text-align:center}
+
+dialog{border:0;padding:0;background:none;color:var(--ink);max-width:min(440px,calc(100vw - 32px))}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+.conf{padding:22px;background:var(--panel);border:1px solid var(--line);border-radius:16px}
+.conf h3{margin:0 0 8px;font:800 24px/1.1 "Barlow Condensed",sans-serif}
+.conf p{margin:0 0 18px;color:var(--dim);font-size:14px}
+.conf .ok{min-width:96px;height:40px;padding:0 18px;border-radius:10px;background:var(--acc);color:var(--acc-ink);font-weight:700}
+
+[hidden]{display:none!important}
+@media(max-width:900px){
+  .page{grid-template-columns:minmax(0,1fr);gap:20px;align-items:start;padding:24px 16px calc(28px + var(--sab))}
+  .hero h1{font-size:40px}
+  .hero p,.perks{display:none}
+  .panel{padding:20px 16px}
+  .wall img{width:64px;height:64px}
+}
+@media(max-width:420px){.two{grid-template-columns:minmax(0,1fr)}.hright .btn{display:none}}
+
+/* ---- Game-menu look: moving logo wall, bold condensed uppercase type, sharp solid panels. No glow. ---- */
+.wall{inset:-20% -10%;transform:rotate(-7deg)}
+.wall .rows{gap:34px;padding:0;transform:none}
+.wall .row{display:flex;gap:0;width:max-content;animation:slideL 60s linear infinite}
+.wall .row:nth-child(even){margin-left:0;animation-name:slideR;animation-duration:75s}
+.wall .row:nth-child(3n){animation-duration:90s}
+.wall .row span{display:flex;gap:44px;padding-right:44px}
+.wall img{width:118px;height:118px;opacity:.55;filter:none}
+@keyframes slideL{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@keyframes slideR{from{transform:translateX(-50%)}to{transform:translateX(0)}}
+@media(prefers-reduced-motion:reduce){.wall .row{animation:none}}
+.shade{background:linear-gradient(100deg,rgba(9,10,13,.55) 0%,rgba(9,10,13,.72) 45%,rgba(9,10,13,.94) 62%,rgba(9,10,13,.97) 100%),linear-gradient(180deg,rgba(9,10,13,.6),transparent 25%,transparent 75%,rgba(9,10,13,.85))}
+header{background:rgba(9,10,13,.92);border-bottom:3px solid var(--acc)}
+.btn,.preview{border-radius:0}
+.preview{color:var(--acc);background:none;border-color:var(--acc)}
+.kicker{display:inline-block;padding:5px 10px;background:var(--acc);color:var(--acc-ink);font:800 14px/1 "Barlow Condensed",sans-serif;letter-spacing:.12em}
+.hero h1{font:italic 800 96px/.86 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:-.5px;margin-top:16px}
+.hero h1 span{display:block}
+.hero p{font-size:16px;color:#c3c7cd}
+.perks li{font:700 17px/1.2 "Barlow Condensed",sans-serif;letter-spacing:.06em;text-transform:uppercase}
+.perks li i{border-radius:0;background:var(--acc);color:var(--acc-ink)}
+.panel{border-radius:0;border:0;border-top:4px solid var(--acc);background:rgba(16,18,22,.96);padding:26px 28px}
+.tabs{border-radius:0;background:none;border:0;border-bottom:1px solid var(--line);padding:0;gap:0;margin-bottom:24px}
+.tabs button{border-radius:0;padding:12px 6px 14px;font:800 20px/1 "Barlow Condensed",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);box-shadow:inset 0 -3px 0 transparent}
+.tabs button[aria-selected=true]{background:none;color:var(--ink);box-shadow:inset 0 -3px 0 var(--acc)}
+h2{font:italic 800 34px/1 "Barlow Condensed",sans-serif;text-transform:uppercase}
+.field label{font:700 13px/1 "Barlow Condensed",sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#aab0b8}
+.field label button{font:600 12px Inter,sans-serif;letter-spacing:0;text-transform:none}
+.inp{border-radius:0;background:#0a0b0d;border-color:#2c3137;border-left:3px solid #2c3137}
+.inp:focus-within{border-color:#2c3137;border-left-color:var(--acc);background:#0d0f12}
+.check input{border-radius:0}
+.meter i{border-radius:0}
+.go{border-radius:0;height:52px;font:italic 800 22px/1 "Barlow Condensed",sans-serif;letter-spacing:.1em;text-transform:uppercase;display:flex;align-items:center;justify-content:center;gap:12px}
+.go::before{content:"";width:0;height:0;border-left:9px solid currentColor;border-top:6px solid transparent;border-bottom:6px solid transparent}
+.go:hover{filter:none;background:#ff9b57}
+.alt{border-radius:0}
+.or{font:700 12px/1 "Barlow Condensed",sans-serif;letter-spacing:.2em;text-transform:uppercase}
+.prompts{display:flex;gap:18px;justify-content:flex-end;margin-top:16px;font:700 13px/1 "Barlow Condensed",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.prompts b{display:inline-grid;place-items:center;min-width:22px;height:20px;padding:0 5px;margin-right:6px;background:var(--raise2);color:var(--ink);font:700 11px Inter,sans-serif;letter-spacing:0}
+.conf{border-radius:0;border:0;border-top:4px solid var(--acc)}
+.conf h3{font:italic 800 34px/1 "Barlow Condensed",sans-serif;text-transform:uppercase}
+.conf .ok{border-radius:0;font:italic 800 19px/1 "Barlow Condensed",sans-serif;letter-spacing:.1em;text-transform:uppercase}
+@media(max-width:900px){.hero h1{font-size:56px}.wall img{width:84px;height:84px}.prompts{display:none}}
+</style>
+</head>
+<body>
+<div class="wall" aria-hidden="true"><div class="rows" id="wall"></div></div>
+<div class="shade"></div>
+<header><a class="home" href="../" aria-label="Back to Parlay Check"><img src="../logo-mark.png" alt=""><span class="brand">Parlay <span>Check</span></span></a>
+  <div class="hright"><span class="preview" title="Accounts aren't connected yet">Preview</span><a class="btn" href="../">Back to app</a></div></header>
+
+<main class="page">
+
+  <section class="hero">
+    <span class="kicker">NBA player props research</span>
+    <h1>Parlay Check <span>Pro</span></h1>
+    <p>Sign in to keep your bet slips on every device and unlock Pro once: quarter stats, today's picks, the value check and unlimited parlays.</p>
+    <ul class="perks">
+      <li><i>✓</i> Today's ranked picks and the best 3-leg parlay</li>
+      <li><i>✓</i> Quarter and half stats for every player</li>
+      <li><i>✓</i> Value check against your book's odds</li>
+      <li><i>✓</i> ₱249 one-time · yours forever</li>
+    </ul>
+  </section>
+
+  <section class="panel" aria-label="Account">
+    <div class="tabs" role="tablist">
+      <button role="tab" id="t-in" aria-selected="true" aria-controls="f-in"><span>Sign in</span></button>
+      <button role="tab" id="t-up" aria-selected="false" aria-controls="f-up"><span>Create account</span></button>
+    </div>
+
+    <!-- Sign in -->
+    <form id="f-in" novalidate autocomplete="on">
+      <h2>Welcome back</h2>
+      <p class="sub">Sign in to continue to your slips and Pro.</p>
+      <div class="field" data-f="email">
+        <label for="in-email">Email</label>
+        <div class="inp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+          <input id="in-email" name="email" type="email" inputmode="email" autocomplete="username" placeholder="you@example.com" required></div>
+        <div class="err">Enter a valid email address.</div>
+      </div>
+      <div class="field" data-f="pw">
+        <label for="in-pw">Password <button type="button" data-forgot>Forgot password?</button></label>
+        <div class="inp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+          <input id="in-pw" name="password" type="password" autocomplete="current-password" placeholder="Your password" required><button type="button" class="eye" data-eye="in-pw">Show</button></div>
+        <div class="err">Enter your password.</div>
+      </div>
+      <label class="check"><input type="checkbox" id="in-keep" checked> Keep me signed in on this device</label>
+      <button class="go" type="submit">Sign in</button>
+      <div class="or">or</div>
+      <button class="alt" type="button" data-google><svg viewBox="0 0 24 24"><path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z"/><path fill="#FBBC05" d="M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1a10 10 0 0 0 0 9.2L6.4 14z"/><path fill="#EA4335" d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 0 0 3.1 7.4L6.4 10c.8-2.3 3-4.1 5.6-4.1z"/></svg>Continue with Google</button>
+      <p class="switch">New here? <button type="button" data-to="up">Create an account</button></p>
+    </form>
+
+    <!-- Create account -->
+    <form id="f-up" novalidate autocomplete="on" hidden>
+      <h2>Create account</h2>
+      <p class="sub">Free to join. Unlock Pro any time for ₱249, one-time.</p>
+      <div class="two">
+        <div class="field" data-f="name">
+          <label for="up-name">Display name</label>
+          <div class="inp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+            <input id="up-name" name="name" autocomplete="nickname" maxlength="24" placeholder="Juan" required></div>
+          <div class="err">Pick a name (2–24 characters).</div>
+        </div>
+        <div class="field" data-f="email">
+          <label for="up-email">Email</label>
+          <div class="inp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+            <input id="up-email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" required></div>
+          <div class="err">Enter a valid email address.</div>
+        </div>
+      </div>
+      <div class="field" data-f="pw">
+        <label for="up-pw">Password</label>
+        <div class="inp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+          <input id="up-pw" name="new-password" type="password" autocomplete="new-password" placeholder="At least 8 characters" required><button type="button" class="eye" data-eye="up-pw">Show</button></div>
+        <div class="meter" id="meter" data-s="0"><i></i><i></i><i></i><i></i></div>
+        <div class="hint" id="pwhint">Use 8+ characters with a mix of letters, numbers and symbols.</div>
+        <div class="err">Use at least 8 characters.</div>
+      </div>
+      <div class="field" data-f="pw2">
+        <label for="up-pw2">Confirm password</label>
+        <div class="inp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+          <input id="up-pw2" type="password" autocomplete="new-password" placeholder="Type it again" required></div>
+        <div class="err">Passwords don't match.</div>
+      </div>
+      <label class="check" data-f="age"><input type="checkbox" id="up-age"> I'm 18 or older.</label>
+      <label class="check" data-f="terms"><input type="checkbox" id="up-terms"> I agree to the Terms and Privacy Policy, and understand this is a stats tool: past results don't guarantee the next game.</label>
+      <button class="go" type="submit">Create account</button>
+      <div class="or">or</div>
+      <button class="alt" type="button" data-google><svg viewBox="0 0 24 24"><path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z"/><path fill="#FBBC05" d="M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1a10 10 0 0 0 0 9.2L6.4 14z"/><path fill="#EA4335" d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 0 0 3.1 7.4L6.4 10c.8-2.3 3-4.1 5.6-4.1z"/></svg>Continue with Google</button>
+      <p class="switch">Already have an account? <button type="button" data-to="in">Sign in</button></p>
+    </form>
+    <div class="prompts" aria-hidden="true"><span><b>Enter</b>Confirm</span><span><b>Tab</b>Next</span><span><b>Esc</b>Back</span></div>
+    <p class="legal">Stats research only. For 18+. Please bet responsibly.</p>
+  </section>
+</main>
+
+<dialog id="conf" aria-labelledby="conf-h"><div class="conf"><h3 id="conf-h">Confirmation</h3><p id="conf-p"></p><button class="ok" id="conf-ok">OK</button></div></dialog>
+
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  /* Background: rows of the 30 team logos sliding left and right, like a game's menu screen. */
+  const T = ['atl','bos','bkn','cha','chi','cle','dal','den','det','gs','hou','ind','lac','lal','mem','mia','mil','min','no','ny','okc','orl','phi','phx','por','sac','sa','tor','utah','wsh'];
+  const rows = [];
+  for (let r = 0; r < 8; r++) {
+    const off = (r * 7) % T.length, line = [];
+    for (let i = 0; i < 16; i++) line.push(T[(off + i) % T.length]);
+    const set = `<span>${line.map(a => `<img src="https://a.espncdn.com/i/teamlogos/nba/500/${a}.png" alt="" decoding="async">`).join('')}</span>`;
+    rows.push(`<div class="row">${set}${set}</div>`); // two copies: sliding by half loops seamlessly
+  }
+  $('#wall').innerHTML = rows.join('');
+
+  /* Tabs. #signup in the address opens Create account. */
+  function show(which){
+    const up = which === 'up';
+    $('#t-in').setAttribute('aria-selected', !up); $('#t-up').setAttribute('aria-selected', up);
+    $('#f-in').hidden = up; $('#f-up').hidden = !up;
+    document.title = (up ? 'Create account' : 'Sign in') + ' · Parlay Check Pro';
+    history.replaceState(null, '', up ? '#signup' : location.pathname + location.search);
+    setTimeout(() => (up ? $('#up-name') : $('#in-email')).focus({preventScroll:true}), 30);
+  }
+  $('#t-in').onclick = () => show('in'); $('#t-up').onclick = () => show('up');
+  document.querySelectorAll('[data-to]').forEach(b => b.onclick = () => show(b.dataset.to));
+  if (location.hash === '#signup') show('up');
+
+  document.querySelectorAll('[data-eye]').forEach(b => b.onclick = () => {
+    const i = document.getElementById(b.dataset.eye), on = i.type === 'password';
+    i.type = on ? 'text' : 'password'; b.textContent = on ? 'Hide' : 'Show';
+  });
+
+  /* Password strength. */
+  const strength = v => v.length < 8 ? 1 : Math.min(4, 1 + (v.length >= 12) + (/[a-z]/i.test(v) && /\d/.test(v)) + /[^a-z0-9]/i.test(v));
+  const words = ['Use 8+ characters with a mix of letters, numbers and symbols.', 'Weak: add more characters.', 'Okay: add numbers or symbols.', 'Good password.', 'Strong password.'];
+  $('#up-pw').addEventListener('input', e => { const s = e.target.value ? Math.max(1, strength(e.target.value)) : 0; $('#meter').dataset.s = s; $('#pwhint').textContent = words[s]; });
+
+  const emailOk = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
+  const mark = (form, f, bad) => form.querySelector(`[data-f="${f}"]`).classList.toggle('bad', bad);
+
+  /* Preview only: accounts (Supabase) aren't connected yet. Nothing is sent anywhere.
+     A preview sign-in keeps just the name and email on this device so the app can show it.
+     The password is never stored. */
+  function signIn(name, email){
+    try { localStorage.setItem('cmp-account', JSON.stringify({name, email, at: Date.now()})); } catch {}
+  }
+  function confirmBox(msg, then){
+    $('#conf-p').textContent = msg; const d = $('#conf'); d.showModal();
+    $('#conf-ok').onclick = () => { d.close(); then && then(); };
+  }
+  const done = () => location.href = '../';
+
+  $('#f-in').addEventListener('submit', e => {
+    e.preventDefault(); const f = e.target;
+    const em = $('#in-email').value, pw = $('#in-pw').value;
+    mark(f, 'email', !emailOk(em)); mark(f, 'pw', !pw);
+    const bad = f.querySelector('.bad'); if (bad) return bad.querySelector('input').focus();
+    const btn = f.querySelector('.go'); btn.disabled = true;
+    setTimeout(() => { btn.disabled = false; signIn(em.split('@')[0], em.trim());
+      confirmBox('Accounts go live soon. For this preview you\'re signed in on this device only, and your password wasn\'t saved or sent anywhere.', done); }, 650);
+  });
+  $('#f-up').addEventListener('submit', e => {
+    e.preventDefault(); const f = e.target;
+    const nm = $('#up-name').value.trim(), em = $('#up-email').value, pw = $('#up-pw').value, pw2 = $('#up-pw2').value;
+    mark(f, 'name', nm.length < 2); mark(f, 'email', !emailOk(em)); mark(f, 'pw', pw.length < 8); mark(f, 'pw2', !pw2 || pw2 !== pw);
+    mark(f, 'age', !$('#up-age').checked); mark(f, 'terms', !$('#up-terms').checked);
+    const bad = f.querySelector('.bad'); if (bad) { (bad.querySelector('input')).focus(); return; }
+    const btn = f.querySelector('.go'); btn.disabled = true;
+    setTimeout(() => { btn.disabled = false; signIn(nm, em.trim());
+      confirmBox(`Welcome, ${nm}! Accounts go live soon. In the real version you'll confirm your email first. For this preview you're signed in on this device only, and your password wasn't saved or sent anywhere.`, done); }, 800);
+  });
+  document.querySelectorAll('input').forEach(i => i.addEventListener('input', () => i.closest('.bad')?.classList.remove('bad')));
+  document.querySelectorAll('.check input').forEach(i => i.addEventListener('change', () => i.closest('.bad')?.classList.remove('bad')));
+
+  document.querySelectorAll('[data-google]').forEach(b => b.onclick = () => confirmBox('Google sign-in arrives when accounts go live.'));
+  $('[data-forgot]').onclick = () => confirmBox('Password reset arrives when accounts go live. You\'ll get a reset link by email.');
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#conf').open) location.href = '../'; });
+})();
+</script>
+</body>
+</html>
