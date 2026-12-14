@@ -77,4 +77,4 @@ Source in `supabase/checkmyparlay-functions/`, deployed in the client project wi
 | `sikatpay-webhook` | SikatPay posts `payment.paid` here. Checks the `X-Signature`, the amount (₱249, PHP) and `cmp-` order, then sets `profiles.pro = true`. |
 
 Secrets (client project → **Edge Functions → Secrets**): `SIKATPAY_API_KEY`, `SIKATPAY_WEBHOOK_SECRET`, and `SIKATPAY_ALLOW_TEST=true` only while testing with the `mk_test_` key.
-SikatPay webhook URL: `https://aqjvsajxowtsogyzmrlu.supabase.co/functions/v1/sikatpay-webhook`.
+SikatPay webhook (on the owner's SikatPay account, label CHECK MY PARLAY): `https://pay.nexusmediaph.com/checkmyparlay-webhook`. SikatPay only accepts nexusmediaph.com addresses, so the `webhook-forwarder/` Netlify site (GENDESU team, project classy-brioche-6167af) passes it to `https://aqjvsajxowtsogyzmrlu.supabase.co/functions/v1/sikatpay-webhook`. The webhook's own `whsec_` goes in the client project as `SIKATPAY_WEBHOOK_SECRET`.
