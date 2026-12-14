@@ -9,6 +9,7 @@ The database setup for both apps lives here, so it can be rebuilt if a project i
 | `visits-schema.sql` | `public/track.js`, `public/visits` | `oytgbzaukedyfifavvlq` |
 | `leads-schema.sql` | calculator guide email box, Leads section of `public/visits`, `public/unsubscribe` | `oytgbzaukedyfifavvlq` (run after `visits-schema.sql`) |
 | `agent-leads-schema.sql` | WhatsApp agent leads in `public/visits` | `oytgbzaukedyfifavvlq` (run after `visits-schema.sql`) |
+| `checkmyparlay-schema.sql` | checkmyparlay.com (`checkmyparlay-site/`) | `aqjvsajxowtsogyzmrlu`, the client's own org "Check My Parlay", **not** the POS project |
 
 To use one, open the project in Supabase, go to **SQL Editor**, paste the file and click **Run**. Both files are safe to run more than once.
 
@@ -57,3 +58,11 @@ Setup:
 ## Backups
 
 The free plan has no backups. `.github/workflows/db-backup.yml` dumps the calculator database every night at 2:00am Philippine time. It saves the `profiles` and `app_data` tables and your clients' login accounts. Each dump is encrypted, because this repo is public, and kept for 30 days under **Actions → Nightly database backup**. The workflow file explains the two secrets it needs and how to restore from a backup. Scheduled runs only start once the workflow is on `main`.
+
+## Check My Parlay accounts (client project)
+
+checkmyparlay.com uses its own Supabase project, `aqjvsajxowtsogyzmrlu`, in the client's "Check My Parlay" organization (a different Supabase login from the POS). The address and publishable key are in `checkmyparlay-site/auth.js`.
+
+- `checkmyparlay-schema.sql` makes `profiles` (one row per account, created by a trigger on sign-up). Users can only read their own row; nobody can change it from the app.
+- **Who paid:** `profiles.pro`. To give someone Pro, open **Table Editor → profiles**, find their email and set `pro` to `true` (`pro_since` fills itself in). A payment webhook can do the same later with the service role key.
+- **Auth → URL Configuration:** Site URL `https://checkmyparlay.com`, redirect URL `https://checkmyparlay.com/**` (email confirm and password reset links open `/login/`).
