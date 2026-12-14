@@ -27,6 +27,8 @@ Source is in `supabase/functions/`. Paste each into **Edge Functions** in the da
 
 Secrets (**Edge Functions → Secrets**): `SIKATPAY_API_KEY`, `SIKATPAY_WEBHOOK_SECRET`, `SITE_URL`, and `SIKATPAY_ALLOW_TEST=true` only while testing.
 
+**Meta Conversions API.** When a payment unlocks an account, `sikatpay-webhook` also sends a `Purchase` to Meta (pixel `1068020629590907`) with the buyer's `_fbp`/`_fbc` cookies, IP address and browser, which `signup` saved in `profiles.meta_*`. For buyers who agreed to terms `2026-12-14` or later, it adds their email, hashed. The event ID is `purchase-<user id>`, the same one the browser pixel uses on `/pos/?paid=1`, so Meta counts each sale once. Once Meta accepts the event, the `meta_*` columns are erased. Secret: `META_CAPI_TOKEN` (Events Manager → the pixel → Settings → Conversions API → Generate access token). Without it, nothing is sent. To test, add `META_TEST_EVENT_CODE` with the code from Events Manager → Test events (it also sends for SikatPay test payments), then delete it.
+
 In SikatPay (**Developers → Add webhook**), the URL is `https://pay.nexusmediaph.com/sikatpay-webhook`. SikatPay only accepts nexusmediaph.com addresses, so `pay.nexusmediaph.com` is a Netlify site (`webhook-forwarder/`, deployed by dragging the folder onto Netlify) that passes requests through to `https://oytgbzaukedyfifavvlq.supabase.co/functions/v1/sikatpay-webhook`. GoDaddy DNS has a CNAME `pay` → the Netlify site.
 
 To test: use the `mk_test_` key and `SIKATPAY_ALLOW_TEST=true`, sign up with a new email, press "Simulate successful payment", then log in. To go live: switch to the live key, delete `SIKATPAY_ALLOW_TEST`, and set the webhook to "Live only".

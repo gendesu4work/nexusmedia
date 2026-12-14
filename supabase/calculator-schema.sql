@@ -21,6 +21,11 @@ create index if not exists profiles_checkout_idx on public.profiles (checkout_id
 -- Proof of agreement to the Terms of Use and Privacy Policy, saved by the signup function.
 alter table public.profiles add column if not exists terms_version text;        -- e.g. '2026-11-19'
 alter table public.profiles add column if not exists terms_accepted_at timestamptz;
+-- Meta Conversions API: saved by signup, sent with the Purchase by sikatpay-webhook.
+alter table public.profiles add column if not exists meta_fbp text;  -- _fbp cookie
+alter table public.profiles add column if not exists meta_fbc text;  -- _fbc cookie (set when the visitor came from an ad click)
+alter table public.profiles add column if not exists meta_ip  text;
+alter table public.profiles add column if not exists meta_ua  text;
 
 alter table public.profiles enable row level security;
 

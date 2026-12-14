@@ -60,13 +60,75 @@ Deno.serve(async (req) => {
 
   // Only flips unpaid -> paid, so a retried webhook changes nothing.
   const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-  const { error } = await admin.from("profiles")
+  const { data: rows, error } = await admin.from("profiles")
     .update({ paid: true, paid_at: new Date().toISOString(), checkout_id: pay.id })
     .eq("user_id", userId)
-    .eq("paid", false);
+    .eq("paid", false)
+    .select("user_id, terms_version, meta_fbp, meta_fbc, meta_ip, meta_ua");
   if (error) {
     console.error("Could not mark paid", orderId, error.message);
     return new Response("db error", { status: 500 }); // SikatPay will retry
   }
+  // Tell Meta about the sale once, only when this call is the one that unlocked it.
+  // A failure here never blocks the unlock.
+  if (rows && rows.length === 1 && (event.livemode || Deno.env.get("META_TEST_EVENT_CODE"))) {
+    try { await sendMetaPurchase(admin, rows[0], pay.amount); }
+    catch (e) { console.error("Meta Conversions API failed", orderId, String(e)); }
+  }
   return new Response("ok", { status: 200 });
 });
+
+// ---------- Meta Conversions API: report the sale to Meta ----------
+// Secrets: META_CAPI_TOKEN (from Events Manager > pixel > Settings > Conversions API > Generate access token).
+// Optional: META_TEST_EVENT_CODE (e.g. TEST12345) to see events under Events Manager > Test events; delete it after testing.
+// The event_id matches the browser pixel's Purchase eventID ("purchase-<user id>"), so Meta counts the sale once.
+const PIXEL_ID = "1068020629590907";
+// Terms version from which the privacy policy says a hashed email is shared with Meta.
+const EMAIL_SHARE_FROM = "2026-12-14";
+
+async function sha256(s: string) {
+  const d = await crypto.subtle.digest("SHA-256", enc.encode(s));
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function sendMetaPurchase(admin: any, row: any, amount: number) {
+  const token = Deno.env.get("META_CAPI_TOKEN");
+  if (!token) return;
+  const user_data: Record<string, unknown> = { external_id: [await sha256(row.user_id)] };
+  if (row.meta_fbp) user_data.fbp = row.meta_fbp;
+  if (row.meta_fbc) user_data.fbc = row.meta_fbc;
+  if (row.meta_ip) user_data.client_ip_address = row.meta_ip;
+  if (row.meta_ua) user_data.client_user_agent = row.meta_ua;
+  if ((row.terms_version || "") >= EMAIL_SHARE_FROM) {
+    const u = await admin.auth.admin.getUserById(row.user_id);
+    const email = u.data?.user?.email?.trim().toLowerCase();
+    if (email) user_data.em = [await sha256(email)];
+  }
+  const body: Record<string, unknown> = {
+    data: [{
+      event_name: "Purchase",
+      event_time: Math.floor(Date.now() / 1000),
+      event_id: "purchase-" + row.user_id,
+      action_source: "website",
+      event_source_url: "https://nexusmediaph.com/pos/",
+      user_data,
+      custom_data: { value: amount / 100, currency: "PHP" },
+    }],
+  };
+  const test = Deno.env.get("META_TEST_EVENT_CODE");
+  if (test) body.test_event_code = test;
+  const res = await fetch(`https://graph.facebook.com/v26.0/${PIXEL_ID}/events?access_token=${encodeURIComponent(token)}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!res.ok) {
+    console.error("Meta Conversions API error", res.status, (await res.text()).slice(0, 300));
+    return;
+  }
+  // Sent: keep no more than we need. Erase the IP, browser and cookie details.
+  await admin.from("profiles")
+    .update({ meta_fbp: null, meta_fbc: null, meta_ip: null, meta_ua: null })
+    .eq("user_id", row.user_id);
+}

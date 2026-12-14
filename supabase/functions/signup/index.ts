@@ -15,7 +15,11 @@ const price = () => (Date.now() < SALE_ENDS ? 19900 : 39900); // centavos
 
 // Must match POLICY_VERSION in public/pos/index.html. When the terms change,
 // update both so new sign-ups are recorded against the new version.
-const TERMS_VERSION = "2026-11-19";
+const TERMS_VERSION = "2026-12-14";
+// Older versions still accepted, so a page opened before an update can still sign up.
+// The version actually agreed to is saved, and sikatpay-webhook only shares the hashed
+// email with Meta for 2026-12-14 or later.
+const ACCEPTED = [TERMS_VERSION, "2026-11-19"];
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -35,7 +39,7 @@ Deno.serve(async (req) => {
   const password = String(body.password || "");
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ error: "Please enter a valid email." }, 400);
   if (password.length < 8) return json({ error: "Password must be at least 8 characters." }, 400);
-  if (body.agreed !== TERMS_VERSION) {
+  if (!ACCEPTED.includes(body.agreed)) {
     return json({ error: "Please tick the box to agree to the Terms of Use and Privacy Policy. If it is already ticked, refresh the page and try again." }, 400);
   }
 
@@ -92,12 +96,18 @@ Deno.serve(async (req) => {
     user_id: userId,
     paid: false,
     checkout_id: pid,
-    terms_version: TERMS_VERSION,
+    terms_version: body.agreed,
     terms_accepted_at: new Date().toISOString(),
+    // For Meta Conversions API (sikatpay-webhook sends these with the Purchase so Meta can match the ad click).
+    meta_fbp: String(body.fbp || "").slice(0, 200) || null,
+    meta_fbc: String(body.fbc || "").slice(0, 300) || null,
+    meta_ip: (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || null,
+    meta_ua: (req.headers.get("user-agent") || "").slice(0, 500) || null,
   });
   if (saved.error) {
     console.error("Could not save profile", saved.error.message);
     return json({ error: "Could not start the payment. Please try again." }, 500);
   }
-  return json({ url });
+  // eid: the browser pixel uses it as the Purchase eventID so Meta does not count the sale twice.
+  return json({ url, eid: "purchase-" + userId });
 });
