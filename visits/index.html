@@ -113,8 +113,18 @@ th{color:var(--text-secondary);font-weight:600;position:sticky;top:0;background:
 .live .meta{color:var(--text-muted);font-size:.8rem}
 .live-split{display:flex;gap:10px;flex-wrap:wrap}
 .live-split .chip{font-size:.85rem;padding:6px 12px}
+/* Sales */
+.sales{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.sale .name{display:flex;align-items:center;gap:8px;color:var(--text-secondary);font-size:.85rem;font-weight:500}
+.sale .big{font-size:2.6rem;font-weight:700;letter-spacing:-.02em;line-height:1.1;margin-top:2px;font-variant-numeric:tabular-nums}
+.sale .meta{color:var(--text-muted);font-size:.8rem}
+.sale .chips{margin-top:12px}
+.bars{display:flex;align-items:flex-end;gap:2px;height:44px;margin-top:14px;border-bottom:1px solid var(--line)}
+.bars i{flex:1;min-width:0;background:var(--sc);border-radius:2px 2px 0 0;min-height:0}
+.bars i.z{background:var(--grid);height:2px}
+.bars-axis{display:flex;justify-content:space-between;color:var(--text-muted);font-size:.72rem;margin-top:4px}
 [hidden]{display:none!important}
-@media (max-width:760px){.tiles{grid-template-columns:1fr 1fr}.row2{grid-template-columns:1fr}.tile .num{font-size:1.6rem}}
+@media (max-width:760px){.tiles{grid-template-columns:1fr 1fr}.sales{grid-template-columns:1fr}.sale .big{font-size:2.1rem}.row2{grid-template-columns:1fr}.tile .num{font-size:1.6rem}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
 </head>
@@ -157,6 +167,11 @@ th{color:var(--text-secondary);font-weight:600;position:sticky;top:0;background:
         <div class="meta" id="liveMeta">Updates every 30 seconds</div>
       </div>
       <div class="live-split" id="liveSplit"></div>
+    </section>
+
+    <section class="sales" aria-label="Sales">
+      <div class="card sale" id="posSales" style="--sc:var(--series-2)"></div>
+      <div class="card sale" id="cmpSales" style="--sc:var(--series-3)"></div>
     </section>
 
     <section class="tiles" id="tiles"></section>
@@ -249,6 +264,7 @@ function demoData(n){
 
 async function load(){
   $('appMsg').textContent='';
+  loadSales();
   if(DEMO){data=demoData(days);render();return}
   const {data:res,error}=await sb.rpc('visit_stats',{p_days:days});
   if(error){
@@ -260,6 +276,49 @@ async function load(){
     data={daily:[],totals:[],sources:[]};render();return;
   }
   data=res;render();
+}
+
+// ---------- Sales ----------
+// POS: pos_sales(). Check My Parlay: parlay_sales(), which asks the client project (see supabase/sales-schema.sql).
+const SALES=[
+  {id:'posSales',rpc:'pos_sales',label:'POS sales',sub:'nexusmediaph.com/pos'},
+  {id:'cmpSales',rpc:'parlay_sales',label:'Check My Parlay sales',sub:'checkmyparlay.com Pro'},
+];
+const centPeso=c=>'₱'+(c/100).toLocaleString('en-US',{maximumFractionDigits:0});
+function demoSales(rpc,n){
+  let seed=rpc.length*31;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  const daily=dayList(n).map(day=>({day,sales:Math.floor(rnd()*(rpc==='pos_sales'?5:3))})).filter(d=>d.sales);
+  const sum=a=>a.reduce((x,d)=>x+d.sales,0),k=dayList(7);
+  const r={total:sum(daily)+40,today:daily.find(d=>d.day===phDay(0))?.sales||0,week:sum(daily.filter(d=>k.includes(d.day))),in_range:sum(daily),daily};
+  if(rpc==='parlay_sales'){r.revenue_total=r.total*24900;r.revenue_range=r.in_range*24900}
+  return r;
+}
+async function loadSales(){
+  const keys=dayList(days);
+  await Promise.all(SALES.map(async s=>{
+    const el=$(s.id);let r;
+    if(DEMO)r=demoSales(s.rpc,days);
+    else{
+      const {data:res,error}=await sb.rpc(s.rpc,{p_days:days});
+      if(error){
+        const why=error.code==='42501'?'This account is not on the admin list.'
+          :error.code==='PGRST202'||new RegExp(s.rpc).test(error.message)?'Not set up yet. Run supabase/sales-schema.sql in the Supabase SQL Editor.'
+          :/cmp_sales_token/.test(error.message)?'Not connected yet. Add the token to the Vault (see supabase/sales-schema.sql).'
+          :'Could not load: '+error.message;
+        el.innerHTML=`<div class="name">${s.label}</div><div class="big">–</div><div class="meta">${esc(why)}</div>`;return;
+      }
+      r=res||{};
+    }
+    const per=Object.fromEntries((r.daily||[]).map(d=>[d.day,+d.sales]));
+    const max=Math.max(1,...keys.map(k=>per[k]||0));
+    const money=r.revenue_total!=null;
+    el.innerHTML=`<div class="name"><i class="sw" style="background:var(--sc)"></i>${s.label}</div>
+      <div class="big">${fmt(r.total||0)}</div>
+      <div class="meta">paid ${r.total===1?'account':'accounts'} all time · ${s.sub}${money?' · '+centPeso(r.revenue_total)+' earned':''}</div>
+      <div class="chips"><span class="chip">Today <b>${fmt(r.today||0)}</b></span><span class="chip">Last 7 days <b>${fmt(r.week||0)}</b></span><span class="chip">Last ${days} days <b>${fmt(r.in_range||0)}</b>${money?` · ${centPeso(r.revenue_range||0)}`:''}</span></div>
+      <div class="bars" role="img" aria-label="${s.label} per day, last ${days} days">${keys.map(k=>{const v=per[k]||0;return v?`<i style="height:${Math.max(8,v/max*100)}%" title="${shortDate(k)}: ${v} ${v===1?'sale':'sales'}"></i>`:`<i class="z" title="${shortDate(k)}: no sales"></i>`}).join('')}</div>
+      <div class="bars-axis"><span>${shortDate(keys[0])}</span><span>${shortDate(keys[keys.length-1])}</span></div>`;
+  }));
 }
 
 // ---------- Active now ----------
