@@ -1,4 +1,4 @@
-// Parlay Check app helper. Network first, so updates show right away;
+// Check My Parlay app helper. Network first, so updates show right away;
 // falls back to the last saved copy of the page when offline. Only this site's files are cached.
 const CACHE = 'cmp-shell-v3';
 self.addEventListener('install', () => self.skipWaiting());

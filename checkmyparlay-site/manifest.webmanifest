@@ -1,6 +1,6 @@
 {
-  "name": "Parlay Check Pro",
-  "short_name": "Parlay Pro",
+  "name": "Check My Parlay",
+  "short_name": "Check My Parlay",
   "description": "NBA player props research and parlay checker with live ESPN stats.",
   "id": "./",
   "start_url": "./",

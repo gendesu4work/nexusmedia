@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0c0e">
 <meta name="robots" content="noindex">
-<title>Sign in · Parlay Check Pro</title>
+<title>Sign in · Check My Parlay</title>
 <link rel="icon" href="../favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="../app-icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -157,14 +157,14 @@ h2{font:italic 800 34px/1 "Barlow Condensed",sans-serif;text-transform:uppercase
 <body>
 <div class="wall" aria-hidden="true"><div class="rows" id="wall"></div></div>
 <div class="shade"></div>
-<header><a class="home" href="../" aria-label="Back to Parlay Check"><img src="../logo-mark.png" alt=""><span class="brand">Parlay <span>Check</span></span></a>
+<header><a class="home" href="../" aria-label="Back to Check My Parlay"><img src="../logo-mark.png" alt=""><span class="brand">Check My <span>Parlay</span></span></a>
   <div class="hright"><span class="preview" title="Accounts aren't connected yet">Preview</span><a class="btn" href="../">Back to app</a></div></header>
 
 <main class="page">
 
   <section class="hero">
     <span class="kicker">NBA player props research</span>
-    <h1>Parlay Check <span>Pro</span></h1>
+    <h1>Check My <span>Parlay</span></h1>
     <p>Sign in to keep your bet slips on every device and unlock Pro once: quarter stats, today's picks, the value check and unlimited parlays.</p>
     <ul class="perks">
       <li><i>✓</i> Today's ranked picks and the best 3-leg parlay</li>
@@ -268,7 +268,7 @@ h2{font:italic 800 34px/1 "Barlow Condensed",sans-serif;text-transform:uppercase
     const up = which === 'up';
     $('#t-in').setAttribute('aria-selected', !up); $('#t-up').setAttribute('aria-selected', up);
     $('#f-in').hidden = up; $('#f-up').hidden = !up;
-    document.title = (up ? 'Create account' : 'Sign in') + ' · Parlay Check Pro';
+    document.title = (up ? 'Create account' : 'Sign in') + ' · Check My Parlay';
     history.replaceState(null, '', up ? '#signup' : location.pathname + location.search);
     setTimeout(() => (up ? $('#up-name') : $('#in-email')).focus({preventScroll:true}), 30);
   }
