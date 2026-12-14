@@ -132,6 +132,21 @@ nav.tabs{display:none}
 .game img,.team img{width:20px;height:20px;object-fit:contain}
 .game small{font-size:11px;color:var(--dim)}
 .game small.live{color:var(--red);font-weight:700}
+.game small.live::before,.ldot{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--red);margin-right:5px;vertical-align:1px}
+@media(prefers-reduced-motion:no-preference){.game small.live::before,.ldot{animation:lpulse 1.4s ease-in-out infinite}@keyframes lpulse{50%{opacity:.25}}}
+.game .lead{font-size:11px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.game .lead b{color:var(--ink);font-weight:700}
+.lvp{margin:6px 0 0 0;font-size:12px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.lvp .lvw{color:var(--red);font-weight:800}.lvp .lvw.fin{color:var(--dim)}
+small.lvs{display:block;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.lv{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 0 32px;font-size:13px}
+.lv .lvk{font-weight:800;color:var(--red);font-size:12px}.lv .lvk.fin{color:var(--dim)}
+.lv .lvv{font-weight:800;font-variant-numeric:tabular-nums}
+.lv .lvd{color:var(--dim);font-size:12px}
+.lv .lres{margin-left:auto;font-size:11px;font-weight:800;padding:2px 8px;border-radius:99px;background:var(--raise2);color:var(--dim)}
+.lv .lres.win{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--green)}
+.lv .lres.lose{background:color-mix(in srgb,var(--red) 18%,transparent);color:var(--red)}
+.lvbar{flex-basis:100%;height:4px;border-radius:99px;background:var(--raise2);overflow:hidden}.lvbar i{display:block;height:100%}
 .teams{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
 .team{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0;border-radius:10px;font-size:11px;font-weight:700;color:var(--dim);position:relative}
 .team:hover{background:var(--panel);color:var(--ink)}
@@ -887,7 +902,7 @@ function playerRow(id, p){
   people[id] = {...(people[id]||{}), ...p};
   return `<div class="prow" data-id="${esc(id)}"><button class="pinfo" data-view="${esc(id)}">
       <img class="av" src="${esc(p.img||headshot(id))}" alt="" loading="lazy"${avStyle(p.abbr)}>
-      <span><b>${esc(p.name)}</b><small class="${p.inj?'r':''}">${esc([p.abbr, p.pos, p.jersey?'#'+p.jersey:'', p.inj].filter(Boolean).join(' · ') || 'NBA')}</small></span></button>
+      <span><b>${esc(p.name)}</b><small class="${p.inj?'r':''}">${esc([p.abbr, p.pos, p.jersey?'#'+p.jersey:'', p.inj].filter(Boolean).join(' · ') || 'NBA')}</small>${live[id] ? `<small class="lvs">${liveWhen(live[id])} · ${liveStat(live[id])}</small>` : ''}</span></button>
     <button class="add" data-add="${esc(id)}" aria-label="Add ${esc(p.name)} to slip">+</button></div>`;
 }
 const BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>';
@@ -985,7 +1000,7 @@ function drawBrowse(){
       const when = state==='pre' ? new Date(g.date).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}) : state==='in' ? 'Live · '+(g.status?.type?.shortDetail||'') : 'Final';
       return `<button class="game" data-game="${esc(order.map(t=>t.team.id).join(','))}">
         ${order.map(t=>`<span class="t"><img src="${esc(teamBy(t.team.id)?.logo||'')}" alt="">${esc(t.team.abbreviation)}${recOf(t.team.id)?` <span class="rec">${esc(recOf(t.team.id))}</span>`:''}${state!=='pre'?`<b>${esc(t.score)}</b>`:''}</span>`).join('')}
-        <small class="${state==='in'?'live':''}">${esc(when)}</small></button>`;
+        ${state!=='pre'?gameLeaders(g, order):''}<small class="${state==='in'?'live':''}">${esc(when)}</small></button>`;
     }).join('') : '<div class="empty">No NBA games on this game day.</div>';
     el.innerHTML = `<div class="sec">${esc(gamesTitle())} <span>${games.length||''}</span></div><div class="games">${gHTML}</div>
       <div class="sec">All teams <span><span class="g">●</span> plays today</span></div>
@@ -1132,6 +1147,7 @@ function drawResearch(){
         <h1>${esc(d.name)}</h1>
         <div class="sub">${esc(d.team)}${(() => { const r = recOf(teamByAbbr(d.abbr)?.id); return r ? ` <span class="recpill">${esc(r)}</span>` : ''; })()}${esc([d.pos, d.jersey?'#'+d.jersey:''].filter(Boolean).map(x=>' · '+x).join(''))}</div>
         ${d.status?`<span class="pill">${esc(d.status)}</span>`:''}
+        ${liveLine(id)}
         ${(() => { const b = researchBet(id), have = slip.some(l => sameBet(l, id, b)), n = slip.filter(l=>l.id===id).length;
           return `<div class="hbtns"><button class="btn ${have?'':'pri'}" data-addbet="${esc(id)}">${have?`✓ ${esc(betName(b))} in slip`:`+ Add ${esc(betName(b))}`}</button>${n?`<button class="btn" data-tab="slip">${n} bet${n>1?'s':''} on slip →</button>`:''}</div>`; })()}
       </div><img src="${esc(d.img)}" alt=""></div>
@@ -1216,6 +1232,7 @@ function drawSlip(){
           <span class="bsum">${d?YN[l.stat]?`<b>${esc(STATS[l.stat][0])}</b> ${l.under?'No':'Yes'}`:`${l.under?'Under':'Over'} ${ln==null?'…':esc(ln)} <b>${esc(STATS[l.stat][0])}</b>${l.part?` <span class="ptag">${esc(PNAME(l.part))}</span>`:''}`:'<span class="dim">Loading…</span>'}</span>
           <span class="pct ${pc(p)}">${c.loading?'<span class="dim" style="font-size:13px">loading</span>':c.err?'<span class="r" style="font-size:13px">error</span>':pctS(p)}</span>
           <button class="x" data-lrm="${l.lid}" aria-label="Remove ${esc(betName(l))} bet">×</button></div>
+        ${d ? liveLeg(l) : ''}
         ${d ? `<div class="lc">
           <select data-lprop="${l.lid}" aria-label="Prop">${Object.keys(STATS).map(k=>`<option value="${k}" ${k===l.stat?'selected':''}>${STATS[k][0]}</option>`).join('')}</select>
           <select data-lpart="${l.lid}" aria-label="Period"${YN[l.stat]?' disabled':''}>${PARTS.map(([k])=>`<option value="${k}" ${k===(l.part||'')?'selected':''}>${esc(PNAME(k))}</option>`).join('')}</select>
@@ -1228,6 +1245,7 @@ function drawSlip(){
       <div class="lt"><img class="av" src="${esc(l0.img)}" alt=""${avStyle(l0.abbr)}>
         <button data-view="${esc(id)}" style="text-align:left"><b>${esc(l0.name)}</b><small>${esc(l0.abbr)}${status}${bets.length>1?` · ${bets.length} bets`:''}</small></button>
         <button class="x" data-remove="${esc(id)}" aria-label="Remove ${esc(l0.name)} and all their bets" title="Remove player">×</button></div>
+      ${liveLine(id)}
       ${rows}
       ${d ? `<button class="morebet" data-more="${esc(id)}">+ Add another bet on ${esc((l0.name||'').split(' ').slice(-1)[0] || 'this player')}</button>` : ''}
     </div>`;
@@ -1357,7 +1375,7 @@ function nbaDay(){
   if (+p.hour < 6) d.setUTCDate(d.getUTCDate()-1);
   return d.toISOString().slice(0,10).replace(/-/g,'');
 }
-let gamesDay = '';
+let gamesDay = '', gamesBase = '';
 // Section title in the viewer's own calendar: "Today's games", "Tomorrow's games" or the weekday and date.
 function gamesTitle(){
   const local = d => d.toLocaleDateString('en-CA');
@@ -1368,11 +1386,90 @@ function gamesTitle(){
   const day = first.toLocaleDateString([], {weekday:'short', month:'short', day:'numeric'});
   return local(first) === local(now) ? "Today's games" : local(first) === local(tmr) ? `Tomorrow's games · ${day}` : local(first) === local(yst) ? `Yesterday's games · ${day}` : `Games · ${day}`;
 }
+const shiftDay = (ymd, n) => { const d = new Date(Date.UTC(+ymd.slice(0,4), +ymd.slice(4,6)-1, +ymd.slice(6,8))); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10).replace(/-/g,''); };
+let gamesSeq = 0, gamesAt = 0;
+// Start from the NBA game day above. Once every game on it is over, move on to the next day that has games
+// (up to 4 days ahead), so a finished slate gives way to the next one instead of waiting for 6 AM Eastern.
 async function loadGames(){
-  const ymd = gamesDay = nbaDay();
-  try { games = (await getJSON(`${SITE}/scoreboard?dates=${ymd}`)).events || []; } catch { games = []; }
+  const seq = ++gamesSeq, base = nbaDay(), sb = d => getJSON(`${SITE}/scoreboard?dates=${d}`).then(j => j.events || []);
+  let day = base, evs = [];
+  try {
+    evs = await sb(base);
+    if (!evs.some(g => g.status?.type?.state !== 'post'))
+      for (let i = 1; i <= 4; i++) { const nd = shiftDay(base, i), ne = await sb(nd).catch(() => []); if (ne.length) { day = nd; evs = ne; break; } }
+  } catch { evs = []; }
+  if (seq !== gamesSeq) return;
+  games = evs; gamesDay = day; gamesBase = base; gamesAt = Date.now();
   todayIds = new Set(games.flatMap(g => (g.competitions?.[0]?.competitors||[]).map(c=>c.team.id)));
   if (browse.mode === 'home') drawBrowse();
+  loadLive();
+}
+
+/* Live stats: the box score of every game on the slate that has started, refreshed with the scoreboard
+   (every 30 s while a game is live). Quarter and half bets count the live play-by-play.
+   Finished games load once and stay for 15 hours so the slip can show Won / Lost. */
+const live = {}, liveDone = {};
+let liveBusy = false;
+async function loadLive(){
+  if (liveBusy) return;
+  liveBusy = true;
+  try {
+    const now = Date.now();
+    for (const id in live) if (now - live[id].start > 15*3600e3) delete live[id];
+    const evs = games.filter(g => { const s = g.status?.type?.state; return s === 'in' || (s === 'post' && !liveDone[g.id]); });
+    await Promise.all(evs.map(async g => {
+      const s = await getJSON(SUM + g.id).catch(() => null); if (!s?.boxscore) return;
+      const stt = s.header?.competitions?.[0]?.status || g.status || {}, state = stt.type?.state || g.status?.type?.state || '';
+      const q = (s.plays || []).length ? parsePlays(s.plays) : {};
+      for (const tm of s.boxscore.players || []) for (const b of tm.statistics || []) {
+        const K = b.keys || [], v = (a, k) => a.stats[K.indexOf(k)];
+        for (const a of b.athletes || []) {
+          if (!a.athlete?.id || !(a.stats || []).length) continue;
+          live[a.athlete.id] = {ev:g.id, start:Date.parse(g.date) || now, state, detail: stt.type?.shortDetail || g.status?.type?.shortDetail || '',
+            period: stt.period ?? g.status?.period ?? 0, abbr: tm.team?.abbreviation || '', short: a.athlete.shortName || a.athlete.displayName || '',
+            min:num(v(a,'minutes')), pts:num(v(a,'points')), reb:num(v(a,'rebounds')), ast:num(v(a,'assists')),
+            tpm:num(String(v(a,'threePointFieldGoalsMade-threePointFieldGoalsAttempted') || '0').split('-')[0]),
+            stl:num(v(a,'steals')), blk:num(v(a,'blocks')), to:num(v(a,'turnovers')), q: q[a.athlete.id] || {}};
+        }
+      }
+      if (state === 'post') liveDone[g.id] = 1;
+    }));
+  } finally { liveBusy = false; }
+  liveDraw();
+}
+// Redraw with the new numbers, but never under someone typing a line or picking from a menu.
+function liveDraw(){
+  const ae = document.activeElement, typing = ae && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName), busy = id => typing && $(id).contains(ae);
+  if (!busy('#slip')) drawSlip();
+  if (sel && !busy('#research')) drawResearch();
+  if (browse.mode !== 'search' && !busy('#browse')) drawBrowse();
+}
+const liveWhen = x => x.state === 'in' ? `<span class="lvw"><span class="ldot"></span>Live${x.detail ? ' · ' + esc(x.detail) : ''}</span>` : `<span class="lvw fin">Final</span>`;
+const liveStat = x => [`${x.pts} PTS`, `${x.reb} REB`, `${x.ast} AST`, x.tpm ? `${x.tpm} 3PM` : '', x.stl ? `${x.stl} STL` : '', x.blk ? `${x.blk} BLK` : '', `${x.min} MIN`].filter(Boolean).join(' · ');
+const liveLine = id => live[id] ? `<div class="lvp">${liveWhen(live[id])} · ${liveStat(live[id])}</div>` : '';
+// Top scorer of each team, under the score on a game card.
+function gameLeaders(g, order){
+  const ps = Object.values(live).filter(x => x.ev === g.id); if (!ps.length) return '';
+  const top = order.map(t => ps.filter(x => x.abbr === t.team.abbreviation).sort((a,b) => b.pts - a.pts)[0]).filter(Boolean);
+  return top.length ? `<span class="lead">${top.map(x => `${esc(x.short)} <b>${x.pts}</b>`).join(' · ')}</span>` : '';
+}
+// A bet's live progress: current number against the line, and Won / Lost once it is settled.
+const PLAST = {'1q':1,'2q':2,'3q':3,'4q':4,'1h':2,'2h':99};
+function liveLeg(l){
+  const x = live[l.id]; if (!x) return '';
+  const g = l.part ? {...x, ...sumQ(x.q, PERIODS[l.part])} : x, v = STATS[l.stat][1](g), ln = lineOf(l), yn = YN[l.stat];
+  const done = x.state === 'post' || (l.part && x.period > PLAST[l.part]);
+  let res = '', cls = '';
+  if (ln != null) {
+    if (v > ln) { res = l.under ? 'Lost' : 'Won ✓'; cls = l.under ? 'lose' : 'win'; }
+    else if (done) { res = l.under ? 'Won ✓' : 'Lost'; cls = l.under ? 'win' : 'lose'; }
+    else if (!l.under && !yn) res = `Needs ${Math.floor(ln) + 1 - v} more`;
+    else res = 'Still alive';
+  }
+  const shown = yn ? (cats(g) || 'no 10s yet') : `<span class="lvv">${v}</span>${ln != null ? ` / ${esc(ln)}` : ''} ${esc(SHORT[l.stat])}`;
+  const pct = ln == null ? 0 : Math.min(100, Math.round(v / (yn ? ln + 0.5 : ln) * 100));
+  const col = cls === 'win' ? 'var(--green)' : cls === 'lose' ? 'var(--red)' : 'var(--amber)';
+  return `<div class="lv"><span class="lvk${x.state === 'in' ? '' : ' fin'}">${x.state === 'in' ? '<span class="ldot"></span>LIVE' : 'FINAL'}</span><span>${shown}</span>${x.state === 'in' && x.detail ? `<span class="lvd">${esc(x.detail)}</span>` : ''}${res ? `<span class="lres ${cls}">${res}</span>` : ''}<span class="lvbar"><i style="width:${pct}%;background:${col}"></i></span></div>`;
 }
 async function migrate(){
   const old = (() => { try { return localStorage.getItem('parlay-list'); } catch { return null; } })();
@@ -1503,8 +1600,13 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target.classList?.contains('post') && e.target.dataset.open) window.open(e.target.dataset.open, '_blank', 'noopener');
 });
 setInterval(() => { if (document.visibilityState === 'visible') loadNews(); }, 5*60000);
-setInterval(() => { if (document.visibilityState === 'visible' && (nbaDay() !== gamesDay || games.some(g => g.status?.type?.state === 'in'))) loadGames(); }, 2*60000);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && nbaDay() !== gamesDay) loadGames(); });
+// Scores and live stats refresh every 30 s while a game is live, otherwise every 2 minutes
+// (which also moves on to the next slate once the current one is over).
+setInterval(() => {
+  if (document.visibilityState !== 'visible') return;
+  if (games.some(g => g.status?.type?.state === 'in') || Date.now() - gamesAt > 115000) loadGames();
+}, 30000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - gamesAt > 30000) loadGames(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now()-news.at > 5*60000) loadNews(); });
 
 /* Picks: players in today's games whose recent games clear their season-average line most often.
@@ -1542,11 +1644,11 @@ function evalPick(id, t){
 }
 async function scanPicks(force){
   if (picks.busy) return;
-  const day = nbaDay(), saved = load('pc-picks', null);
+  if (!games.length || gamesBase !== nbaDay() || !games.some(g => g.status?.type?.state !== 'post')) await loadGames();
+  const day = gamesDay, saved = load('pc-picks', null);
   if (!force && saved && saved.day === day && Date.now() - saved.at < 30*60000) { Object.assign(picks, saved); return drawPicks(); }
   picks.busy = true; picks.done = 0; picks.total = 0; picks.err = ''; drawPicks();
   try {
-    if (!games.length || gamesDay !== day) await loadGames();
     const open = games.filter(g => g.status?.type?.state !== 'post'), slate = open.length ? open : games;
     const teams = [];
     slate.forEach(g => { const c = g.competitions?.[0]?.competitors || []; c.forEach(x => { const o = c.find(y => y !== x); teams.push({tid:x.team.id, opp:o?.team?.abbreviation || '', home:x.homeAway === 'home', date:g.date, state:g.status?.type?.state}); }); });
