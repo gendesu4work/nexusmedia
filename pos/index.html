@@ -426,7 +426,7 @@ html.nosale .sale{display:none!important}html:not(.nosale) .reg{display:none!imp
 <div id="pol" style="display:none" role="dialog" aria-modal="true" aria-labelledby="polt" onclick="if(event.target===this)closePolicy()"><div class="polw">
 <div class="polh"><h2 id="polt">Terms of Use and Privacy Policy</h2><a href="#" onclick="closePolicy();return false">✕ Close</a></div>
 <div class="polb">
-<p class="note" style="margin-top:12px">Product Calculator Online by NEXUSMEDIA · Version 2026-11-19 · Effective November 19, 2026</p>
+<p class="note" style="margin-top:12px">Product Calculator Online by NEXUSMEDIA · Version 2026-12-14 · Effective December 14, 2026</p>
 <p>Thank you for using Product Calculator. We want you to know exactly what you are signing up for, so we wrote this in plain words. By ticking the box and creating an account, you agree to all of it. If you don't agree, please don't sign up. You can keep using guest mode, which saves nothing online.</p>
 
 <h3>1. Who we are</h3>
@@ -466,7 +466,7 @@ html.nosale .sale{display:none!important}html:not(.nosale) .reg{display:none!imp
 <li><b>Your business data:</b> what you type in: products, recipes, ingredients, stock, sales, refunds, expenses, rent, staff names, roles, salaries and photos, your business name and logo, and settings.</li>
 <li><b>Email for follow-ups (optional):</b> if you leave your email at the end of the costing guide, we keep it with your name (if you give it), business name, business type and the product you costed, so we can send you tips and check in. We only email you about Product Calculator. Reply or write to us anytime to stop, and we will delete it if you ask.</li>
 <li><b>Payment record:</b> whether you paid, when, and SikatPay's payment reference number. No wallet or card details.</li>
-<li><b>Ad measurement:</b> we use the Meta Pixel to count visits to this page, sign-ups started and payments completed, so we can see which of our Facebook and Instagram ads work. Meta receives your browser and device details and these events, and may use cookies to do this. It never receives your email, password or business data.</li>
+<li><b>Ad measurement:</b> we use the Meta Pixel to count visits to this page, sign-ups started and payments completed, so we can see which of our Facebook and Instagram ads work. Meta receives your browser and device details and these events, and may use cookies to do this. When you pay, our server also tells Meta about the payment (amount, time, your IP address and browser details) with your email in hashed form: a scrambled code Meta can only use to match it to a Facebook or Instagram account you already have. Meta never receives your password or business data.</li>
 <li>We don't track your location.</li>
 </ul>
 <p><b>About your staff's information:</b> if you enter details about other people (like your staff's names, photos or salaries), you are responsible for having their permission and for keeping it accurate. Only add what you need.</p>
@@ -478,7 +478,7 @@ html.nosale .sale{display:none!important}html:not(.nosale) .reg{display:none!imp
 <li><b>Your own device</b>: keeps a copy so the app works offline. Logging out removes it from that device.</li>
 <li><b>SikatPay / Bonggot Tech</b>: processes your payment and sends us a payment confirmation.</li>
 <li><b>Netlify</b>: passes SikatPay's payment confirmation on to our server. It doesn't store your business data.</li>
-<li><b>Meta (Facebook)</b>: measures our ads with the Meta Pixel, as described in section 5.</li>
+<li><b>Meta (Facebook)</b>: measures our ads with the Meta Pixel and Conversions API, as described in section 5.</li>
 <li><b>GitHub</b>: holds an <b>encrypted</b> nightly backup of the database for 30 days, so we can recover from accidents. Nobody can read it without our private key.</li>
 </ul>
 <p>Some of these providers keep data on servers outside the Philippines. They protect it with security measures that meet industry standards.</p>
@@ -622,7 +622,7 @@ async function start(){regSW();try{localStorage.removeItem('ppt-guest')}catch(e)
  sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
  sb.auth.onAuthStateChange((ev)=>{if(ev==='PASSWORD_RECOVERY'){recovering=true;showReset()}});
  if(/error(_code)?=/.test(location.hash)){history.replaceState(null,'',location.pathname);showLogin('That link has expired or was already used. Please ask for a new one.');return}
- if(location.search.includes('paid=1')){history.replaceState(null,'',location.pathname);try{fbq('track','Purchase',{value:PRICE,currency:'PHP'})}catch(x){}showLogin('Thank you! Your payment is being confirmed. Please wait a minute, then log in with your email and password.');return}
+ if(location.search.includes('paid=1')){history.replaceState(null,'',location.pathname);try{fbq('track','Purchase',{value:PRICE,currency:'PHP'},{eventID:localStorage.getItem('ppt-eid')||undefined})}catch(x){}showLogin('Thank you! Your payment is being confirmed. Please wait a minute, then log in with your email and password.');return}
  let ss=null;try{const r=await sb.auth.getSession();ss=r.data&&r.data.session}catch(e){}
  if(recovering)return;if(ss)return enter(ss.user);
  const last=rj('ppt-last');if(last&&rj('ppt-'+last.id)&&!navigator.onLine)return enter(last);
@@ -659,7 +659,7 @@ function showPromo(){if(!guest)return;const a=document.activeElement;if(gtI>=0||
  const P=S.products;$('#prt').textContent=P.length?'Your costing will be erased':'Don’t lose your data';$('#prn').textContent=(P.length?'You’ve costed '+(P.length===1?P[0].name:P.length+' products')+'. Guest mode saves nothing, so it’s gone when you close or refresh this page. ':'Guest mode saves nothing. ')+'Sign up to keep your data online and use it on any device. One-time ₱'+PRICE+(ONSALE?' (year-end sale until Dec 31).':'.');
  $('#promo').style.display='';clearTimeout(promoH);promoH=setTimeout(()=>hidePromo(true),30000)}
 function hidePromo(ignored){clearTimeout(promoH);$('#promo').style.display='none';if(ignored)promoN++;schedulePromo()}
-const POLICY_VERSION='2026-11-19';
+const POLICY_VERSION='2026-12-14';
 function openPolicy(){$('#pol').style.display='';$('#pol .polb').scrollTop=0;document.body.style.overflow='hidden'}
 function closePolicy(agree){$('#pol').style.display='none';document.body.style.overflow='';if(agree){$('#sagree').checked=true;$('#sgo').disabled=false}}
 function openPackage(){hidePromo(false);$('#pk').style.display=''}
@@ -968,13 +968,14 @@ async function gtLead(){const e=$('#gtem').value.trim(),pn=($('#gtpn').value||''
   if(r.error)throw r.error;gtLeadSent=e;try{fbq('track','Lead')}catch(x){}const box=$('#gtlead');if(box)box.outerHTML=gtLeadBox()}
  catch(x){b.disabled=false;mm.textContent=navigator.onLine?'Something went wrong. Please try again.':'You’re offline. Connect to the internet and try again.'}}
 addEventListener('keydown',e=>{if(gtI>=0&&e.key==='Escape'){e.preventDefault();gtSkip()}});
+function ck(n){const m=document.cookie.match('(?:^|; )'+n+'=([^;]*)');return m?decodeURIComponent(m[1]):''}
 async function doSignup(){const e=$('#se').value.trim(),p=$('#sp1').value,q=$('#sp2').value,sm=$('#smsg');
  if(!e||p.length<8){sm.textContent='Enter your email and a password of at least 8 characters.';return}
  if(p!==q){sm.textContent='The two passwords do not match.';return}
  if(!$('#sagree').checked){sm.textContent='Please read the Terms of Use and Privacy Policy and tick the box to continue.';return}
  sm.textContent='Starting payment…';
- try{const r=await fetch(SUPABASE_URL+'/functions/v1/signup',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY},body:JSON.stringify({email:e,password:p,agreed:POLICY_VERSION})});const j=await r.json();
-  if(j.url){try{fbq('track','InitiateCheckout',{value:PRICE,currency:'PHP'})}catch(x){}setTimeout(()=>{location.href=j.url},300);return}sm.textContent=j.error||'Something went wrong. Please try again.'}catch(x){sm.textContent='Could not connect. Check your internet and try again.'}}
+ try{const r=await fetch(SUPABASE_URL+'/functions/v1/signup',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY},body:JSON.stringify({email:e,password:p,agreed:POLICY_VERSION,fbp:ck('_fbp'),fbc:ck('_fbc')})});const j=await r.json();
+  if(j.url){try{if(j.eid)localStorage.setItem('ppt-eid',j.eid)}catch(x){}try{fbq('track','InitiateCheckout',{value:PRICE,currency:'PHP'})}catch(x){}setTimeout(()=>{location.href=j.url},300);return}sm.textContent=j.error||'Something went wrong. Please try again.'}catch(x){sm.textContent='Could not connect. Check your internet and try again.'}}
 function showLogin(msg){applyPal();document.body.classList.remove('inapp');$('#shell').style.display='none';$('#login').style.display='';$('#lmsg').textContent=msg}
 // Only a 4xx answer means the email/password was checked. No answer or a 5xx means our server is down, so do not blame the password.
 const DOWN='Our server is not responding right now. Your account and data are safe. Please try again in a little while.';
