@@ -1,7 +1,8 @@
 // Visit counter for nexusmediaph.com. Load with:
 //   <script src="/track.js" data-site="home|calculator|blueprints" defer></script>
+// checkmyparlay.com (client site) loads it from https://nexusmediaph.com/track.js with data-site="checkmyparlay".
 // Logs one row per page load to Supabase (see supabase/visits-schema.sql).
-// Only counts on nexusmediaph.com, so local testing doesn't add fake visits
+// Only counts on nexusmediaph.com and checkmyparlay.com, so local testing doesn't add fake visits
 // (add ?track-test to the URL to count a local page load on purpose).
 (function () {
   try {
@@ -9,7 +10,7 @@
     var site = el && el.getAttribute('data-site');
     var host = location.hostname;
     if (!site || navigator.webdriver) return;
-    if (!/(^|\.)nexusmediaph\.com$/.test(host) && !/[?&]track-test\b/.test(location.search)) return;
+    if (!/(^|\.)(nexusmediaph|checkmyparlay)\.com$/.test(host) && !/[?&]track-test\b/.test(location.search)) return;
 
     var visitor = null;
     try {
