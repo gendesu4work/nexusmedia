@@ -134,6 +134,12 @@ nav.tabs{display:none}
 .game small.live{color:var(--red);font-weight:700}
 .game small.live::before,.ldot{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--red);margin-right:5px;vertical-align:1px}
 @media(prefers-reduced-motion:no-preference){.game small.live::before,.ldot{animation:lpulse 1.4s ease-in-out infinite}@keyframes lpulse{50%{opacity:.25}}}
+.game .ha{font-size:9px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:1px 5px;border-radius:5px;background:var(--raise2);color:var(--dim)}
+.game .ha.h{background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc-tx)}
+.game .t .rec{white-space:nowrap}
+@media(max-width:430px){.game .t .rec{display:none}}
+.game .ven{font-size:11px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lvp .lvh,small.lvs .lvh{color:var(--dim);font-weight:700}
 .game .lead{font-size:11px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .game .lead b{color:var(--ink);font-weight:700}
 .lvp{margin:6px 0 0 0;font-size:12px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
@@ -902,7 +908,7 @@ function playerRow(id, p){
   people[id] = {...(people[id]||{}), ...p};
   return `<div class="prow" data-id="${esc(id)}"><button class="pinfo" data-view="${esc(id)}">
       <img class="av" src="${esc(p.img||headshot(id))}" alt="" loading="lazy"${avStyle(p.abbr)}>
-      <span><b>${esc(p.name)}</b><small class="${p.inj?'r':''}">${esc([p.abbr, p.pos, p.jersey?'#'+p.jersey:'', p.inj].filter(Boolean).join(' · ') || 'NBA')}</small>${live[id] ? `<small class="lvs">${liveWhen(live[id])} · ${liveStat(live[id])}</small>` : ''}</span></button>
+      <span><b>${esc(p.name)}</b><small class="${p.inj?'r':''}">${esc([p.abbr, p.pos, p.jersey?'#'+p.jersey:'', p.inj].filter(Boolean).join(' · ') || 'NBA')}</small>${live[id] ? `<small class="lvs">${live[id].opp ? `<span class="lvh">${liveVs(live[id])}</span> · ` : ''}${liveWhen(live[id])} · ${liveStat(live[id])}</small>` : ''}</span></button>
     <button class="add" data-add="${esc(id)}" aria-label="Add ${esc(p.name)} to slip">+</button></div>`;
 }
 const BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>';
@@ -999,8 +1005,8 @@ function drawBrowse(){
       const state = g.status?.type?.state;
       const when = state==='pre' ? new Date(g.date).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}) : state==='in' ? 'Live · '+(g.status?.type?.shortDetail||'') : 'Final';
       return `<button class="game" data-game="${esc(order.map(t=>t.team.id).join(','))}">
-        ${order.map(t=>`<span class="t"><img src="${esc(teamBy(t.team.id)?.logo||'')}" alt="">${esc(t.team.abbreviation)}${recOf(t.team.id)?` <span class="rec">${esc(recOf(t.team.id))}</span>`:''}${state!=='pre'?`<b>${esc(t.score)}</b>`:''}</span>`).join('')}
-        ${state!=='pre'?gameLeaders(g, order):''}<small class="${state==='in'?'live':''}">${esc(when)}</small></button>`;
+        ${order.map(t=>`<span class="t"><img src="${esc(teamBy(t.team.id)?.logo||'')}" alt="">${esc(t.team.abbreviation)}${g.competitions?.[0]?.neutralSite?'':`<em class="ha${t.homeAway==='home'?' h':''}">${t.homeAway==='home'?'Home':'Away'}</em>`}${recOf(t.team.id)?` <span class="rec">${esc(recOf(t.team.id))}</span>`:''}${state!=='pre'?`<b>${esc(t.score)}</b>`:''}</span>`).join('')}
+        ${state!=='pre'?gameLeaders(g, order):''}${venueOf(g)?`<span class="ven">${esc(venueOf(g))}</span>`:''}<small class="${state==='in'?'live':''}">${esc(when)}</small></button>`;
     }).join('') : '<div class="empty">No NBA games on this game day.</div>';
     el.innerHTML = `<div class="sec">${esc(gamesTitle())} <span>${games.length||''}</span></div><div class="games">${gHTML}</div>
       <div class="sec">All teams <span><span class="g">●</span> plays today</span></div>
@@ -1421,12 +1427,14 @@ async function loadLive(){
       const s = await getJSON(SUM + g.id).catch(() => null); if (!s?.boxscore) return;
       const stt = s.header?.competitions?.[0]?.status || g.status || {}, state = stt.type?.state || g.status?.type?.state || '';
       const q = (s.plays || []).length ? parsePlays(s.plays) : {};
+      const comp = g.competitions?.[0] || {}, side = id => (comp.competitors || []).find(c => c.team.id === String(id));
       for (const tm of s.boxscore.players || []) for (const b of tm.statistics || []) {
+        const me = side(tm.team?.id), opp = (comp.competitors || []).find(c => c !== me);
         const K = b.keys || [], v = (a, k) => a.stats[K.indexOf(k)];
         for (const a of b.athletes || []) {
           if (!a.athlete?.id || !(a.stats || []).length) continue;
           live[a.athlete.id] = {ev:g.id, start:Date.parse(g.date) || now, state, detail: stt.type?.shortDetail || g.status?.type?.shortDetail || '',
-            period: stt.period ?? g.status?.period ?? 0, abbr: tm.team?.abbreviation || '', short: a.athlete.shortName || a.athlete.displayName || '',
+            period: stt.period ?? g.status?.period ?? 0, abbr: tm.team?.abbreviation || '', home: me?.homeAway === 'home', neutral: !!comp.neutralSite, opp: opp?.team?.abbreviation || '', venue: venueOf(g), short: a.athlete.shortName || a.athlete.displayName || '',
             min:num(v(a,'minutes')), pts:num(v(a,'points')), reb:num(v(a,'rebounds')), ast:num(v(a,'assists')),
             tpm:num(String(v(a,'threePointFieldGoalsMade-threePointFieldGoalsAttempted') || '0').split('-')[0]),
             stl:num(v(a,'steals')), blk:num(v(a,'blocks')), to:num(v(a,'turnovers')), q: q[a.athlete.id] || {}};
@@ -1446,7 +1454,12 @@ function liveDraw(){
 }
 const liveWhen = x => x.state === 'in' ? `<span class="lvw"><span class="ldot"></span>Live${x.detail ? ' · ' + esc(x.detail) : ''}</span>` : `<span class="lvw fin">Final</span>`;
 const liveStat = x => [`${x.pts} PTS`, `${x.reb} REB`, `${x.ast} AST`, x.tpm ? `${x.tpm} 3PM` : '', x.stl ? `${x.stl} STL` : '', x.blk ? `${x.blk} BLK` : '', `${x.min} MIN`].filter(Boolean).join(' · ');
-const liveLine = id => live[id] ? `<div class="lvp">${liveWhen(live[id])} · ${liveStat(live[id])}</div>` : '';
+// Arena and city from ESPN, e.g. "Crypto.com Arena · Los Angeles".
+const venueOf = g => { const v = g.competitions?.[0]?.venue; return v?.fullName ? v.fullName + (v.address?.city ? ' · ' + v.address.city : '') : ''; };
+// "Home vs TOR" or "Away @ CHA" (neutral-site games just "vs").
+const liveVs = x => x.neutral ? `vs ${esc(x.opp)}` : x.home ? `Home vs ${esc(x.opp)}` : `Away @ ${esc(x.opp)}`;
+const liveWhere = x => x.opp ? `<span class="lvh">${liveVs(x)}${x.venue ? ' · ' + esc(x.venue) : ''}</span><br>` : '';
+const liveLine = id => live[id] ? `<div class="lvp">${liveWhere(live[id])}${liveWhen(live[id])} · ${liveStat(live[id])}</div>` : '';
 // Top scorer of each team, under the score on a game card.
 function gameLeaders(g, order){
   const ps = Object.values(live).filter(x => x.ev === g.id); if (!ps.length) return '';
