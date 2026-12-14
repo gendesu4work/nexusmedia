@@ -64,5 +64,17 @@ The free plan has no backups. `.github/workflows/db-backup.yml` dumps the calcul
 checkmyparlay.com uses its own Supabase project, `aqjvsajxowtsogyzmrlu`, in the client's "Check My Parlay" organization (a different Supabase login from the POS). The address and publishable key are in `checkmyparlay-site/auth.js`.
 
 - `checkmyparlay-schema.sql` makes `profiles` (one row per account, created by a trigger on sign-up). Users can only read their own row; nobody can change it from the app.
-- **Who paid:** `profiles.pro`. To give someone Pro, open **Table Editor → profiles**, find their email and set `pro` to `true` (`pro_since` fills itself in). A payment webhook can do the same later with the service role key.
+- **Who paid:** `profiles.pro` (plus `checkout_id`, `paid_amount` in centavos, `pro_since`). SikatPay switches it on automatically (below). To give someone Pro by hand, open **Table Editor → profiles**, find their email and set `pro` to `true`.
 - **Auth → URL Configuration:** Site URL `https://checkmyparlay.com`, redirect URL `https://checkmyparlay.com/**` (email confirm and password reset links open `/login/`).
+
+### Check My Parlay payments (SikatPay, client's own merchant account)
+
+Source in `supabase/checkmyparlay-functions/`, deployed in the client project with the same names. Both have **Verify JWT off**.
+
+| Function | What it does |
+|---|---|
+| `checkout` | Called by "Unlock Pro · ₱249" in the app with the user's session token. Starts a ₱249 SikatPay payment, `order_id = cmp-<user id>`, returns to `https://checkmyparlay.com/?paid=1` (the app then checks for Pro every 3 s for a minute). |
+| `sikatpay-webhook` | SikatPay posts `payment.paid` here. Checks the `X-Signature`, the amount (₱249, PHP) and `cmp-` order, then sets `profiles.pro = true`. |
+
+Secrets (client project → **Edge Functions → Secrets**): `SIKATPAY_API_KEY`, `SIKATPAY_WEBHOOK_SECRET`, and `SIKATPAY_ALLOW_TEST=true` only while testing with the `mk_test_` key.
+SikatPay webhook URL: `https://aqjvsajxowtsogyzmrlu.supabase.co/functions/v1/sikatpay-webhook`.

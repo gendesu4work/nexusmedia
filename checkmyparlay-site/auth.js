@@ -38,5 +38,17 @@
   async function signOut() { try { await sb.auth.signOut(); } catch {} clear(); }
   function setKeep(on) { try { on ? localStorage.removeItem('cmp-keep') : localStorage.setItem('cmp-keep', '0'); } catch {} }
 
-  window.CMPAuth = { sb, refresh, signOut, setKeep };
+  // Start the SikatPay checkout for Pro. Resolves with the checkout page address.
+  async function checkout() {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) throw new Error('Please sign in first.');
+    const r = await fetch(URL + '/functions/v1/checkout', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY, Authorization: 'Bearer ' + session.access_token }, body: '{}'
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!j.url) throw new Error(j.error || 'Could not start the payment. Please try again.');
+    return j.url;
+  }
+
+  window.CMPAuth = { sb, refresh, signOut, setKeep, checkout };
 })();

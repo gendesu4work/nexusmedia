@@ -12,6 +12,10 @@ create table if not exists public.profiles (
   created_at   timestamptz not null default now()
 );
 
+-- Payment details (filled in by the checkout and sikatpay-webhook edge functions).
+alter table public.profiles add column if not exists checkout_id text;   -- SikatPay payment id
+alter table public.profiles add column if not exists paid_amount integer; -- centavos, e.g. 24900 = P249
+
 alter table public.profiles enable row level security;
 
 -- Signed-in users can read only their own row. Nobody can change it from the app:

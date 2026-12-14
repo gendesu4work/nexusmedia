@@ -1839,9 +1839,12 @@ document.addEventListener('click', e => {
   const ds = t.dataset;
   if (ds.upgrade) { e.preventDefault(); e.stopPropagation(); if ($('#settings').open && ds.upgrade !== 'settings' && ds.upgrade !== 'themes') {} if ($('#settings').open) $('#settings').close(); return openUpgrade(ds.upgrade, ds.id); }
   if ('closeup' in ds) return $('#upgrade').close();
-  if ('buy' in ds) { // payments aren't connected yet: Pro is switched on per account in Supabase for now
-    if (!account()) { location.href = 'login/#signup'; return; }
-    $('#upgrade').close(); toast('Payments open soon. Once you pay, Pro unlocks on your account.'); return;
+  if ('buy' in ds) { // SikatPay checkout (supabase checkout function); Pro switches on when the webhook confirms payment
+    if (!account() || !window.CMPAuth) { location.href = 'login/#signup'; return; }
+    t.disabled = true; t.textContent = 'Opening checkout…';
+    CMPAuth.checkout().then(url => { location.href = url; })
+      .catch(err => { t.disabled = false; t.textContent = 'Unlock Pro · ₱249'; toast(err.message || 'Could not start the payment. Please try again.'); });
+    return;
   }
   if (ds.uselook) { save('cmp-look', {day: todayKey(), id: ds.uselook}); $('#upgrade').close(); toast('Free Pro look unlocked until midnight'); return proChanged(); }
   if ('signout' in ds) { (window.CMPAuth ? CMPAuth.signOut() : Promise.resolve()).then(() => { toast('Signed out'); proChanged(); drawSettings(); }); return; }
@@ -1853,6 +1856,12 @@ if (window.CMPAuth) {
   const before = () => (localStorage.getItem('cmp-account') || '') + (localStorage.getItem('cmp-pro') || '');
   const sync = () => { const b = before(); CMPAuth.refresh().then(() => { if (before() !== b) proChanged(); }).catch(() => {}); };
   sync();
+  // Back from SikatPay: the webhook switches Pro on a few seconds after payment, so keep checking for a minute.
+  if (/[?&]paid=1/.test(location.search)) {
+    history.replaceState(null, '', location.pathname + location.hash);
+    toast('Payment received. Unlocking Pro…');
+    let tries = 0; const poll = setInterval(() => { if (isPro() || ++tries > 20) { clearInterval(poll); toast(isPro() ? '⭐ Pro is on. Enjoy!' : 'Still waiting for the payment to confirm. Pro switches on by itself.'); return; } sync(); }, 3000);
+  }
   CMPAuth.sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') sync(); });
   addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); });
 }
