@@ -26,6 +26,8 @@ create policy "read own profile" on public.profiles
 
 revoke all on public.profiles from anon, authenticated;
 grant select on public.profiles to authenticated;
+-- New projects give no table rights to service_role by default; the checkout and sikatpay-webhook functions need these.
+grant select, update on public.profiles to service_role;
 
 -- Make the profile row when an account is created.
 create or replace function public.handle_new_user() returns trigger
