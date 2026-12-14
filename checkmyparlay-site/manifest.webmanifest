@@ -1,7 +1,7 @@
 {
   "name": "Check My Parlay",
   "short_name": "Check My Parlay",
-  "description": "NBA player props research and parlay checker with live ESPN stats.",
+  "description": "NBA player analytics with live stats, hit rates and quarter splits.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
