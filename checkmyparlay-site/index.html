@@ -1809,7 +1809,7 @@ function openUpgrade(why, id){
   $('#upbody').innerHTML = `<div class="uphero"><button class="iconbtn" data-closeup aria-label="Close">×</button>
       <img src="logo-mark.png" alt="" width="64" height="64"><span class="uptag">Launch price</span>
       <h2 id="up-title">Check My Parlay <span>Pro</span></h2>
-      <div class="upprice"><b>₱249</b><span>one-time · yours forever</span></div></div>
+      <div class="upprice"><b>₱249</b><span>one-time payment</span></div></div>
     <div class="upbody">
       ${pro ? '<p class="uppro">⭐ Pro is already on for this device.</p>' : ''}
       <ul class="upfeats">${PRO_FEATS.map(([k,t,dsc])=>`<li class="${k===why?'hl':''}"><i>✓</i><span><b>${esc(t)}</b>${esc(dsc)}</span></li>`).join('')}</ul>
