@@ -18,6 +18,8 @@ revoke all on public.sales_api from anon, authenticated;
 --   on conflict (id) do update set token_hash = excluded.token_hash;
 
 -- A sale = an account that turned Pro through a SikatPay payment (manually granted Pro is not counted).
+-- Only the payment webhook sets paid_amount; checkout_id alone is set as soon as a checkout starts,
+-- so an unpaid checkout plus a manual Pro grant must not count.
 -- Days are counted in Philippine time. Returns
 --   { total, today, week, in_range, revenue_total, revenue_range, daily: [{day, sales}] }   (revenue in centavos)
 create or replace function public.sales_summary(p_token text, p_days int)
@@ -40,7 +42,7 @@ begin
   with sales as (
     select p.pro_since as at, coalesce(p.paid_amount, 0) as amount
     from public.profiles p
-    where p.pro and p.checkout_id is not null
+    where p.pro and p.paid_amount > 0
   )
   select jsonb_build_object(
     'total',         (select count(*) from sales),
