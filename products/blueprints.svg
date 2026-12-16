@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Blueprints">
+<rect width="64" height="64" fill="#1D3F72"/>
+<g stroke="#FFFFFF" stroke-opacity=".14" stroke-width="1">
+<path d="M0 8h64M0 16h64M0 24h64M0 32h64M0 40h64M0 48h64M0 56h64M8 0v64M16 0v64M24 0v64M32 0v64M40 0v64M48 0v64M56 0v64"/>
+</g>
+<g fill="none" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+<path d="M16 48V16l32 32z"/>
+<path d="M22 42V31l11 11z"/>
+<circle cx="42" cy="21" r="5.5"/>
+</g>
+</svg>
