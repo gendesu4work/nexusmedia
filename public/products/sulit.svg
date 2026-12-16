@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Sulit">
+<rect width="64" height="64" fill="#6A74B8"/>
+<g fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+<path d="M33.5 13H49a2 2 0 0 1 2 2v15.5a3 3 0 0 1-.9 2.1L32.6 50.1a3 3 0 0 1-4.2 0L13.9 35.6a3 3 0 0 1 0-4.2L31.4 13.9a3 3 0 0 1 2.1-.9z"/>
+<path d="m25 32 5 5 9-9"/>
+</g>
+<circle cx="43.5" cy="20.5" r="2.4" fill="#FFFFFF"/>
+</svg>

@@ -163,7 +163,7 @@
   .core-ring{fill:none;stroke:var(--ink);stroke-width:1;opacity:.12}
   .pk{fill:var(--blue)}
   .pk.out{fill:var(--ink)}
-  .hint{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);font-size:.78rem;color:var(--muted);white-space:nowrap}
+  .hint{position:absolute;left:50%;bottom:-36px;transform:translateX(-50%);font-size:.78rem;color:var(--muted);white-space:nowrap}
 
   /* Products */
   .sec{padding:72px 0 96px;background:var(--card);border-top:1px solid var(--line)}
@@ -256,6 +256,7 @@
       <a href="/outsourcing/">Outsourcing</a>
       <a href="/pos/">POS System</a>
       <a href="/blueprints/">Blueprints</a>
+      <a href="/sulit/">Sulit</a>
       <a href="https://checkmyparlay.com/">Check My Parlay</a>
     </div>
     <a href="/outsourcing/#contact" class="btn btn-dark">Work with us</a>
@@ -282,6 +283,11 @@
         <span class="pbody"><span class="pname"><b>Blueprints</b><span class="kind">Windows apps</span></span><span class="pdesc">Desktop tools for content creators, downloaded straight from GitHub Releases.</span><span class="apps"><img src="/blueprints/logos/clipping.png" alt="Clipping Studio" title="Clipping Studio"><img src="/blueprints/logos/yta.png" alt="YTA and FBA Studio" title="YTA and FBA Studio"><img src="/blueprints/logos/lowpoly.png" alt="Low Poly Animation" title="Low Poly Animation"><img src="/blueprints/logos/jarvis.png" alt="Jarvis" title="Jarvis"><span>4 apps</span></span></span>
         <span class="go" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span>
       </a>
+      <a class="prow" href="/sulit/" data-key="sul">
+        <span class="logo"><img src="/products/sulit.svg" alt="" width="52" height="52"></span>
+        <span class="pbody"><span class="pname"><b>Sulit</b><span class="kind">Web app</span></span><span class="pdesc">Paste a Shopee, Lazada or TikTok Shop link and find it cheaper from a legit seller. Free.</span></span>
+        <span class="go" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span>
+      </a>
       <a class="prow" href="https://checkmyparlay.com/" data-key="cmp">
         <span class="logo"><img src="/products/checkmyparlay.png" alt="" width="52" height="52"></span>
         <span class="pbody"><span class="pname"><b>Check My Parlay</b><span class="kind">Web app</span></span><span class="pdesc">NBA player analytics with live stats, hit rates, game logs and matchups.</span></span>
@@ -294,7 +300,7 @@
     </div>
 
     <div class="hub" id="hub">
-      <svg viewBox="0 0 600 600" role="img" aria-label="Nexus Media at the centre, connected to Outsourcing, POS System, Blueprints and Check My Parlay">
+      <svg viewBox="0 0 600 600" role="img" aria-label="Nexus Media at the centre, connected to Outsourcing, POS System, Blueprints, Sulit and Check My Parlay">
         <defs>
           <clipPath id="tileClip"><rect x="-32" y="-32" width="64" height="64" rx="16"/></clipPath>
         </defs>
@@ -344,11 +350,12 @@
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const products = [
     {key:'out', name:'Outsourcing',     sub:'Agency',       img:'/products/outsourcing.svg',   href:'/outsourcing/',              a:-90},
-    {key:'pos', name:'POS System',      sub:'Web app',      img:'/products/pos.svg',           href:'/pos/',                      a:-18},
-    {key:'bp',  name:'Blueprints',      sub:'Windows apps', img:'/products/blueprints.svg',    href:'/blueprints/',               a:54},
-    {key:'cmp', name:'Check My Parlay', sub:'Web app',      img:'/products/checkmyparlay.png', href:'https://checkmyparlay.com/', a:198},
+    {key:'pos', name:'POS System',      sub:'Web app',      img:'/products/pos.svg',           href:'/pos/',                      a:-30},
+    {key:'bp',  name:'Blueprints',      sub:'Windows apps', img:'/products/blueprints.svg',    href:'/blueprints/',               a:30},
+    {key:'sul', name:'Sulit',           sub:'Web app',      img:'/products/sulit.svg',         href:'/sulit/',                    a:90},
+    {key:'cmp', name:'Check My Parlay', sub:'Web app',      img:'/products/checkmyparlay.png', href:'https://checkmyparlay.com/', a:210},
   ];
-  const ghost = {a:126};
+  const ghost = {a:150};
   const el = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.appendChild(n); return n; };
   const wiresG = document.getElementById('wires'), nodesG = document.getElementById('nodes'), pkG = document.getElementById('packets'), core = document.getElementById('core');
   const pos = a => ({x: C + R*Math.cos(a*Math.PI/180), y: C + R*Math.sin(a*Math.PI/180)});
