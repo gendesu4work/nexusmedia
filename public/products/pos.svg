@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="POS System">
+<rect width="64" height="64" fill="#0A84C6"/>
+<g fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+<path d="M21 13h22v37l-3.7-2.8-3.6 2.8-3.7-2.8-3.7 2.8-3.6-2.8-3.7 2.8z"/>
+<path d="M27 22h10M27 29h10M27 36h5"/>
+</g>
+<circle cx="38" cy="36" r="1.9" fill="#FFFFFF"/>
+</svg>

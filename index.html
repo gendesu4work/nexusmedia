@@ -87,17 +87,27 @@
 
   .list{list-style:none;border-top:1px solid var(--line);margin-bottom:72px}
   .list li{border-bottom:1px solid var(--line)}
-  .row{display:grid;grid-template-columns:44px 1fr auto;gap:20px;align-items:start;padding:26px 12px;margin:0 -12px;border-radius:6px;transition:background-color .15s}
+  .row{display:grid;grid-template-columns:64px 1fr auto;gap:22px;align-items:start;padding:28px 14px;margin:0 -14px;border-radius:8px;transition:background-color .15s}
   .row:hover{background:var(--hover)}
   .row:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-  .num{font-family:"Space Grotesk",Inter,sans-serif;font-size:.85rem;color:var(--muted);padding-top:4px;font-variant-numeric:tabular-nums}
+  .logo{width:64px;height:64px;border-radius:15px;overflow:hidden;position:relative;transition:transform .2s}
+  .logo img{width:100%;height:100%;display:block}
+  .logo::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(11,27,43,.08)}
+  .row:hover .logo{transform:translateY(-2px)}
   .name{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
   .name h2{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;font-size:1.3rem;letter-spacing:-.015em;line-height:1.3}
-  .kind{font-size:.8rem;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:1px 7px;white-space:nowrap}
+  .kind{font-size:.78rem;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:1px 7px;white-space:nowrap}
   .desc{margin-top:6px;color:var(--muted);max-width:58ch}
-  .url{margin-top:10px;font-size:.86rem;color:var(--ink);font-weight:500}
+  .meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;margin-top:14px;font-size:.86rem}
+  .url{color:var(--ink);font-weight:500}
   .row:hover .url{color:var(--blue)}
-  .go{width:36px;height:36px;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center;margin-top:2px;color:var(--muted);transition:border-color .15s,color .15s,transform .15s}
+  .tags{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--muted)}
+  .tags span{position:relative}
+  .tags span+span::before{content:"";position:absolute;left:-8px;top:50%;width:3px;height:3px;margin-top:-1px;border-radius:50%;background:#B7C2CD}
+  .apps{display:flex;align-items:center;gap:6px;color:var(--muted)}
+  .apps img{width:22px;height:22px;border-radius:6px;display:block;box-shadow:0 0 0 1px rgba(11,27,43,.08)}
+  .apps em{font-style:normal;margin-left:4px}
+  .go{width:36px;height:36px;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center;margin-top:14px;color:var(--muted);transition:border-color .15s,color .15s,transform .15s}
   .go svg{width:16px;height:16px}
   .row:hover .go{border-color:var(--ink);color:var(--ink);transform:translateX(2px)}
 
@@ -108,8 +118,9 @@
 
   @media (max-width:560px){
     .intro{padding:36px 0 28px}
-    .row{grid-template-columns:1fr auto;gap:14px;padding:22px 12px}
-    .num{display:none}
+    .row{grid-template-columns:48px 1fr;gap:16px;padding:24px 14px}
+    .logo{width:48px;height:48px;border-radius:12px}
+    .go{display:none}
   }
   @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -132,44 +143,44 @@
   <ul class="list">
     <li>
       <a class="row" href="/outsourcing/">
-        <span class="num">01</span>
+        <span class="logo"><img src="/products/outsourcing.svg" alt="Outsourcing logo" width="64" height="64"></span>
         <div>
           <div class="name"><h2>Outsourcing</h2><span class="kind">Agency</span></div>
           <p class="desc">Video editing, social media management, web development and business automation, done by our team in the Philippines for clients in the US, UK, Canada and Australia.</p>
-          <p class="url">nexusmediaph.com/outsourcing</p>
+          <div class="meta"><span class="url">nexusmediaph.com/outsourcing</span><span class="tags"><span>Video</span><span>Social</span><span>Web</span><span>Automation</span></span></div>
         </div>
         <span class="go" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span>
       </a>
     </li>
     <li>
       <a class="row" href="/pos/">
-        <span class="num">02</span>
+        <span class="logo"><img src="/products/pos.svg" alt="POS System logo" width="64" height="64"></span>
         <div>
           <div class="name"><h2>POS System</h2><span class="kind">Web app</span></div>
           <p class="desc">Point of sale for Filipino food businesses. Take orders, accept Cash, GCash or Maya, keep receipts, run shifts, and track stock and profit per product. One-time payment, no monthly fee.</p>
-          <p class="url">nexusmediaph.com/pos</p>
+          <div class="meta"><span class="url">nexusmediaph.com/pos</span><span class="tags"><span>Cash</span><span>GCash</span><span>Maya</span></span></div>
         </div>
         <span class="go" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span>
       </a>
     </li>
     <li>
       <a class="row" href="/blueprints/">
-        <span class="num">03</span>
+        <span class="logo"><img src="/products/blueprints.svg" alt="Blueprints logo" width="64" height="64"></span>
         <div>
           <div class="name"><h2>Blueprints</h2><span class="kind">Windows apps</span></div>
           <p class="desc">Desktop tools for content creators: Clipping Studio, Low Poly Animation, YTA and FBA Studio, and the Jarvis voice assistant. Downloads come straight from GitHub Releases.</p>
-          <p class="url">nexusmediaph.com/blueprints</p>
+          <div class="meta"><span class="url">nexusmediaph.com/blueprints</span><span class="apps"><img src="/blueprints/logos/clipping.png" alt="Clipping Studio" title="Clipping Studio"><img src="/blueprints/logos/yta.png" alt="YTA and FBA Studio" title="YTA and FBA Studio"><img src="/blueprints/logos/lowpoly.png" alt="Low Poly Animation" title="Low Poly Animation"><img src="/blueprints/logos/jarvis.png" alt="Jarvis" title="Jarvis"><em>4 apps</em></span></div>
         </div>
         <span class="go" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span>
       </a>
     </li>
     <li>
       <a class="row" href="https://checkmyparlay.com/">
-        <span class="num">04</span>
+        <span class="logo"><img src="/products/checkmyparlay.png" alt="Check My Parlay logo" width="64" height="64"></span>
         <div>
           <div class="name"><h2>Check My Parlay</h2><span class="kind">Web app</span></div>
           <p class="desc">NBA player analytics with live stats. Hit rates, game logs, quarter splits and matchups for every player on tonight's slate.</p>
-          <p class="url">checkmyparlay.com</p>
+          <div class="meta"><span class="url">checkmyparlay.com</span><span class="tags"><span>NBA</span><span>Live stats</span></span></div>
         </div>
         <span class="go" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span>
       </a>
