@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sulit: compare Shopee, Lazada and TikTok Shop prices</title>
+<meta name="description" content="Sulit: paste a Shopee, Lazada or TikTok Shop link and find the same item cheaper from a legit seller. Free price comparison and seller legit check for Filipino shoppers.">
+<link rel="canonical" href="https://nexusmediaph.com/sulit/">
+<meta property="og:title" content="Sulit: find it cheaper, from legit sellers">
+<meta property="og:description" content="Paste a Shopee, Lazada or TikTok Shop link. Sulit checks the seller, compares all three stores and applies the best voucher.">
+<meta property="og:url" content="https://nexusmediaph.com/sulit/">
+<meta property="og:type" content="website">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<script src="/track.js" data-site="sulit" defer></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Playfair+Display:ital,wght@1,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f5f4fa,#111119);--card:light-dark(#fff,#1b1b28);--ink:light-dark(#111118,#f1f1f7);--mute:light-dark(#62647a,#a3a5bb);--line:light-dark(#e7e6f0,#2b2b3c);
+--blk:light-dark(#111118,#f1f1f7);--onblk:light-dark(#fff,#111118);--acc:light-dark(#6a74b8,#9ba4e8);
+--lav:light-dark(#e8e3f8,#2b2745);--mint:light-dark(#dcf1e3,#1d3628);--butter:light-dark(#f9f0cc,#383217);--sky:light-dark(#dcebfb,#1a2c41);--rose:light-dark(#fbe3e6,#3d1d24);
+--good:light-dark(#17804c,#5fd99a);--mid:light-dark(#9a5d00,#f6c45a);--bad:light-dark(#c8282e,#ff858a);
+--good-s:light-dark(#dcf3e6,#173a2a);--mid-s:light-dark(#fbefd1,#3a2d10);--bad-s:light-dark(#fde3e4,#43181f);
+--sh:0 8px 28px light-dark(rgba(40,40,80,.08),rgba(0,0,0,.35))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15.5px/1.55 Poppins,system-ui,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3,h4{margin:0;line-height:1.12;font-weight:600}
+a{color:inherit}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:3px;border-radius:10px}
+svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.wrap{max-width:1160px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.num{font-variant-numeric:tabular-nums}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+[hidden]{display:none!important}
+
+/* nav */
+header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding-block:18px}
+.logo{font-weight:700;font-size:21px;text-decoration:none;justify-self:start;background:none;border:0;padding:0}
+.logo span{color:var(--acc)}
+.navp{display:flex;gap:4px;background:var(--card);border-radius:999px;padding:5px;box-shadow:var(--sh)}
+.navp button,.navp a{text-decoration:none;color:inherit;display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 16px;border:0;border-radius:999px;background:transparent;font-size:14px;font-weight:500;white-space:nowrap}
+.navp button[aria-current=page]{background:var(--blk);color:var(--onblk)}
+.navp a:hover,.navp button:not([aria-current=page]):hover{background:var(--bg)}
+.navp .lbl{display:none}
+.hr{justify-self:end;display:flex;gap:8px}
+.hr .bp{min-height:50px;border-radius:999px;padding:0 20px}
+.bp{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:12px;border:1.5px solid var(--blk);background:var(--blk);color:var(--onblk);font-weight:600;font-size:14.5px;text-decoration:none;white-space:nowrap;transition:transform .12s}
+.bp:active{transform:scale(.98)}
+.bp.o{background:transparent;color:var(--ink)}
+.bp.o:hover{background:var(--card)}
+
+/* home */
+.hero{text-align:center;padding:56px 0 30px}
+.tag{display:inline-flex;align-items:center;gap:8px;background:var(--card);box-shadow:var(--sh);border-radius:999px;padding:5px 14px;font-size:13.5px;font-weight:500}
+.tag i{width:8px;height:8px;border-radius:50%;background:var(--good);display:inline-block}
+.hero h1{font-size:clamp(38px,6.4vw,68px);font-weight:700;letter-spacing:-.025em;margin-top:20px}
+.serif{display:block;font:italic 600 clamp(30px,5vw,52px)/1.2 "Playfair Display",Georgia,serif;letter-spacing:0;margin-top:6px;color:var(--acc);min-height:1.2em}
+.caret{display:inline-block;width:3px;height:.9em;background:currentColor;margin-left:4px;vertical-align:-.08em;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.hero p.sub{color:var(--mute);max-width:52ch;margin:18px auto 28px;font-size:16.5px}
+.sbox{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:20px;padding:8px 8px 8px 20px;box-shadow:0 14px 40px light-dark(rgba(60,60,120,.14),rgba(0,0,0,.4));max-width:760px;margin:0 auto;border:1.5px solid transparent;transition:border-color .15s}
+.sbox:focus-within{border-color:var(--acc)}
+.sbox svg{color:var(--mute)}
+.sbox input{flex:1;border:0;outline:0;background:transparent;height:52px;font-size:16px}
+.sbox .bp{height:52px;border-radius:14px;padding:0 22px}
+.err{display:flex;gap:10px;align-items:center;max-width:760px;margin:14px auto 0;padding:10px 16px;border-radius:14px;background:var(--bad-s);color:var(--bad);font-weight:500;font-size:14.5px;text-align:left}
+.tries{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px;align-items:center}
+.tries span{color:var(--mute);font-size:14px}
+.chip{min-height:38px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:transparent;font-size:13.5px;font-weight:500}
+.chip:hover{border-color:var(--blk)}
+.metas{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 22px;margin-top:22px;color:var(--mute);font-size:14px}
+.metas span{display:inline-flex;align-items:center;gap:6px}
+.sec{padding:30px 0 10px}
+.sh{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.sh h2{font-size:24px}
+.sh p{margin:2px 0 0;color:var(--mute);font-size:14px}
+.picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:16px}
+.pk{display:flex;flex-direction:column;text-align:left;border:0;border-radius:22px;padding:18px;min-height:200px;transition:transform .18s}
+.pk:hover{transform:translateY(-3px)}
+.pk:nth-child(5n+1){background:var(--lav)}.pk:nth-child(5n+2){background:var(--mint)}.pk:nth-child(5n+3){background:var(--butter)}.pk:nth-child(5n+4){background:var(--sky)}.pk:nth-child(5n+5){background:var(--rose)}
+.pk .t{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.pk h3{font-size:18px;font-weight:600}
+.pk small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+.pk .pr{font-size:28px;font-weight:700;margin-top:10px}
+.pk s{color:var(--mute);font-size:14px;margin-left:6px;font-weight:500}
+.pk .b{display:flex;justify-content:space-between;align-items:flex-end;margin-top:auto;padding-top:14px}
+.box{display:grid;place-items:center;width:58px;height:58px;border-radius:14px;background:var(--card)}
+.box svg{width:48px;height:48px}
+.off{font-weight:700;font-size:14px;color:var(--good)}
+.st{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:7px;color:#fff;font-size:11px;font-weight:700;flex:none}
+.st.S{background:#ee4d2d}.st.L{background:#1b2fd6}.st.T{background:#16161d}
+:root[data-theme=dark] .st.T{box-shadow:inset 0 0 0 1px #555}
+.promo{position:relative;overflow:hidden;background:#1c1c22;color:#fff;border-radius:24px;padding:28px;margin-top:28px;display:grid;gap:14px}
+.promo h2{font-size:clamp(22px,3vw,30px);max-width:22ch;line-height:1.3}
+.promo .lb{display:inline-block;border:2px solid #fff;border-radius:10px;padding:0 10px;transform:rotate(-4deg);font-family:"Playfair Display",Georgia,serif;font-style:italic}
+.promo p{margin:0;color:#c9c9d6;max-width:46ch}
+.promo .bp{background:#cfe3ff;border-color:#cfe3ff;color:#111;justify-self:start}
+.promo svg.deco{position:absolute;right:-20px;bottom:-30px;width:260px;opacity:.5}
+footer{padding:36px 0 40px;color:var(--mute);font-size:13.5px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:10px 20px;justify-content:space-between;align-items:center}
+footer span a{color:inherit}.flinks{display:flex;flex-wrap:wrap;gap:0 20px}.flinks a{color:var(--acc);font-weight:600;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}footer button{border:0;background:none;color:var(--acc);font-weight:600;min-height:44px;padding:0}
+
+/* results */
+main:focus{outline:none}
+.rtop{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding:8px 0 0}
+.back{justify-self:start;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px 0 12px;border-radius:999px;border:0;background:var(--card);box-shadow:var(--sh);font-weight:500;font-size:14px}
+.rtop h1{font-size:clamp(28px,4vw,40px);font-weight:700;letter-spacing:-.02em}
+.rtop p{margin:6px 0 0;color:var(--mute);font-size:14.5px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.mini{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:16px;padding:6px 6px 6px 16px;box-shadow:var(--sh);width:100%}
+.mini input{flex:1;border:0;outline:0;background:transparent;height:44px;font-size:16px}
+.mini .bp{min-height:44px;height:44px;padding:0 18px;border-radius:12px;font-size:14.5px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:16px}
+.gap{margin-top:16px}
+.card{background:var(--card);border-radius:24px;padding:20px;box-shadow:var(--sh)}
+.card h2,.dark .k{font-size:18px;font-weight:600}
+.legit{background:var(--lav)}
+.legit .hd small{display:block;color:var(--mute);font-size:13.5px;margin-top:4px}
+.rings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+.ring{background:var(--card);border-radius:20px;padding:14px 8px 12px;text-align:center}
+.ring h3{font-size:13.5px;font-weight:500;color:var(--mute);margin-bottom:6px}
+.ring svg{width:min(108px,100%);height:auto;display:block;margin:0 auto}
+.ring circle.f{transition:stroke-dashoffset 1s cubic-bezier(.3,.8,.3,1)}
+.ring text{font:600 20px Poppins,sans-serif;fill:var(--ink)}
+.ring small{display:block;font-size:12.5px;color:var(--mute);margin-top:4px}
+.verdict{display:flex;gap:10px;align-items:flex-start;border-radius:16px;padding:12px 14px;font-size:14.5px;font-weight:500;background:var(--card)}
+.verdict svg{width:20px;height:20px;margin-top:1px}
+.verdict.good svg{color:var(--good)}.verdict.mid svg{color:var(--mid)}.verdict.bad svg{color:var(--bad)}
+.dark{position:relative;overflow:hidden;background:#1c1c22;color:#fff;border-radius:24px;padding:20px;display:flex;flex-direction:column;gap:12px}
+.dark .k{color:#fff;margin:0}
+.dark .big{font-size:clamp(40px,6vw,54px);font-weight:700;line-height:1}
+.dark .save{align-self:flex-start;border:2px solid #fff;border-radius:10px;padding:1px 10px;font-family:"Playfair Display",Georgia,serif;font-style:italic;font-size:18px;transform:rotate(-3deg)}
+.dark .who{margin:0;color:#d6d6e2;font-size:14.5px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.dark .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:10px;position:relative;z-index:1}
+.dark .bp{background:#cfe3ff;border-color:#cfe3ff;color:#111}
+.dark .bp.o{background:transparent;border-color:rgba(255,255,255,.4);color:#fff}
+.dark svg.deco{position:absolute;right:-60px;top:-50px;width:220px;opacity:.22;pointer-events:none}
+.dark>*:not(.deco){position:relative;z-index:1}
+@media(max-width:520px){.dark svg.deco,.promo svg.deco{display:none}.tries{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}.tries .chip{width:100%;min-height:44px}.metas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:12.5px}.metas span{flex-direction:column;gap:4px;text-align:center}}
+.stores{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.sc{border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:8px;min-height:140px}
+.sc:nth-child(1){background:var(--lav)}.sc:nth-child(2){background:var(--mint)}.sc:nth-child(3){background:var(--butter)}
+.sc .t{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:600;font-size:14.5px}
+.sc .t span{display:inline-flex;gap:8px;align-items:center}
+.sc b{font-size:24px;font-weight:700}
+.sc small{color:var(--mute);font-size:13px}
+.sc .d{font-size:13px;font-weight:600;margin-top:auto}
+.sc .d.lo{color:var(--good)}
+.sc .d.hi{color:var(--mute)}
+
+/* table */
+.tbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:8px}
+.tbar h2{flex:1 1 220px}
+.sel{position:relative}
+.sel select{appearance:none;height:40px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);padding:0 34px 0 14px;font-size:14.5px;font-weight:500}
+.sel svg{position:absolute;right:10px;top:11px;pointer-events:none;color:var(--mute)}
+.sw{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:14px;font-weight:500;cursor:pointer}
+.sw input{appearance:none;width:42px;height:24px;border-radius:999px;background:var(--line);position:relative;margin:0;cursor:pointer;transition:background-color .15s}
+.sw input::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .15s}
+.sw input:checked{background:var(--blk)}
+.sw input:checked::after{transform:translateX(18px)}
+.note{color:var(--mute);font-size:13.5px;margin:0 0 6px}
+.thead,.row{display:grid;grid-template-columns:minmax(0,2.6fr) minmax(0,.8fr) minmax(0,1fr) minmax(0,1fr) auto;gap:14px;align-items:center}
+.thead{color:var(--mute);font-size:13px;padding:10px 4px;border-bottom:1px solid var(--line)}
+.row{padding:12px 4px;border-bottom:1px solid var(--line);animation:fade .35s ease-out both}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}}
+.row.best{background:linear-gradient(90deg,var(--mint),transparent);border-radius:14px;border-bottom-color:transparent}
+.row.risky{opacity:.85}
+.prod{display:flex;gap:12px;align-items:center}
+.th{flex:none;width:48px;height:48px;border-radius:12px;background:var(--bg);display:grid;place-items:center}
+.th svg{width:40px;height:40px}
+.prod b{display:block;font-weight:600;font-size:14.5px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prod small{display:flex;gap:6px;align-items:center;flex-wrap:wrap;color:var(--mute);font-size:12.5px}
+.tag2{font-size:11.5px;font-weight:600;border-radius:6px;padding:0 7px;background:var(--lav);color:var(--ink)}
+.tag2.w{background:var(--bad-s);color:var(--bad)}
+.tag2.g{background:var(--blk);color:var(--onblk)}
+.cell s{display:block;color:var(--mute);font-size:12.5px}
+.cell b{font-weight:600}
+.cell .v{display:block;color:var(--good);font-size:12.5px;font-weight:500}
+.cell .sh2{display:block;color:var(--mute);font-size:12.5px}
+.tp{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;padding:4px 10px 4px 8px;font-size:13px;font-weight:600;white-space:nowrap;min-height:32px}
+.tp svg{width:15px;height:15px}
+.tp .ch{width:14px;height:14px;transition:transform .15s}
+.tp[aria-expanded=true] .ch{transform:rotate(180deg)}
+.good{background:var(--good-s);color:var(--good)}.mid{background:var(--mid-s);color:var(--mid)}.bad{background:var(--bad-s);color:var(--bad)}
+.ra{display:flex;gap:6px;align-items:center}
+.ib{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:12px;border:0;background:transparent;color:var(--mute)}
+.ib:hover{background:var(--bg);color:var(--ink)}
+.ib[aria-pressed=true]{color:#e0a400}
+.ib[aria-pressed=true] svg{fill:currentColor}
+.ra .bp{min-height:40px;padding:0 14px;border-radius:10px;font-size:13.5px}
+.why{grid-column:1/-1;background:var(--bg);border-radius:14px;padding:12px 14px;font-size:13.5px;margin-top:4px}
+.why ul{margin:0;padding:0;list-style:none;display:grid;gap:5px}
+.why li{display:flex;gap:8px;align-items:flex-start}
+.why li svg{width:15px;height:15px;margin-top:3px}
+.why li.p svg{color:var(--good)}.why li.n svg{color:var(--bad)}
+.why .aff{margin-top:10px;color:var(--mute);font-size:12.5px}
+.why code{display:block;margin-top:4px;padding:8px 10px;border-radius:10px;background:var(--card);overflow-wrap:anywhere;color:var(--ink);font-size:12px}
+.empty{padding:22px;text-align:center;color:var(--mute)}
+.sample{color:var(--mute);font-size:13px;text-align:center;margin:18px 0 0}
+
+/* dialog + toast */
+dialog{border:0;border-radius:26px;padding:0;width:min(560px,calc(100% - 32px));max-height:calc(100% - 40px);background:var(--card);color:var(--ink);box-shadow:0 24px 60px rgba(10,10,30,.35)}
+dialog::backdrop{background:rgba(10,10,30,.45)}
+.dh{display:flex;align-items:center;justify-content:space-between;padding:20px 22px 6px}
+.dh h2{font-size:20px}
+.db{padding:8px 22px 20px;display:grid;gap:14px}
+.db p{margin:0;color:var(--mute);font-size:14px}
+.field label{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
+.field input{width:100%;height:48px;border:1.5px solid var(--line);border-radius:12px;padding:0 14px;background:var(--card);font-size:16px}
+.field small{display:block;color:var(--mute);font-size:12.5px;margin-top:5px}
+.df{padding:0 22px 22px;display:flex;justify-content:flex-end}
+.steps{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+.steps li{display:flex;gap:12px;align-items:flex-start;background:var(--bg);border-radius:16px;padding:12px 14px}
+.steps b{display:block;font-size:14.5px}
+.steps span{color:var(--mute);font-size:13.5px}
+.frow{display:grid;grid-template-columns:150px minmax(0,1fr) 40px;gap:10px;align-items:center;font-size:13.5px;padding:4px 0}
+.track{height:8px;border-radius:4px;background:var(--bg);overflow:hidden}
+.track i{display:block;height:100%;border-radius:4px;background:var(--acc)}
+.frow.n .track i{background:var(--bad)}
+.frow .v{text-align:right;font-weight:600}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;background:var(--blk);color:var(--onblk);padding:11px 18px;border-radius:999px;font-weight:500;font-size:14.5px;transition:opacity .2s,transform .2s;pointer-events:none;z-index:20;display:flex;gap:8px;align-items:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+@media(min-width:720px){.navp .lbl{display:inline}}
+@media(min-width:900px){
+ .rtop{grid-template-columns:auto minmax(0,1fr) minmax(300px,380px);align-items:center;gap:20px}
+ .grid.top{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}
+ .promo{grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:32px 36px}
+}
+@media(max-width:760px){
+ .thead{display:none}
+ .tbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .tbar h2{grid-column:1/-1}
+ .tbar .sel select{width:100%}
+ .tbar .sw{grid-column:1/-1;justify-content:space-between;flex-direction:row-reverse}
+ .row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"p p" "c d" "t a";row-gap:10px;background:var(--bg);border-radius:16px;border:0;margin-bottom:10px;padding:12px}
+ .row.best{background:var(--mint)}
+ .row .prod{grid-area:p}.row .c1{grid-area:c}.row .c2{grid-area:d;text-align:right}.row .c3{grid-area:t}.row .ra{grid-area:a;justify-content:flex-end}
+ .row .th{background:var(--card)}
+ .stores{grid-template-columns:minmax(0,1fr)}
+ .sc{min-height:0}
+}
+@media(max-width:520px){header{grid-template-columns:auto 1fr}.hr{display:none}.navp{justify-self:end}.navp button{padding:0 12px}.rings{gap:8px}.ring{padding:12px 4px}.frow{grid-template-columns:120px minmax(0,1fr) 36px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <button class="logo" type="button" data-home>sulit<span>.</span></button>
+    <nav class="navp" aria-label="Main">
+      <button type="button" data-home aria-current="page" id="navHome"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span class="lbl">Home</span></button>
+      <button type="button" id="navHow"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg><span class="lbl">How it works</span></button>
+      <a href="/sulit/about/"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg><span class="lbl">About</span></a>
+    </nav>
+    <div class="hr"><a class="bp" href="/">Nexus Media</a></div>
+  </header>
+
+  <!-- HOME -->
+  <main id="home">
+    <section class="hero">
+      <span class="tag"><i aria-hidden="true"></i>Free for everyone</span>
+      <h1>Find it cheaper,<span class="serif"><span id="typed" aria-hidden="true"></span><span class="caret" aria-hidden="true"></span><span class="sr">on Shopee, Lazada and TikTok Shop</span></span></h1>
+      <p class="sub">Paste a product link. We check the seller, compare all three stores and apply the best voucher.</p>
+      <form class="sbox" id="f" autocomplete="off" novalidate>
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <label class="sr" for="q">Product link or name</label>
+        <input id="q" type="text" inputmode="url" placeholder="Paste a link or name">
+        <button class="bp" type="submit">Check</button>
+      </form>
+      <div class="err" id="err" role="alert" hidden></div>
+      <div class="tries" id="tries"><span>Try:</span></div>
+      <div class="metas"><span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>3 stores</span><span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>Seller legit check</span><span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2M13 17v2M13 11v2"/></svg>Vouchers applied</span></div>
+    </section>
+
+    <section class="sec" aria-labelledby="picksH">
+      <div class="sh"><div><h2 id="picksH">Sale picks</h2><p>Big discounts from trusted sellers. Tap one to compare.</p></div></div>
+      <div class="picks" id="picks"></div>
+      <div class="promo">
+        <div><h2>Found it on <span class="lb">TikTok</span> first? Paste it here.</h2><p style="margin-top:10px">Live-selling prices are often higher than the same item in a Mall store. One paste tells you.</p></div>
+        <button class="bp" type="button" id="promoBtn">Paste a link</button>
+        <svg class="deco" viewBox="0 0 260 200" aria-hidden="true" fill="none" stroke="#fff" stroke-width="1.5"><rect x="60" y="40" width="150" height="100" rx="14" transform="rotate(-12 135 90)"/><rect x="80" y="60" width="150" height="100" rx="14" transform="rotate(-4 155 110)"/><rect x="100" y="80" width="150" height="100" rx="14" transform="rotate(6 175 130)"/></svg>
+      </div>
+    </section>
+  </main>
+
+  <!-- RESULTS -->
+  <main id="results" hidden tabindex="-1">
+    <div class="rtop">
+      <button class="back" type="button" data-home><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>New search</button>
+      <div class="ttl"><h1 id="rName"></h1><p id="rSub"></p></div>
+      <form class="mini" id="f2" autocomplete="off" novalidate><label class="sr" for="q2">Search again</label><input id="q2" type="text" placeholder="Paste another link"><button class="bp" type="submit">Check</button></form>
+    </div>
+    <div class="err" id="err2" role="alert" hidden style="max-width:none;margin:8px 0 0"></div>
+    <div class="grid top">
+      <section class="card legit" id="legit" aria-labelledby="legitH"></section>
+      <section class="dark" id="bestCard" aria-label="Best deal"></section>
+    </div>
+    <section class="card gap" aria-labelledby="storeH"><h2 id="storeH" style="margin-bottom:16px">Lowest legit price at each store</h2><div class="stores" id="stores"></div></section>
+    <section class="card gap" aria-labelledby="tabH">
+      <div class="tbar">
+        <h2 id="tabH">Compare offers</h2>
+        <div class="sel"><label class="sr" for="tier">Match type</label><select id="tier"></select><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
+        <div class="sel"><label class="sr" for="sort">Sort</label><select id="sort"><option value="fin">Lowest total</option><option value="trust">Most trusted</option></select><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
+        <label class="sw" for="hide"><input type="checkbox" id="hide" role="switch">Hide risky</label>
+      </div>
+      <p class="note" id="note"></p>
+      <div class="thead" aria-hidden="true"><span>Offer</span><span>Price</span><span>You pay</span><span>Legit check</span><span style="width:150px"></span></div>
+      <div id="rows"></div>
+    </section>
+    <p class="sample">Preview: listings, prices and vouchers are sample data. Live prices arrive once the store APIs are connected.</p>
+  </main>
+</div>
+
+<footer><div class="wrap"><span>© 2026 Sulit by <a href="/">Nexus Media</a></span><nav class="flinks" aria-label="Footer"><button type="button" id="footHow">How it works</button><a href="/sulit/about/">About</a><a href="/sulit/privacy/">Privacy</a><a href="/sulit/terms/">Terms</a></nav></div></footer>
+
+<dialog id="dHow" aria-labelledby="dHowT">
+  <div class="dh"><h2 id="dHowT">How the legit check works</h2><button class="ib" type="button" data-close aria-label="Close"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+  <div class="db">
+    <ol class="steps">
+      <li><span class="st S" aria-hidden="true">1</span><div><b>Read the link</b><span>The title is cleaned down to brand, model, color and capacity.</span></div></li>
+      <li><span class="st L" aria-hidden="true">2</span><div><b>Match all three stores</b><span>Exact matches, close variants and alternatives are kept apart.</span></div></li>
+      <li><span class="st T" aria-hidden="true">3</span><div><b>Score every seller</b><span>0 to 100 from the points below. 70+ is Trusted, 45 to 69 Check first, under 45 Risky.</span></div></li>
+    </ol>
+    <div id="factors"></div>
+  </div>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const P={S:{n:'Shopee'},L:{n:'Lazada'},T:{n:'TikTok Shop'}};
+const K='id p t price was sold r rev shop fol age mall ship cat col'.split(' ');
+const D=[
+['t1','T','🔥Logitech G102 LIGHTSYNC Gaming Mouse RGB 8000DPI Black ORIGINAL',350,995,2300,4.8,640,'GameGear PH',18400,26,0,36,'mouse','black'],
+['s1','S','Logitech G102 Lightsync RGB Wired Gaming Mouse Black | Official Store',299,995,15200,4.9,8900,'Logitech Official Store',412000,60,1,0,'mouse','black'],
+['l1','L','Logitech G102 LIGHTSYNC Gaming Mouse (Black)',319,995,6100,4.9,3100,'Logitech Flagship',98000,52,1,0,'mouse','black'],
+['s2','S','G102 Lightsync Gaming Mouse 6 buttons RGB FREE MOUSEPAD logitech',169,600,85,4.1,22,'techhub.mnl',310,3,0,45,'mouse','black'],
+['l2','L','Logitech G102 Lightsync Gaming Mouse White',329,995,1200,4.8,540,'PC Hub Store',22000,40,0,39,'mouse','white'],
+['t2','T','Logitech G102 Lightsync Mouse w/ FREE mouse pad bundle',365,1100,900,4.7,210,'Click & Carry',6400,14,0,0,'mouse','black'],
+['s3','S','Logitech G203 Lightsync Gaming Mouse',845,1295,4100,4.9,2200,'Logitech Official Store',412000,60,1,0,'mouse','black'],
+['s4','S','Redragon M711 Cobra RGB Gaming Mouse 10000DPI',449,899,9800,4.8,4200,'Redragon Official',120000,48,1,0,'mouse','black'],
+['l3','L','Fantech X9 Thor Gaming Mouse 4800DPI RGB',279,599,12000,4.8,5600,'Fantech Official',88000,55,1,0,'mouse','black'],
+['t3','T','Inplay GM18 RGB Gaming Mouse 6400DPI',199,450,7400,4.6,1900,'Inplay Official',45000,30,0,0,'mouse','black'],
+['s5','S','Rakk Lam-Ang Lite Gaming Mouse RGB',395,595,5200,4.8,2100,'RAKK Official',150000,58,1,0,'mouse','black'],
+['l4','L','Wireless Mouse Silent Click Rechargeable',89,299,30000,4.6,12000,'Mura Gadgets',54000,36,0,39,'mouse','white'],
+['s6','S','QCY T13 ANC TWS Earbuds Bluetooth 5.3 Noise Cancelling',799,1499,22000,4.8,9800,'QCY Official Store',300000,50,1,0,'buds','black'],
+['l5','L','QCY T13 ANC True Wireless Earbuds Black',849,1499,5400,4.8,2600,'QCY Flagship Store',61000,44,1,0,'buds','black'],
+['t4','T','QCY T13 ANC ORIGINAL earbuds sale today only',690,1499,3100,4.7,820,'Audio Nook',15000,18,0,36,'buds','black'],
+['s7','S','T13 ANC Earbuds TWS QCY style bluetooth',249,999,140,3.9,41,'bestbuy_gadgets',220,2,0,45,'buds','white'],
+['l6','L','Soundpeats Air4 Lite Earbuds Bluetooth 5.3',1290,1990,2600,4.8,1100,'Soundpeats Official',40000,38,1,0,'buds','white'],
+['s8','S','Xiaomi Redmi Buds 6 Active TWS Earbuds',699,999,41000,4.9,18000,'Xiaomi Official Store',900000,60,1,0,'buds','black'],
+['t5','T','Baseus Bowie E19 TWS Earbuds Bluetooth 5.3',599,1199,6800,4.7,1500,'Baseus Official',210000,34,1,0,'buds','white'],
+['l7','L','Baseus Bipow 20000mAh 20W Power Bank PD Fast Charge',899,1599,8800,4.8,3900,'Baseus Flagship',140000,50,1,0,'power','black'],
+['s9','S','Baseus Bipow 20000mAh 20W Powerbank Digital Display',849,1599,14500,4.9,6100,'Baseus Official Store',380000,58,1,0,'power','black'],
+['t6','T','Baseus Bipow 20000 mAh 20W power bank black',799,1599,2700,4.7,640,'Charge Spot PH',9800,15,0,36,'power','black'],
+['s10','S','Baseus Bipow 10000mAh 15W Power Bank',549,999,20000,4.9,9000,'Baseus Official Store',380000,58,1,0,'power','white'],
+['s11','S','Romoss PSP20 20000mAh Power Bank',699,1299,26000,4.8,11000,'Romoss Official',95000,47,1,0,'power','white'],
+['l8','L','Anker 321 PowerCore 20000mAh Power Bank',1599,2299,3300,4.9,1400,'Anker Official',76000,42,1,0,'power','black'],
+['t7','T','20000mAh Power Bank Fast Charging Mini Portable',199,899,520,4.2,96,'gadget.deals22',1300,4,0,36,'power','blue']
+].map(a=>Object.fromEntries(K.map((k,i)=>[k,a[i]])));
+const byId=Object.fromEntries(D.map(x=>[x.id,x]));
+const DEMOS=[
+ {l:'TikTok link: G102 mouse ₱350',u:'https://vt.tiktok.com/ZSkG102demo/',src:'t1'},
+ {l:'Shopee: QCY T13',u:'https://shopee.ph/QCY-T13-ANC-TWS-Earbuds-Bluetooth-5.3-Noise-Cancelling-i.300000.1913',src:'s6'},
+ {l:'Lazada: Baseus power bank',u:'https://www.lazada.com.ph/products/baseus-bipow-20000mah-20w-power-bank-pd-fast-charge-i4417.html',src:'l7'}
+];
+const PICKS=['s1','l3','s9','s8','t3','s11'];
+const CP={
+ S:[{d:'₱50 off, min. ₱300',off:50,min:300},{d:'Free shipping voucher',ship:1,min:0}],
+ L:[{d:'₱40 off, min. ₱299',off:40,min:299},{d:'10% off up to ₱100, min. ₱500',pct:.1,cap:100,min:500}],
+ T:[{d:'₱30 off, min. ₱250',off:30,min:250},{d:'Free shipping, min. ₱149',ship:1,min:149}]
+};
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const peso=n=>'₱'+Math.round(n).toLocaleString('en-PH');
+const kf=n=>n>=1e6?(n/1e6).toFixed(1).replace('.0','')+'M':n>=1e3?(n/1e3).toFixed(n>=1e4?0:1).replace('.0','')+'K':String(n);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const median=a=>{const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length?(s.length%2?s[m]:(s[m-1]+s[m])/2):0};
+const RM=matchMedia('(prefers-reduced-motion:reduce)');
+const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
+const keep=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+
+const SH='<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>';
+const IC={ok:SH+'<path d="m9 12 2 2 4-4"/>',warn:SH+'<path d="M12 8v4M12 16h.01"/>',
+ star:'<path d="M11.5 2.3a.5.5 0 0 1 1 0l2.3 4.7a2 2 0 0 0 1.6 1.2l5.2.7a.5.5 0 0 1 .3.9l-3.7 3.6a2 2 0 0 0-.6 1.9l.9 5.1a.5.5 0 0 1-.8.6l-4.6-2.4a2 2 0 0 0-2 0L6.4 21a.5.5 0 0 1-.8-.6l.9-5.1a2 2 0 0 0-.6-1.9L2.2 9.8a.5.5 0 0 1 .3-.9l5.1-.7a2 2 0 0 0 1.6-1.2z"/>',
+ copy:'<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+ down:'<path d="m6 9 6 6 6-6"/>',check:'<path d="M20 6 9 17l-5-5"/>',xc:'<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/>',
+ alert:'<circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>',arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>'};
+const ic=(n,c)=>'<svg class="i'+(c?' '+c:'')+'" viewBox="0 0 24 24" aria-hidden="true">'+IC[n]+'</svg>';
+const st=p=>'<span class="st '+p+'" aria-hidden="true">'+p+'</span>';
+
+const SPAM=new Set('original authentic legit sale today only free official store flagship new hot best cod ph with and the for w bundle set mall promo sulit'.split(' '));
+const COLORS=['black','white','pink','blue','red','green','gray','grey'];
+const BRANDS=['logitech','qcy','baseus','redragon','fantech','inplay','rakk','xiaomi','redmi','soundpeats','romoss','anker'];
+const MODELWORDS=['bipow','cobra','thor','bowie'];
+const toks=t=>t.toLowerCase().replace(/(\d+)\s*(mah|w|dpi)\b/g,'$1$2').replace(/[^a-z0-9]+/g,' ').trim().split(' ').filter(w=>w&&!SPAM.has(w));
+function info(t){
+ const w=toks(t),specs=w.filter(x=>/^\d+(mah|w|dpi)$/.test(x));
+ return{w:new Set(w),brand:w.find(x=>BRANDS.includes(x))||null,specs,
+  models:w.filter(x=>(/\d/.test(x)&&/[a-z]/.test(x)&&!specs.includes(x))||MODELWORDS.includes(x)),
+  color:w.find(x=>COLORS.includes(x))||null,bundle:/free|bundle|w\//i.test(t)};
+}
+function shortName(t){
+ const i=info(t),cap=w=>/\d/.test(w)||w.length<=3?w.toUpperCase():w[0].toUpperCase()+w.slice(1);
+ const parts=i.brand&&i.models.length?[i.brand,i.models[0]]:toks(t).slice(0,3);
+ return parts.map(cap).join(' ');
+}
+function match(a,b){
+ const bs=a.brand&&b.brand?(a.brand===b.brand?1:0):.5;
+ const ms=a.models.length?a.models.filter(m=>b.models.includes(m)).length/a.models.length:.5;
+ const inter=[...a.w].filter(x=>b.w.has(x)).length,jac=inter/(new Set([...a.w,...b.w]).size||1);
+ const specOff=a.specs.some(s=>{const u=s.replace(/\d+/,''),o=b.specs.find(x=>x.replace(/\d+/,'')===u);return o&&o!==s});
+ const colOff=a.color&&b.color&&a.color!==b.color;
+ const notes=[];let tier;
+ if(bs===1&&ms===1&&!specOff&&!colOff)tier='same';
+ else if(bs>=.5&&ms>=.5&&(bs===1||ms===1)){tier='likely';
+  if(colOff)notes.push('Color: '+b.color);
+  if(specOff)notes.push('Specs: '+b.specs.join(', '));
+  if(!a.models.length)notes.push('Check model');else if(ms<1)notes.push('Model differs');
+  if(bs===.5)notes.push('No brand');}
+ else tier='similar';
+ if(b.bundle&&!a.bundle)notes.push('Freebies');
+ return{tier,score:.3*bs+.45*ms+.25*jac,notes};
+}
+function catOf(t){t=t.toLowerCase();
+ if(/mouse/.test(t))return'mouse';
+ if(/earbud|buds|tws|earphone|headphone/.test(t))return'buds';
+ if(/power ?bank|mah/.test(t))return'power';
+ return null;}
+const FACT=[['Star rating',20],['Reviews',20],['Units sold',20],['Followers',15],['Shop age',10],['Official / Mall',15],['Price far too low',-35]];
+function trust(x,ref){
+ let s=clamp((x.r-3.5)/1.4,0,1)*20+clamp(Math.log10(x.rev+1)/4,0,1)*20+clamp(Math.log10(x.sold+1)/4.5,0,1)*20+clamp(Math.log10(x.fol+1)/5.5,0,1)*15+clamp(x.age/24,0,1)*10+(x.mall?15:0);
+ const r=[];
+ if(x.r>=4.7)r.push([1,'Rated '+x.r+' stars']);else if(x.r<4.3)r.push([0,'Low rating, '+x.r+' stars']);
+ if(x.rev>=1000)r.push([1,kf(x.rev)+' reviews']);else if(x.rev<100)r.push([0,'Only '+x.rev+' reviews']);
+ if(x.sold>=5000)r.push([1,kf(x.sold)+' sold']);else if(x.sold<200)r.push([0,'Only '+x.sold+' sold']);
+ if(x.fol>=50000)r.push([1,'Shop has '+kf(x.fol)+' followers']);else if(x.fol<1000)r.push([0,'Small shop, '+x.fol+' followers']);
+ if(x.age<6)r.push([0,'Shop opened '+x.age+' months ago']);else if(x.age>=24)r.push([1,'Selling for '+Math.floor(x.age/12)+'+ years']);
+ if(x.mall)r.push([1,'Official or Mall store']);
+ let cheap=false;
+ if(ref&&x.price<.6*ref){s-=35;cheap=true;r.push([0,Math.round((1-x.price/ref)*100)+'% below the usual '+peso(ref)+'. Could be fake or a different item']);}
+ s=Math.round(clamp(s,0,100));
+ const lv=s>=70?'good':s>=45?'mid':'bad';
+ return{s,lv,label:{good:'Trusted',mid:'Check first',bad:'Risky'}[lv],r,cheap};
+}
+function deal(x){
+ let best=null;
+ for(const c of CP[x.p]){if(x.price<c.min)continue;
+  const v=c.off||(c.pct?Math.min(c.pct*x.price,c.cap):0)||(c.ship?x.ship:0);
+  if(v>0&&(!best||v>best.v))best={...c,v};}
+ return{cp:best,fin:x.price+x.ship-(best?best.v:0)};
+}
+const slug=t=>toks(t).join('-');
+function storeUrl(x){
+ if(x.p==='S')return'https://shopee.ph/'+slug(x.t)+'-i.'+x.fol+'.'+x.id.slice(1);
+ if(x.p==='L')return'https://www.lazada.com.ph/products/'+slug(x.t)+'-i'+x.id.slice(1)+'.html';
+ return'https://shop.tiktok.com/view/product/'+x.id.slice(1);
+}
+function searchUrl(x){
+ const q=encodeURIComponent(toks(x.t).slice(0,5).join(' '));
+ if(x.p==='S')return'https://shopee.ph/search?keyword='+q;
+ if(x.p==='L')return'https://www.lazada.com.ph/catalog/?q='+q;
+ return'https://www.tiktok.com/search?q='+q;
+}
+// Your affiliate IDs. Fill these in once Shopee, Involve Asia and TikTok approve you.
+const AFF={s:'',l:'',t:''};
+function affUrl(x){
+ const u=encodeURIComponent(storeUrl(x));
+ if(x.p==='S')return'https://s.shopee.ph/an_redir?origin_link='+u+'&affiliate_id='+(AFF.s||'YOUR_SHOPEE_ID')+'&sub_id=sulit';
+ if(x.p==='L')return'https://invol.co/aff_m?offer_id=LAZADA_PH&aff_id='+(AFF.l||'YOUR_INVOLVE_ID')+'&source=deeplink_generator&url='+u;
+ return'https://shop.tiktok.com/view/product/'+x.id.slice(1)+'?aff_creator='+(AFF.t||'YOUR_TIKTOK_ID');
+}
+let gid=0;
+function art(cat,col){
+ const g='g'+(++gid),dk=col!=='white',a=col==='blue'?['#6d8cff','#2f4fd6']:dk?['#4a4f66','#15161f']:['#ffffff','#cfd3e6'],s=dk?'rgba(0,0,0,.35)':'#aab0cc',hi='rgba(255,255,255,'+(dk?.3:.9)+')';
+ const defs='<defs><linearGradient id="'+g+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+a[0]+'"/><stop offset="1" stop-color="'+a[1]+'"/></linearGradient><linearGradient id="'+g+'r" x1="0" x2="1"><stop offset="0" stop-color="#7ce0ff"/><stop offset=".5" stop-color="#c79bff"/><stop offset="1" stop-color="#ffb36b"/></linearGradient></defs>';
+ let b;
+ if(cat==='mouse')b='<path d="M110 18c34 0 54 26 54 66v48c0 38-24 60-54 60s-54-22-54-60V84c0-40 20-66 54-66z" fill="url(#'+g+')" stroke="'+s+'" stroke-width="3"/><path d="M110 20v62M57 84h106" stroke="'+s+'" stroke-width="3" fill="none"/><rect x="102" y="38" width="16" height="28" rx="8" fill="#20243d"/><path d="M60 150c8 26 28 40 50 40s42-14 50-40" stroke="url(#'+g+'r)" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M72 44c8-14 20-22 34-24" stroke="'+hi+'" stroke-width="8" fill="none" stroke-linecap="round"/>';
+ else if(cat==='buds')b='<path d="M48 110h124v46a34 34 0 0 1-34 34H82a34 34 0 0 1-34-34z" fill="url(#'+g+')" stroke="'+s+'" stroke-width="3"/><path d="M52 104c0-34 26-58 58-58s58 24 58 58z" fill="url(#'+g+')" stroke="'+s+'" stroke-width="3" transform="rotate(-14 52 104)"/><circle cx="88" cy="108" r="17" fill="'+(dk?'#2a2f4c':'#fff')+'" stroke="'+s+'" stroke-width="3"/><circle cx="132" cy="108" r="17" fill="'+(dk?'#2a2f4c':'#fff')+'" stroke="'+s+'" stroke-width="3"/><circle cx="110" cy="166" r="5" fill="#5fe39a"/><path d="M64 136c0 14 6 24 18 30" stroke="'+hi+'" stroke-width="8" fill="none" stroke-linecap="round"/>';
+ else b='<rect x="62" y="12" width="96" height="186" rx="24" fill="url(#'+g+')" stroke="'+s+'" stroke-width="3"/><rect x="80" y="122" width="60" height="32" rx="8" fill="#10291f"/><text x="110" y="145" font-size="18" text-anchor="middle" fill="#6dffae" font-family="monospace" font-weight="700">88%</text><circle cx="110" cy="174" r="6" fill="url(#'+g+'r)"/><path d="M76 34v74" stroke="'+hi+'" stroke-width="8" stroke-linecap="round"/>';
+ return'<svg viewBox="0 0 220 210" aria-hidden="true">'+defs+b+'</svg>';
+}
+const DECO='<svg class="deco" viewBox="0 0 260 200" aria-hidden="true" fill="none" stroke="#fff" stroke-width="1.5"><rect x="60" y="40" width="150" height="100" rx="14" transform="rotate(-12 135 90)"/><rect x="80" y="60" width="150" height="100" rx="14" transform="rotate(-4 155 110)"/><rect x="100" y="80" width="150" height="100" rx="14" transform="rotate(6 175 130)"/></svg>';
+
+/* state */
+let cur=null;
+const S={tier:null,sort:'fin',hide:false};
+let WATCH=load('sulit.watch',[]);
+const TIERS=[['same','Exact','Same brand, model and variant.'],['likely','Variants','Close match: check the color, specs or freebies.'],['similar','Alternatives','Different products of the same kind at a similar price.']];
+
+function resolve(v){
+ v=v.trim();if(!v)return{err:'Paste a product link or type a product name first.'};
+ const demo=DEMOS.find(d=>d.u===v);
+ if(demo)return{src:byId[demo.src],link:1};
+ let q=v,plat=null;
+ if(/^https?:\/\//i.test(v)||/\.(ph|com)\//i.test(v)){
+  let u;try{u=new URL(/^https?:/i.test(v)?v:'https://'+v)}catch(e){return{err:"That link doesn't look complete. Copy it again from the app and paste it here."}}
+  const h=u.hostname;
+  plat=/shopee/.test(h)?'S':/lazada/.test(h)?'L':/tiktok/.test(h)?'T':null;
+  if(!plat)return{err:'Only Shopee, Lazada and TikTok Shop links work for now.'};
+  const m=plat==='S'?u.pathname.match(/^\/(.+?)-i\.\d+\.\d+/):plat==='L'?u.pathname.match(/\/products\/(.+?)-i\d+/):null;
+  if(!m)return{err:'Sulit can\'t read this kind of '+P[plat].n+' link yet. Type the product name instead, for example "logitech g102".'};
+  q=decodeURIComponent(m[1]).replace(/[-_]+/g,' ');
+ }
+ const qi=info(q),cat=catOf(q)||(qi.brand?(D.find(x=>info(x.t).brand===qi.brand)||{}).cat:null);
+ if(!cat)return{err:'No sample listings for that yet. The preview covers gaming mice, earbuds and power banks.'};
+ const same=plat&&D.filter(x=>x.p===plat&&x.cat===cat).map(x=>({x,m:match(qi,info(x.t))})).filter(o=>o.m.tier==='same').sort((a,b)=>b.m.score-a.m.score)[0];
+ if(same)return{src:same.x,link:1};
+ return{src:{id:'q',p:plat,t:q,cat,price:null,col:'black'}};
+}
+const legit=o=>o.tr.lv!=='bad';
+function compute(src){
+ const si=info(src.t);
+ const list=D.filter(x=>x.id!==src.id&&x.cat===src.cat).map(x=>({x,...match(si,info(x.t))}));
+ const close=list.filter(o=>o.tier!=='similar').map(o=>o.x.price);
+ if(src.price)close.push(src.price);
+ const ref=median(close)||null;
+ for(const o of list){o.tr=trust(o.x,ref);Object.assign(o,deal(o.x));}
+ const lo=(src.price||ref||0)*.3,hi=(src.price||ref||1e9)*3;
+ const kp=new Set(list.filter(o=>o.tier==='similar'&&o.x.price>=lo&&o.x.price<=hi).sort((a,b)=>b.tr.s-a.tr.s).slice(0,5));
+ const c={src,ref,list:list.filter(o=>o.tier!=='similar'||kp.has(o))};
+ const pool=c.list.filter(o=>o.tier==='same'&&legit(o));
+ c.ranked=(pool.length?pool:c.list.filter(o=>o.tier==='likely'&&legit(o))).sort((a,b)=>a.fin-b.fin);
+ c.best=c.ranked[0]||null;
+ if(src.price){c.sd=deal(src);c.stt=trust(src,ref);}
+ c.per=['S','L','T'].map(p=>{const v=c.list.filter(o=>o.x.p===p&&o.tier!=='similar'&&legit(o)).map(o=>o.fin);if(src.price&&src.p===p)v.push(c.sd.fin);return{p,v:v.length?Math.min(...v):null,n:c.list.filter(o=>o.x.p===p&&o.tier!=='similar').length+(src.price&&src.p===p?1:0)}});
+ return c;
+}
+
+function show(view){
+ $('home').hidden=view!=='home';$('results').hidden=view!=='results';
+ $('navHome').setAttribute('aria-current',view==='home'?'page':'false');
+ scrollTo({top:0,behavior:'auto'});
+}
+function run(v,errEl){
+ const r=resolve(v),e=$(errEl||'err');
+ e.hidden=!r.err;e.innerHTML=r.err?ic('alert')+'<span>'+esc(r.err)+'</span>':'';
+ if(r.err)return false;
+ $('err').hidden=true;$('err2').hidden=true;
+ cur=compute(r.src);
+ S.tier=['same','likely','similar'].find(t=>cur.list.some(o=>o.tier===t))||'same';
+ $('q2').value='';
+ show('results');drawResults();$('results').focus({preventScroll:true});
+ return true;
+}
+
+/* rings */
+function ring(title,frac,center,sub,color){
+ const C=2*Math.PI*42,off=C*(1-clamp(frac,0,1));
+ return'<div class="ring"><h3>'+title+'</h3><svg viewBox="0 0 108 108" role="img" aria-label="'+esc(title+': '+center+' '+sub)+'"><circle cx="54" cy="54" r="42" fill="none" stroke="var(--bg)" stroke-width="11"/><circle class="f" cx="54" cy="54" r="42" fill="none" stroke="'+color+'" stroke-width="11" stroke-linecap="round" stroke-dasharray="'+C.toFixed(1)+'" stroke-dashoffset="'+(RM.matches?off:C).toFixed(1)+'" data-off="'+off.toFixed(1)+'" transform="rotate(-90 54 54)"/><text x="54" y="61" text-anchor="middle">'+esc(center)+'</text></svg><small>'+esc(sub)+'</small></div>';
+}
+const lvColor={good:'#3fbf86',mid:'#f0b13c',bad:'#e8616a'};
+
+function drawResults(){
+ const {src,best,sd,stt}=cur;
+ $('rName').textContent=shortName(src.t);
+ $('rSub').innerHTML=src.price?st_(src.p)+'<span>·</span><span>'+esc(src.shop)+'</span><span>·</span><span class="num">'+peso(src.price)+(src.ship?' + '+peso(src.ship)+' shipping':'')+'</span>':'<span>Searched by name'+(src.p?' from a '+P[src.p].n+' link':'')+'</span>';
+
+ // legit check
+ const subj=src.price?{x:src,tr:stt,fin:sd.fin}:best;
+ let legitH='';
+ if(subj){
+  const x=subj.x,t=subj.tr;
+  const prices=[...cur.list.filter(o=>o.tier!=='similar'&&legit(o)).map(o=>o.fin)];
+  if(src.price&&t.lv!=='bad')prices.push(sd.fin);
+  const all=[...new Set(prices)].sort((a,b)=>a-b),rank=all.indexOf(subj.fin)+1||all.length,n=all.length;
+  const diff=best&&src.price?sd.fin-best.fin:0;
+  let vc,vt;
+  if(t.lv==='bad'){vc='bad';vt='Risky seller. Price or shop history doesn\'t add up. '+(best?'Buy from '+best.x.shop+' instead.':'')}
+  else if(src.price&&diff>0){vc=t.lv==='good'?'good':'mid';vt=(t.lv==='good'?'This seller looks legit':'This seller is probably fine')+', but you can pay '+peso(diff)+' less from a trusted seller on '+P[best.x.p].n+'.'}
+  else if(src.price){vc=t.lv;vt=t.lv==='good'?'Legit seller, and this is already the best price we found.':'Best price we found, but read a few recent reviews first.'}
+  else{vc='good';vt='Showing the legit check for the best deal we found.'}
+  legitH='<div class="hd"><h2 id="legitH">Legit check</h2><small>'+(src.price?'For the link you pasted':'For the best deal')+' · '+esc(x.shop)+'</small></div><div class="rings">'
+   +ring('Seller trust',t.s/100,String(t.s),t.label,lvColor[t.lv])
+   +ring('Rating',x.r/5,x.r.toFixed(1),kf(x.rev)+' reviews','#8e8ff0')
+   +ring('Price rank',n?(n-rank+1)/n:0,'#'+rank,'of '+n+' legit prices',rank===1?'#3fbf86':'#f0b13c')
+   +'</div><div class="verdict '+vc+'">'+ic(vc==='good'?'ok':'warn')+'<span>'+esc(vt)+'</span></div>';
+ }else legitH='<h2 id="legitH">Legit check</h2><p class="empty">No listing to check.</p>';
+ $('legit').innerHTML=legitH;
+
+ // best card
+ if(best){
+  const diff=src.price?sd.fin-best.fin:0;
+  $('bestCard').innerHTML='<p class="k">Cheapest legit deal</p>'+(diff>0?'<span class="save">save '+peso(diff)+'</span>':src.price?'<span class="save">already the best</span>':'')+'<div class="big num">'+peso(best.fin)+'</div><p class="who">'+st(best.x.p)+P[best.x.p].n+' · '+esc(best.x.shop)+'</p><p class="who" style="font-size:13px;color:#a9a9b8">'+(best.cp?'Includes '+esc(best.cp.d)+' · ':'')+best.tr.label+' seller, '+best.tr.s+'/100</p><div class="acts"><a class="bp" href="'+esc(searchUrl(best.x))+'" target="_blank" rel="noopener">View deal</a><button class="bp o" type="button" data-copy="'+best.x.id+'">'+ic('copy')+'Copy link</button></div>'+DECO;
+ }else $('bestCard').innerHTML='<p class="k">Cheapest legit deal</p><div class="big" style="font-size:26px">No trusted match</div><p class="who">Check the alternatives in the table below.</p>'+DECO;
+
+ // stores
+ const vals=cur.per.filter(r=>r.v!=null).map(r=>r.v),mn=Math.min(...vals);
+ $('stores').innerHTML=cur.per.map(r=>'<div class="sc"><div class="t"><span>'+st(r.p)+P[r.p].n+'</span><small>'+r.n+' match'+(r.n===1?'':'es')+'</small></div>'+(r.v!=null?'<b class="num">'+peso(r.v)+'</b><span class="d '+(r.v===mn?'lo">Lowest of the three':'hi">+'+peso(r.v-mn)+' more')+'</span>':'<b style="font-size:17px">No legit match</b><span class="d hi">Only risky or no listings</span>')+'</div>').join('');
+
+ drawRows();
+ if(!RM.matches)requestAnimationFrame(()=>requestAnimationFrame(()=>{for(const c of document.querySelectorAll('.ring circle.f'))c.style.strokeDashoffset=c.dataset.off;}));
+}
+const st_=p=>st(p)+'<span>'+P[p].n+'</span>';
+
+function drawRows(){
+ const vis=o=>!(S.hide&&o.tr.lv==='bad');
+ $('tier').innerHTML=TIERS.map(([k,l])=>'<option value="'+k+'"'+(S.tier===k?' selected':'')+'>'+l+' · '+cur.list.filter(o=>o.tier===k&&vis(o)).length+'</option>').join('');
+ $('note').textContent=TIERS.find(t=>t[0]===S.tier)[2];
+ const risky=o=>o.tr.lv==='bad'?1:0;
+ const by=S.sort==='trust'?(a,b)=>b.tr.s-a.tr.s||a.fin-b.fin:(a,b)=>risky(a)-risky(b)||a.fin-b.fin;
+ const items=cur.list.filter(o=>o.tier===S.tier&&vis(o)).sort(by);
+ $('rows').innerHTML=items.length?items.map(o=>{
+  const x=o.x,t=o.tr,isB=o===cur.best,w=WATCH.includes(x.id),wid='why-'+x.id;
+  const tags=(isB?'<span class="tag2 g">Best deal</span>':'')+(x.mall?'<span class="tag2">Mall</span>':'')+(t.cheap?'<span class="tag2 w">Too cheap</span>':'')+o.notes.map(n=>'<span class="tag2">'+esc(n)+'</span>').join('');
+  return'<div class="row'+(isB?' best':'')+(t.lv==='bad'?' risky':'')+'"><div class="prod"><div class="th">'+art(x.cat,x.col)+'</div><div style="min-width:0"><b title="'+esc(x.t)+'">'+esc(x.t)+'</b><small>'+st(x.p)+esc(x.shop)+' · '+kf(x.sold)+' sold '+tags+'</small></div></div>'
+   +'<div class="cell c1">'+(x.was>x.price?'<s class="num">'+peso(x.was)+'</s>':'')+'<b class="num">'+peso(x.price)+'</b><span class="sh2">'+(x.ship?'+'+peso(x.ship)+' ship':'Free ship')+'</span></div>'
+   +'<div class="cell c2"><b class="num">'+peso(o.fin)+'</b>'+(o.cp?'<span class="v">−'+peso(o.cp.v)+' voucher</span>':'')+'</div>'
+   +'<div class="cell c3"><button class="tp '+t.lv+'" type="button" aria-expanded="false" aria-controls="'+wid+'">'+ic(t.lv==='good'?'ok':'warn')+t.label+' · '+t.s+ic('down','ch')+'</button></div>'
+   +'<div class="ra"><button class="ib" type="button" data-watch="'+x.id+'" aria-pressed="'+w+'" aria-label="Watch price">'+ic('star')+'</button><button class="ib" type="button" data-copy="'+x.id+'" aria-label="Copy affiliate link">'+ic('copy')+'</button><a class="bp" href="'+esc(searchUrl(x))+'" target="_blank" rel="noopener">View</a></div>'
+   +'<div class="why" id="'+wid+'" hidden><ul>'+t.r.map(([g,s])=>'<li class="'+(g?'p':'n')+'">'+ic(g?'check':'xc')+'<span>'+esc(s)+'</span></li>').join('')+'</ul><div class="aff">Affiliate link<code>'+esc(affUrl(x))+'</code></div></div></div>';
+ }).join(''):'<p class="empty">Nothing here with the current filters.</p>';
+}
+
+/* home */
+function drawHome(){
+ $('picks').innerHTML=PICKS.map(id=>{const x=byId[id],pct=Math.round((1-x.price/x.was)*100);
+  return'<button class="pk" type="button" data-q="'+esc(shortName(x.t))+'" aria-label="Compare '+esc(shortName(x.t))+', '+peso(x.price)+' on '+P[x.p].n+'"><div class="t"><div><h3>'+esc(shortName(x.t))+'</h3><small>'+P[x.p].n+' · '+esc(x.shop)+'</small></div>'+st(x.p)+'</div><div class="pr num">'+peso(x.price)+'<s>'+peso(x.was)+'</s></div><div class="b"><span class="box">'+art(x.cat,x.col)+'</span><span class="off">−'+pct+'%</span></div></button>'}).join('');
+}
+const WORDS=['on Shopee.','on Lazada.','on TikTok Shop.','legit sellers only.'];
+let wi=0,ci=0,del=false,tw;
+function type(){
+ const el=$('typed'),w=WORDS[wi];
+ if(RM.matches){el.textContent='on Shopee, Lazada & TikTok.';return;}
+ ci+=del?-1:1;el.textContent=w.slice(0,ci);
+ let d=del?40:85;
+ if(!del&&ci===w.length){del=true;d=1600;}else if(del&&ci===0){del=false;wi=(wi+1)%WORDS.length;d=300;}
+ tw=setTimeout(type,d);
+}
+
+/* events */
+let tt;
+function toast(m){const t=$('toast');t.innerHTML=ic('check')+esc(m);t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),1900);}
+async function copy(id){try{await navigator.clipboard.writeText(affUrl(byId[id]));toast('Affiliate link copied');}catch(e){toast('Copy blocked. Open the legit check to copy it');}}
+const openD=d=>{try{d.showModal()}catch(e){d.setAttribute('open','')}};
+const closeD=d=>{try{d.close()}catch(e){d.removeAttribute('open')}};
+
+$('tries').insertAdjacentHTML('beforeend',DEMOS.map(d=>'<button class="chip" type="button" data-u="'+esc(d.u)+'">'+esc(d.l)+'</button>').join(''));
+$('f').addEventListener('submit',e=>{e.preventDefault();run($('q').value);});
+$('f2').addEventListener('submit',e=>{e.preventDefault();if(run($('q2').value,'err2'))$('q').value='';});
+$('tier').addEventListener('change',()=>{S.tier=$('tier').value;drawRows();});
+$('sort').addEventListener('change',()=>{S.sort=$('sort').value;drawRows();});
+$('hide').addEventListener('change',()=>{S.hide=$('hide').checked;drawRows();});
+$('navHow').addEventListener('click',()=>openD($('dHow')));$('footHow').addEventListener('click',()=>openD($('dHow')));
+$('promoBtn').addEventListener('click',()=>{scrollTo({top:0,behavior:RM.matches?'auto':'smooth'});$('q').focus({preventScroll:true});});
+for(const d of document.querySelectorAll('dialog'))d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-close]'))closeD(d);});
+document.addEventListener('click',e=>{
+ const t=e.target;let b;
+ if(t.closest('[data-home]')){show('home');return;}
+ if((b=t.closest('[data-u]'))){$('q').value=b.dataset.u;run(b.dataset.u);return;}
+ if((b=t.closest('[data-q]'))){$('q').value=b.dataset.q;run(b.dataset.q);return;}
+ if((b=t.closest('[data-copy]'))){copy(b.dataset.copy);return;}
+ if((b=t.closest('[data-watch]'))){const id=b.dataset.watch,on=WATCH.includes(id);WATCH=on?WATCH.filter(x=>x!==id):[...WATCH,id];keep('sulit.watch',WATCH);b.setAttribute('aria-pressed',String(!on));toast(on?'Stopped watching':'Watching this price');return;}
+ if((b=t.closest('.tp'))){const w=$(b.getAttribute('aria-controls')),o=b.getAttribute('aria-expanded')==='true';b.setAttribute('aria-expanded',String(!o));w.hidden=o;}
+});
+$('factors').innerHTML=FACT.map(([n,v])=>'<div class="frow'+(v<0?' n':'')+'"><span>'+n+'</span><div class="track"><i style="width:'+Math.abs(v)/35*100+'%"></i></div><span class="v num">'+(v>0?'+':'−')+Math.abs(v)+'</span></div>').join('');
+
+drawHome();type();
+const h=window.claude&&window.claude.hot;
+if(h)h.snapshot(()=>({q:$('q').value,view:$('results').hidden?'home':'results',sort:S.sort,hide:S.hide}));
+const start=d=>{d=d||{};if(d.q)$('q').value=d.q;if(d.sort){S.sort=d.sort;$('sort').value=d.sort;}S.hide=!!d.hide;$('hide').checked=S.hide;if(d.view==='results'&&d.q)run(d.q);};
+h&&h.ready?h.ready(start):start(h&&h.data);
+}
+</script>
+</body>
+</html>
