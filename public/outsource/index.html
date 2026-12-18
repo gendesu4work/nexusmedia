@@ -11,7 +11,7 @@
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon-96x96.png" type="image/png" sizes="96x96">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#ffffff" id="tc">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Nexus Media">
 <meta property="og:url" content="https://nexusmediaph.com/outsource/">
@@ -66,7 +66,17 @@
   :root{
     --blue:#00A3FF; --blue-deep:#0064CC; --blue-soft:#E8F5FF; --line:#D3E4F2;
     --ink:#0B1B2B; --muted:#4A5B6C; --bg:#fff; --bg-alt:#F4F9FD; --navy:#0B1F38;
+    --surface:#fff; --link:#0064CC; --tint:#CDE9FF;
   }
+  [data-theme=dark]{
+    color-scheme:dark;
+    --blue-deep:#0F6BD6; --blue-soft:#12283F; --line:#28405A; --ink:#EAF2FA; --muted:#A9BBCD;
+    --bg:#0A1420; --bg-alt:#0E1B2A; --navy:#0D2440; --surface:#122232; --link:#7CCBFF; --tint:#1F4A73;
+  }
+  [data-theme=dark] .brand img{filter:invert(1) hue-rotate(180deg);mix-blend-mode:screen}
+  [data-theme=dark] .btn-line{border-color:#4A6784}
+  [data-theme=dark] .btn-main:hover{background:#2A7FE3}
+  [data-theme=dark] .funnel li:last-child{--c:#21466F!important}
   *{box-sizing:border-box;margin:0;padding:0}
   html{scroll-behavior:smooth;scroll-padding-top:68px}
   body{font:400 1.0625rem/1.6 Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
@@ -74,38 +84,45 @@
   a{color:inherit;text-decoration:none}
   img,svg{display:block;max-width:100%}
   ul,ol{list-style:none}
-  :focus-visible{outline:3px solid var(--blue-deep);outline-offset:3px;border-radius:6px}
+  :focus-visible{outline:3px solid var(--link);outline-offset:3px;border-radius:6px}
   .wrap{width:min(1120px,100% - 40px);margin-inline:auto}
   .skip{position:absolute;left:-999px}
-  .skip:focus{left:12px;top:12px;z-index:99;background:#fff;padding:12px 16px}
+  .skip:focus{left:12px;top:12px;z-index:99;background:var(--surface);padding:12px 16px}
   .btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:12px 24px;border-radius:12px;border:1.5px solid transparent;font:600 1rem/1.2 Inter,sans-serif;cursor:pointer;transition:background .2s,border-color .2s}
   .btn-main{background:var(--blue-deep);color:#fff}
   .btn-main:hover{background:#004FA3}
-  .btn-line{border-color:#A9C3D9;background:#fff}
-  .btn-line:hover{border-color:var(--blue-deep)}
+  .btn-line{border-color:#A9C3D9;background:var(--surface)}
+  .btn-line:hover{border-color:var(--link)}
   .btn[disabled]{opacity:.65;cursor:wait}
-  .text-link{color:var(--blue-deep);font-weight:600;text-decoration:underline;text-underline-offset:4px;display:inline-block;padding:10px 0}
+  .text-link{color:var(--link);font-weight:600;text-decoration:underline;text-underline-offset:4px;display:inline-block;padding:10px 0}
 
-  .top{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line)}
+  .top{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}
   .top .wrap{display:flex;align-items:center;justify-content:space-between;gap:20px;height:68px}
   .brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:1.08rem;letter-spacing:.03em;white-space:nowrap}
-  .brand b{color:var(--blue-deep)}
+  .brand b{color:var(--link)}
+  .tools{display:flex;align-items:center;gap:10px}
+  .mode{display:grid;place-items:center;width:44px;height:44px;flex:none;border:1.5px solid var(--line);border-radius:12px;background:none;color:var(--ink);cursor:pointer;transition:border-color .2s}
+  .mode:hover{border-color:var(--link)}
+  .mode svg{width:20px;height:20px}
+  .mode .sun,[data-theme=dark] .mode .moon{display:none}
+  [data-theme=dark] .mode .sun{display:block}
+  html:not(.js) .mode{display:none}
   .top ul{display:flex;gap:4px}
   .top li a{display:block;padding:11px 13px;border-radius:9px;font-size:.95rem;font-weight:500;color:var(--muted);transition:background .2s,color .2s}
   .top li a:hover{color:var(--ink)}
-  .top li a[aria-current]{background:var(--blue-soft);color:var(--blue-deep)}
+  .top li a[aria-current]{background:var(--blue-soft);color:var(--link)}
   .top .btn{min-height:44px;padding:8px 18px;font-size:.95rem;white-space:nowrap}
 
   .hero{padding:72px 0 64px;text-align:center}
   .hero{position:relative;overflow:hidden}
   .hero .wrap{position:relative}
   #net{position:absolute;inset:0;width:100%;height:100%;-webkit-mask:radial-gradient(ellipse 46% 44% at 50% 36%,rgba(0,0,0,.1) 60%,#000 100%);mask:radial-gradient(ellipse 46% 44% at 50% 36%,rgba(0,0,0,.1) 60%,#000 100%)}
-  .pails b,.pails span,.hint{text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 6px #fff,0 0 6px #fff}
+  .pails b,.pails span,.hint{text-shadow:0 0 3px var(--bg),0 0 3px var(--bg),0 0 6px var(--bg),0 0 6px var(--bg)}
   .hint{margin-top:30px;font-size:.92rem;color:var(--muted)}
   @media (hover:none){.hint{display:none}}
   .hero h1{font-size:clamp(2.3rem,5.4vw,4rem);font-weight:700;letter-spacing:-.035em}
   .hero h1 span{display:block}
-  .hero h1 em{font-style:normal;color:var(--blue-deep)}
+  .hero h1 em{font-style:normal;color:var(--link)}
   .hero .lead{max-width:56ch;margin:22px auto 30px;font-size:1.17rem;color:var(--muted);text-wrap:pretty}
   .acts{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
   .free{margin-top:16px;font-size:.97rem;color:var(--muted)}
@@ -135,14 +152,14 @@
   .say p{margin-top:16px;color:var(--muted);max-width:52ch;text-wrap:pretty}
   .say .text-link{margin-top:10px}
   h3{font-size:1.16rem;font-weight:600}
-  .box{background:#fff;border:1px solid var(--line);border-radius:18px;padding:28px}
+  .box{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:28px}
   .note{font-size:.92rem;color:var(--muted)}
 
   button{font:inherit;color:inherit;cursor:pointer}
-  .svc{border:1px solid var(--line);border-radius:18px;background:#fff;overflow:hidden}
+  .svc{border:1px solid var(--line);border-radius:18px;background:var(--surface);overflow:hidden}
   .picks{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border-bottom:1px solid var(--line)}
-  .picks button{display:flex;align-items:center;gap:12px;min-height:64px;padding:14px 20px;border:0;background:#fff;font:600 1.04rem/1.2 "Space Grotesk",sans-serif;text-align:left;transition:background .2s,color .2s}
-  .picks svg{width:26px;height:26px;flex:none;color:var(--blue-deep)}
+  .picks button{display:flex;align-items:center;gap:12px;min-height:64px;padding:14px 20px;border:0;background:var(--surface);font:600 1.04rem/1.2 "Space Grotesk",sans-serif;text-align:left;transition:background .2s,color .2s}
+  .picks svg{width:26px;height:26px;flex:none;color:var(--link)}
   .picks button:hover{background:var(--bg-alt)}
   .picks button[aria-pressed=true]{background:var(--blue-deep);color:#fff}
   .picks button[aria-pressed=true] svg{color:#fff}
@@ -152,13 +169,13 @@
   .demo.on{display:block}
   .demo p{margin-top:16px;color:var(--muted)}
   .stage{height:210px;border-radius:12px;background:var(--bg-alt);position:relative;overflow:hidden}
-  .win{position:absolute;inset:22px 12% 0;background:#fff;border:1px solid var(--line);border-bottom:0;border-radius:10px 10px 0 0;padding:34px 18px 0;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-content:start}
+  .win{position:absolute;inset:22px 12% 0;background:var(--surface);border:1px solid var(--line);border-bottom:0;border-radius:10px 10px 0 0;padding:34px 18px 0;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-content:start}
   .win::before{content:"";position:absolute;left:14px;top:12px;width:8px;height:8px;border-radius:50%;background:#A9C3D9;box-shadow:14px 0 #A9C3D9,28px 0 #A9C3D9}
   .win>*{border-radius:6px;animation:pop .45s cubic-bezier(.2,.7,.2,1) both}
   .win u{grid-column:1/-1;height:18px;width:70%;background:var(--ink)}
   .win b{grid-column:1/-1;height:10px;width:50%;background:var(--line);animation-delay:.2s}
   .win em{grid-column:1/-1;height:24px;width:92px;background:var(--blue-deep);animation-delay:.4s}
-  .win span{height:64px;background:#CDE9FF;animation-delay:.6s}
+  .win span{height:64px;background:var(--tint);animation-delay:.6s}
   .win span:nth-of-type(2){animation-delay:.75s}.win span:nth-of-type(3){animation-delay:.9s}
   @keyframes pop{from{opacity:0;transform:translateY(14px)}}
   .d-vid{padding:38px 20px;display:grid;gap:12px;align-content:center}
@@ -189,17 +206,17 @@
   .ads i{height:26px}
   .ads li:first-child i{background:#9DB4C8}
 
-  #budget{width:100%;min-height:44px;margin-top:8px;padding:0;border:0;background:none;accent-color:var(--blue-deep);cursor:pointer}
+  #budget{width:100%;min-height:44px;margin-top:8px;padding:0;border:0;background:none;accent-color:var(--link);cursor:pointer}
   .ads i{transition:width .25s}
   .walk{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:26px;align-items:center}
   .funnel{display:grid;gap:13px;justify-items:center}
   .funnel li{width:var(--w)}
   .funnel button{display:block;width:100%;min-height:78px;padding:12px;border:0;border-radius:12px;background:var(--c);color:var(--t,#fff);text-align:center;transition:transform .2s,box-shadow .2s}
   .funnel button:hover{transform:translateY(-2px)}
-  .funnel button[aria-pressed=true]{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--blue)}
+  .funnel button[aria-pressed=true]{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--blue)}
   .funnel b{display:block;font:600 1.08rem/1.2 "Space Grotesk",sans-serif}
   .funnel span{display:block;font-size:.92rem;line-height:1.35;margin-top:3px}
-  .phone{position:relative;height:380px;border:8px solid var(--ink);border-radius:30px;background:#fff;overflow:hidden}
+  .phone{position:relative;height:380px;border:8px solid var(--ink);border-radius:30px;background:var(--surface);overflow:hidden}
   .scr{position:absolute;inset:0;padding:26px 16px;display:flex;flex-direction:column;gap:12px;justify-content:center;opacity:0;transform:translateY(24px);transition:opacity .3s,transform .3s}
   .scr.on{opacity:1;transform:none}
   .scr b{font:600 1.1rem/1.2 "Space Grotesk",sans-serif}
@@ -207,7 +224,7 @@
   .scr u{height:9px;border-radius:4px;background:var(--line)}
   .vid{height:170px;border-radius:12px;background:var(--blue-deep);display:grid;place-items:center}
   .vid svg{width:52px}
-  .pic{height:110px;border-radius:12px;background:#CDE9FF}
+  .pic{height:110px;border-radius:12px;background:var(--tint)}
   .cta{padding:14px;border-radius:10px;background:var(--blue-deep);color:#fff;font-weight:600;text-align:center}
   .on .cta{animation:press .5s .5s 2}
   @keyframes press{50%{transform:scale(.94)}}
@@ -225,7 +242,7 @@
 
   .money{display:grid;gap:14px}
   .money li{display:grid;grid-template-columns:48px 1fr;gap:18px;align-items:start}
-  .money svg{width:48px;height:48px;padding:12px;border-radius:12px;background:var(--blue-soft);color:var(--blue-deep)}
+  .money svg{width:48px;height:48px;padding:12px;border-radius:12px;background:var(--blue-soft);color:var(--link)}
   .money p{margin-top:4px;color:var(--muted);font-size:1rem;line-height:1.5}
 
   .faq{padding:84px 0}
@@ -235,16 +252,16 @@
   details:last-child{border-bottom:1px solid var(--line)}
   summary{cursor:pointer;font-weight:600;padding:19px 36px 19px 0;list-style:none;position:relative}
   summary::-webkit-details-marker{display:none}
-  summary::after{content:"";position:absolute;right:8px;top:24px;width:9px;height:9px;border:solid var(--blue-deep);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s}
+  summary::after{content:"";position:absolute;right:8px;top:24px;width:9px;height:9px;border:solid var(--link);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s}
   details[open] summary::after{transform:translateY(5px) rotate(225deg)}
   details p{padding:0 36px 20px 0;color:var(--muted)}
-  details p a{color:var(--blue-deep);text-decoration:underline}
+  details p a{color:var(--link);text-decoration:underline}
 
   #contact{background:var(--blue-soft);padding:88px 0}
   #contact .two{align-items:start}
   form{display:grid;gap:18px}
   label{display:grid;gap:7px;font-weight:600;font-size:.97rem}
-  input,select,textarea{width:100%;min-height:50px;padding:12px 14px;border:1.5px solid #74899C;border-radius:10px;background:#fff;color:var(--ink);font:400 1rem/1.4 Inter,sans-serif}
+  input,select,textarea{width:100%;min-height:50px;padding:12px 14px;border:1.5px solid #74899C;border-radius:10px;background:var(--surface);color:var(--ink);font:400 1rem/1.4 Inter,sans-serif}
   textarea{resize:vertical}
   .sent{font-weight:500}
   .sent:empty{display:none}
@@ -252,7 +269,7 @@
   footer .wrap{display:grid;gap:10px}
   footer nav{display:flex;flex-wrap:wrap;gap:0 22px}
   footer nav a{padding:10px 0}
-  footer nav a:hover{color:var(--blue-deep)}
+  footer nav a:hover{color:var(--link)}
 
   @media (max-width:940px){
     .top ul{display:none}
@@ -276,14 +293,24 @@
     .cases li{grid-template-columns:1fr;gap:6px}
     .faq,#contact{padding:64px 0}
   }
-  @media (max-width:360px){.top .wrap{gap:10px}.brand{font-size:.92rem;gap:6px}.top .btn{padding:8px 12px;font-size:.88rem}}
+  @media (max-width:480px){.top .wrap{gap:8px}.tools{gap:8px}.brand{font-size:.98rem;gap:7px}.top .btn{padding:8px 12px;font-size:.9rem}}
+  @media (max-width:400px){.brand{font-size:.88rem;gap:5px}.brand img{width:28px;height:28px}.top .btn{padding:8px 10px;font-size:.86rem}}
+  @media (max-width:360px){.brand span{display:none}}
   @media (prefers-reduced-motion:reduce){
     html{scroll-behavior:auto}
     *,*::before,*::after{animation:none!important;transition:none!important}
     .head{left:45%}
   }
 </style>
-<script>document.documentElement.classList.add("js")</script>
+<script>
+document.documentElement.classList.add('js');
+// Set the saved mode before the page paints, so there is no flash
+function setMode(dark){
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  document.getElementById('tc').content = dark ? '#0A1420' : '#ffffff';
+}
+try { setMode(localStorage.getItem('nx_mode') === 'dark'); } catch { setMode(false); }
+</script>
 <script src="/track.js" data-site="home" defer></script>
 </head>
 <body>
@@ -294,11 +321,17 @@
 </defs></svg>
 
 <header class="top"><div class="wrap">
-  <a href="/" class="brand"><img src="/logo.png" alt="" width="34" height="34"><span>NEXUS <b>MEDIA</b></span></a>
+  <a href="/" class="brand" aria-label="Nexus Media home"><img src="/logo.png" alt="" width="34" height="34"><span>NEXUS <b>MEDIA</b></span></a>
   <nav aria-label="The 5 buckets"><ul>
     <li><a href="#offer">Offer</a></li><li><a href="#marketing">Marketing</a></li><li><a href="#sales">Sales</a></li><li><a href="#delivery">Delivery</a></li><li><a href="#finance">Finance</a></li>
   </ul></nav>
-  <a href="#contact" class="btn btn-main">Share your idea</a>
+  <div class="tools">
+    <a href="#contact" class="btn btn-main">Share your idea</a>
+    <button type="button" class="mode" id="mode" aria-label="Dark mode" title="Dark mode" aria-pressed="false">
+      <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.500 14.500A8.500 8.500 0 0 1 9.500 3.500a8.500 8.500 0 1 0 11 11z"/></svg>
+      <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/></svg>
+    </button>
+  </div>
 </div></header>
 
 <main id="main">
@@ -460,6 +493,16 @@ function mark(){
 }
 addEventListener('scroll', mark, {passive:true}); mark();
 
+// Dark mode button
+const mode = document.getElementById('mode');
+const isDark = () => document.documentElement.dataset.theme === 'dark';
+mode.setAttribute('aria-pressed', isDark());
+mode.onclick = () => {
+  setMode(!isDark()); mode.setAttribute('aria-pressed', isDark());
+  try { localStorage.setItem('nx_mode', isDark() ? 'dark' : 'light'); } catch {}
+  dispatchEvent(new Event('modechange'));
+};
+
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const press = (group, on) => group.forEach(b => b.setAttribute('aria-pressed', b === on));
 
@@ -496,7 +539,7 @@ document.querySelectorAll('.rv').forEach(el => seen.observe(el));
 // Hero: network that follows the cursor. Click to add dots.
 (() => {
   const c = $('net'), x = c.getContext('2d'), hero = $('hero'), C = '0,163,255', mouse = {x:0, y:0, on:false};
-  let W, H, dots = [], live = false;
+  let W, H, dots = [], live = false, bg = '#fff';
   const dot = (px, py, burst) => { const a = Math.random()*6.28, v = burst ? 2 : .3; return {x:px, y:py, vx:Math.cos(a)*v, vy:Math.sin(a)*v, r:2+Math.random()*3, ring:Math.random()<.18}; };
   function size(){
     const d = Math.min(devicePixelRatio || 1, 2); W = c.clientWidth; H = c.clientHeight;
@@ -506,7 +549,7 @@ document.querySelectorAll('.rv').forEach(el => seen.observe(el));
     dots.length = n; draw();
   }
   function line(a, b, max, k, w){ const d = Math.hypot(a.x-b.x, a.y-b.y); if (d < max){ x.strokeStyle = `rgba(${C},${(1-d/max)*k})`; x.lineWidth = w; x.beginPath(); x.moveTo(a.x,a.y); x.lineTo(b.x,b.y); x.stroke(); } }
-  function ring(p, r, w){ x.fillStyle = '#fff'; x.strokeStyle = `rgb(${C})`; x.lineWidth = w; x.beginPath(); x.arc(p.x,p.y,r,0,7); x.fill(); x.stroke(); }
+  function ring(p, r, w){ x.fillStyle = bg; x.strokeStyle = `rgb(${C})`; x.lineWidth = w; x.beginPath(); x.arc(p.x,p.y,r,0,7); x.fill(); x.stroke(); }
   function draw(){
     x.clearRect(0,0,W,H);
     dots.forEach((a,i) => { for (let j=i+1;j<dots.length;j++) line(a, dots[j], 140, .4, 1.2); if (mouse.on) line(a, mouse, 190, .85, 1.6); });
@@ -522,7 +565,8 @@ document.querySelectorAll('.rv').forEach(el => seen.observe(el));
     }
     draw(); requestAnimationFrame(step);
   }
-  addEventListener('resize', size); size();
+  const paint = () => { bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(); draw(); };
+  addEventListener('resize', size); size(); paint(); addEventListener('modechange', paint);
   if (calm) return;
   const at = e => { const r = c.getBoundingClientRect(); mouse.x = e.clientX-r.left; mouse.y = e.clientY-r.top; };
   hero.addEventListener('pointermove', e => { if (e.pointerType === 'mouse'){ at(e); mouse.on = !e.target.closest('a'); } });
