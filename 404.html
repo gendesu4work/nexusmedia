@@ -51,8 +51,10 @@
       "itemListElement": [
         { "@type": "ListItem", "position": 1, "name": "Outsourcing", "url": "https://nexusmediaph.com/outsource/" },
         { "@type": "ListItem", "position": 2, "name": "POS System", "url": "https://nexusmediaph.com/pos/" },
-        { "@type": "ListItem", "position": 3, "name": "Blueprints", "url": "https://nexusmediaph.com/blueprints/" },
-        { "@type": "ListItem", "position": 4, "name": "Check My Parlay", "url": "https://checkmyparlay.com/" }
+        { "@type": "ListItem", "position": 3, "name": "Inventory System", "url": "https://nexusmediaph.com/inventory/" },
+        { "@type": "ListItem", "position": 4, "name": "Loyalty Cards", "url": "https://nexusmediaph.com/loyalty/" },
+        { "@type": "ListItem", "position": 5, "name": "Blueprints", "url": "https://nexusmediaph.com/blueprints/" },
+        { "@type": "ListItem", "position": 6, "name": "Check My Parlay", "url": "https://checkmyparlay.com/" }
       ]
     }
   ]
@@ -255,6 +257,8 @@
     <div class="nav-links">
       <a href="/outsource/">Outsourcing</a>
       <a href="/pos/">POS System</a>
+      <a href="/inventory/">Inventory</a>
+      <a href="/loyalty/">Loyalty</a>
       <a href="/blueprints/">Blueprints</a>
       <a href="/sulit/">Sulit</a>
       <a href="https://checkmyparlay.com/">Check My Parlay</a>
@@ -276,6 +280,16 @@
       <a class="prow" href="/pos/" data-key="pos">
         <span class="logo"><img src="/products/pos.svg" alt="" width="52" height="52"></span>
         <span class="pbody"><span class="pname"><b>POS System</b><span class="kind">Web app</span></span><span class="pdesc">Point of sale for Filipino food businesses. Cash, GCash and Maya, stock and profit. No monthly fee.</span></span>
+        <span class="go" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span>
+      </a>
+      <a class="prow" href="/inventory/" data-key="inv">
+        <span class="logo"><img src="/products/inventory.svg" alt="" width="52" height="52"></span>
+        <span class="pbody"><span class="pname"><b>Inventory System</b><span class="kind">Web app</span></span><span class="pdesc">Sales and stock for sari-sari stores, mini groceries and warehouses. Sell by piece or by case, utang and profit.</span></span>
+        <span class="go" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span>
+      </a>
+      <a class="prow" href="/loyalty/" data-key="loy">
+        <span class="logo"><img src="/products/loyalty.svg" alt="" width="52" height="52"></span>
+        <span class="pbody"><span class="pname"><b>Loyalty Cards</b><span class="kind">Web app</span></span><span class="pdesc">Digital stamp cards for coffee shops. Customers scan a QR code and collect stamps on their phone.</span></span>
         <span class="go" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span>
       </a>
       <a class="prow" href="/blueprints/" data-key="bp">
@@ -300,7 +314,7 @@
     </div>
 
     <div class="hub" id="hub">
-      <svg viewBox="0 0 600 600" role="img" aria-label="Nexus Media at the centre, connected to Outsourcing, POS System, Blueprints, Sulit and Check My Parlay">
+      <svg viewBox="0 0 600 600" role="img" aria-label="Nexus Media at the centre, connected to Outsourcing, POS System, Inventory System, Loyalty Cards, Blueprints, Sulit and Check My Parlay">
         <defs>
           <clipPath id="tileClip"><rect x="-32" y="-32" width="64" height="64" rx="16"/></clipPath>
         </defs>
@@ -349,13 +363,15 @@
   const C = 300, R = 212;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const products = [
-    {key:'out', name:'Outsourcing',     sub:'Agency',       img:'/products/outsourcing.svg',   href:'/outsource/',              a:-90},
-    {key:'pos', name:'POS System',      sub:'Web app',      img:'/products/pos.svg',           href:'/pos/',                      a:-30},
-    {key:'bp',  name:'Blueprints',      sub:'Windows apps', img:'/products/blueprints.svg',    href:'/blueprints/',               a:30},
-    {key:'sul', name:'Sulit',           sub:'Web app',      img:'/products/sulit.svg',         href:'/sulit/',                    a:90},
-    {key:'cmp', name:'Check My Parlay', sub:'Web app',      img:'/products/checkmyparlay.png', href:'https://checkmyparlay.com/', a:210},
+    {key:'out', name:'Outsourcing',      sub:'Agency',       img:'/products/outsourcing.svg',   href:'/outsource/',                a:-90},
+    {key:'pos', name:'POS System',       sub:'Web app',      img:'/products/pos.svg',           href:'/pos/',                      a:-45},
+    {key:'inv', name:'Inventory System', sub:'Web app',      img:'/products/inventory.svg',     href:'/inventory/',                a:0},
+    {key:'loy', name:'Loyalty Cards',    sub:'Web app',      img:'/products/loyalty.svg',       href:'/loyalty/',                  a:45},
+    {key:'bp',  name:'Blueprints',       sub:'Windows apps', img:'/products/blueprints.svg',    href:'/blueprints/',               a:90},
+    {key:'sul', name:'Sulit',            sub:'Web app',      img:'/products/sulit.svg',         href:'/sulit/',                    a:135},
+    {key:'cmp', name:'Check My Parlay',  sub:'Web app',      img:'/products/checkmyparlay.png', href:'https://checkmyparlay.com/', a:225},
   ];
-  const ghost = {a:150};
+  const ghost = {a:180};
   const el = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.appendChild(n); return n; };
   const wiresG = document.getElementById('wires'), nodesG = document.getElementById('nodes'), pkG = document.getElementById('packets'), core = document.getElementById('core');
   const pos = a => ({x: C + R*Math.cos(a*Math.PI/180), y: C + R*Math.sin(a*Math.PI/180)});
