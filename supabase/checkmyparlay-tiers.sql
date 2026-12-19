@@ -47,7 +47,8 @@ from public.profiles p
 where p.pro and p.paid_amount > 0
 on conflict (id) do nothing;
 
--- Sales counter for the nexusmediaph.com/visits dashboard: now one sale per payment (Standard, Pro or upgrade).
+-- Sales counter for the nexusmediaph.com/visits dashboard: now one sale per payment (Standard, Pro or upgrade),
+-- plus how many accounts are on each plan (plans) and payments of each kind (kinds).
 create or replace function public.sales_summary(p_token text, p_days int)
 returns jsonb
 language plpgsql security definer set search_path = '' as
@@ -75,6 +76,15 @@ begin
     'in_range',      (select count(*) from sales where at >= since),
     'revenue_total', (select coalesce(sum(amount), 0) from sales),
     'revenue_range', (select coalesce(sum(amount), 0) from sales where at >= since),
+    -- Accounts on each plan right now (Pro includes hand-granted ones), and payments of each kind.
+    'plans', jsonb_build_object(
+      'pro',      (select count(*) from public.profiles where pro),
+      'standard', (select count(*) from public.profiles where standard and not pro),
+      'upgraded', (select count(distinct user_id) from public.cmp_payments where kind = 'upgrade')),
+    'kinds', jsonb_build_object(
+      'standard', (select count(*) from public.cmp_payments where kind = 'standard'),
+      'pro',      (select count(*) from public.cmp_payments where kind = 'pro'),
+      'upgrade',  (select count(*) from public.cmp_payments where kind = 'upgrade')),
     'daily', coalesce((
       select jsonb_agg(d order by d.day) from (
         select (at at time zone 'Asia/Manila')::date as day, count(*) as sales
