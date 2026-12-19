@@ -9,6 +9,7 @@ The database setup for both apps lives here, so it can be rebuilt if a project i
 | `visits-schema.sql` | `public/track.js`, `public/visits` | `oytgbzaukedyfifavvlq` |
 | `leads-schema.sql` | calculator guide email box, Leads section of `public/visits`, `public/unsubscribe` | `oytgbzaukedyfifavvlq` (run after `visits-schema.sql`) |
 | `agent-leads-schema.sql` | WhatsApp agent leads in `public/visits` | `oytgbzaukedyfifavvlq` (run after `visits-schema.sql`) |
+| `loyalty-schema.sql` | `public/loyalty` | `oytgbzaukedyfifavvlq` |
 | `checkmyparlay-schema.sql` | checkmyparlay.com (`checkmyparlay-site/`) | `aqjvsajxowtsogyzmrlu`, the client's own org "Check My Parlay", **not** the POS project |
 | `checkmyparlay-chat.sql` | Live chat on checkmyparlay.com | `aqjvsajxowtsogyzmrlu` (run after `checkmyparlay-schema.sql`) |
 | `checkmyparlay-tiers.sql` | Standard / Pro plans and the payments log behind the sales counter | `aqjvsajxowtsogyzmrlu` (run after `checkmyparlay-schema.sql` and `checkmyparlay-sales.sql`; it replaces `sales_summary`) |
@@ -91,6 +92,21 @@ When you change `index.html`, `app.css` or `app.js`, also change the cache name 
 The live `app_data` table has a temporary trigger, `ppt_restore_guard`, that protects one restored POS account until 2026-12-29. It is not needed for `inv_data`. In both apps, if two devices save to one account at the same time, the last one to save wins.
 
 To raise the price or change the terms, keep `public/inventory/index.html`, `public/inventory/app.js` (`POLICY_VERSION`) and `functions/signup` in sync.
+
+## Loyalty stamp cards (`/loyalty`)
+
+`public/loyalty` is a phone stamp card for coffee shops, in the same project as the POS. Built 2026-12-20, **not set up yet**:
+
+1. Run `loyalty-schema.sql` in the SQL Editor.
+2. Add `https://nexusmediaph.com/loyalty/**` to Authentication > URL Configuration > Redirect URLs (sign-up confirmation and password reset for café owners).
+
+How it works:
+- **Café owners** sign in with a normal Supabase login (the same accounts as /pos and /inventory work) at `/loyalty/#staff`, design their card (name, colour, 4–20 stamps, reward) and print the counter QR, which opens `/loyalty/?shop=<slug>`. One café per login. There is no payment yet: anyone can make a café.
+- **Customers** scan that QR and register with name, mobile number and a 4-digit PIN. They are not Supabase users: `loy_register` / `loy_login` return a session token that the page keeps in localStorage. 5 wrong PINs lock the number for 15 minutes. One account holds cards from many cafés.
+- **Stamping:** the customer shows the QR on their card (`/loyalty/?c=<code>`); the barista scans it in the dashboard (or with the phone camera, which opens the dashboard), adds 1–10 stamps or gives the reward. Stamps and rewards can be undone for 15 minutes. The customer's card checks for new stamps every few seconds.
+- Every table has RLS on and no policies except owners reading their own `loy_shops` row; everything else goes through the `loy_*` functions. Cafés see only the name and last 4 digits of the number.
+- To reset a forgotten PIN, set a new one in the SQL Editor: `update loy_customers set pin_hash = extensions.crypt('1234', extensions.gen_salt('bf')), fails = 0, locked_until = null where phone = '639171234567';`
+- The camera scanner reuses `public/inventory/zxing/` on iPhones. When you change `index.html`, `app.css` or `app.js`, also change the cache name in `public/loyalty/sw.js`.
 
 ## Backups
 
