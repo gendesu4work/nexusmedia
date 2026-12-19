@@ -26,6 +26,9 @@ const P={
  link:'<path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/>',
  out:'<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/>',
  search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+ plussq:'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/>',
+ dots:'<circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/>',
+ vdots:'<circle cx="12" cy="6" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="12" cy="18" r="1.3"/>',
  spark:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/>'
 };
 const I=(n,cls='i')=>`<svg viewBox="0 0 24 24" class="${cls}" aria-hidden="true">${P[n]}</svg>`;
@@ -161,6 +164,7 @@ function paintWallet(){const ready=me.cards.filter(c=>c.stamps>=c.shop.needed).l
  <div class="top"><span class="brand"><img src="logo.svg" alt="">Loyalty</span><button class="ib" aria-label="Account" onclick="accountSheet()">${I('user')}</button></div>
  <p class="eyebrow">${hello()}</p><h1 style="margin:10px 0 6px">Hi, <em>${esc(first(me.name))}</em></h1>
  <p class="lead" style="margin-bottom:24px">${me.cards.length?ready?`You have <b>${ready} free ${ready>1?'drinks':'drink'}</b> waiting. Show the card at the counter.`:'Tap a card to show it at the counter.':'You have no cards yet.'}</p>
+ ${installSlot('customer','margin-bottom:24px')}
  ${me.cards.length?`<div class="stack">${me.cards.map(c=>`<button class="card-btn" onclick="go('card/${esc(c.code)}')" aria-label="${esc(c.shop.name)} card, ${Math.min(c.stamps,c.shop.needed)} of ${c.shop.needed} stamps">${cardHTML(c.shop,c.stamps)}</button>`).join('')}</div>
   <p class="small muted" style="text-align:center;margin-top:24px">Visiting another café? Scan its QR code to add its card here.</p>`
  :`<div class="panel flat" style="text-align:center;padding:32px 20px"><div class="dot" style="margin:0 auto 14px;width:56px;height:56px">${I('scan')}</div><h3>Scan your café's QR code</h3><p class="muted small" style="margin-top:6px">It's by the register. Your card appears here right away.</p></div>`}
@@ -182,6 +186,7 @@ async function cardView(code){if(!me){const m=localStorage.getItem('loy-me');if(
   <div class="panel" style="text-align:center"><p class="eyebrow">${ready?'Claim your '+esc(s.reward.toLowerCase()):'Show this to the barista'}</p>
    <div class="qr-box" style="margin-top:16px">${qrSvg(SITE+'?c='+c.code)}</div><div class="code" aria-label="Card code ${esc(c.code.split('').join(' '))}">${esc(c.code.slice(0,4))} ${esc(c.code.slice(4))}</div>
    <p class="small muted" style="margin-top:10px">Stamps appear here the moment they're added.</p></div>
+  ${installSlot('customer','margin-top:20px')}
   <h3 style="margin:28px 0 4px">History</h3>
   <ul class="list">${c.history.map(e=>`<li><span class="dot${e.kind==='redeem'?' ok':''}">${I(e.kind==='redeem'?'gift':e.kind==='join'?'spark':'cup')}</span>
    <span class="t"><b>${e.kind==='stamp'?`+${e.qty} ${e.qty===1?'stamp':'stamps'}`:e.kind==='redeem'?esc(s.reward)+' claimed':'Card created'}</b><span>${ago(e.at)}</span></span></li>`).join('')||'<li class="muted">Nothing yet.</li>'}</ul>
@@ -191,6 +196,42 @@ async function cardView(code){if(!me){const m=localStorage.getItem('loy-me');if(
   if(n.stamps!==was||n.rewards!==wasR){c=n;const s=c.shop;app.dataset.still='1';
    if(n.stamps>was){const a=Math.min(was,s.needed),b=Math.min(n.stamps,s.needed);paint(b>a?[a,b]:null);vib([40,60,40]);toast(`+${n.stamps-was} ${n.stamps-was===1?'stamp':'stamps'} from ${s.name}`);if(n.stamps>=s.needed&&was<s.needed){burst();toast('Your free drink is ready! Show the QR code.')}}
    else{paint();if(n.rewards>wasR){burst();toast(`Enjoy your ${s.reward.toLowerCase()}!`)}}}},3500)}
+
+// ---------- "Install app" card, only for people who haven't installed it ----------
+// Android Chrome: one tap opens the phone's own install box. iPhone and in-app browsers (Messenger, Facebook,
+// Instagram, TikTok) can't be installed from a button, so the card opens a short step-by-step guide instead.
+const UA=navigator.userAgent,isIOS=/iPhone|iPad|iPod/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1),isAndroid=/Android/.test(UA),
+ inApp=/FBAN|FBAV|FB_IAB|FBIOS|Instagram|Messenger|Line\/|musical_ly|Bytedance|TikTok|; wv\)/.test(UA);
+const installed=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+let bip=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;refreshInstall()});
+addEventListener('appinstalled',()=>{bip=null;localStorage.setItem('loy-installed','1');refreshInstall();closeSheet();toast('Installed. Open Loyalty from your home screen.')});
+function installHTML(who){if(installed()||localStorage.getItem('loy-installed'))return '';
+ const later=+localStorage.getItem('loy-inst-later')||0;if(Date.now()-later<7*864e5)return '';
+ if(!bip&&!isIOS&&!isAndroid)return '';
+ const staff=who==='staff';
+ return `<div class="inst"><div class="inst-h"><img src="icon-192.png" alt=""><div><b>${staff?'Put Loyalty on this phone':'Add your card to your phone'}</b>
+  <span>${staff?'Open the stamp screen in one tap.':'Opens in one tap, like an app.'}</span></div></div>
+  <div class="inst-a"><button class="btn sm accent" onclick="doInstall('${who}')">${I('plussq')} Install</button><button class="btn sm ghost" onclick="installLater()">Not now</button></div></div>`}
+const installSlot=(who,style)=>`<div id="inst" data-who="${who}" style="${style||''}">${installHTML(who)}</div>`;
+function refreshInstall(){const e=$('#inst');if(e)e.innerHTML=installHTML(e.dataset.who)}
+window.installLater=()=>{localStorage.setItem('loy-inst-later',Date.now());refreshInstall()};
+window.doInstall=async who=>{if(bip){const p=bip;bip=null;p.prompt();try{const r=await p.userChoice;if(r.outcome!=='accepted')refreshInstall()}catch(e){}return}installGuide(who)};
+function installGuide(who){const step=(t,d)=>`<li><div><b>${t}</b>${d?`<span>${d}</span>`:''}</div></li>`,
+ signin=who==='staff'?'':step('Open it and sign in once','Use your mobile number and PIN. Your cards are all there.'),
+ key=`<span class="key">`,end=`</span>`;let body;
+ if(inApp&&isAndroid)body=`<p class="muted">This page is open inside another app, which can't install it. Open it in Chrome first.</p>
+  <a class="btn accent" style="margin-top:18px" href="intent://${location.host}${location.pathname}#Intent;scheme=https;package=com.android.chrome;end">Open in Chrome</a>
+  <p class="small muted" style="margin-top:12px">Then tap <b>Install</b> on the card there.${who==='staff'?'':' You\'ll sign in once with your number and PIN.'}</p>`;
+ else if(inApp)body=`<p class="muted">This page is open inside another app, which can't install it. Open it in Safari first.</p>
+  <ol class="steps" style="margin-top:12px">${step(`Tap ${key}${I('dots')}${end} or ${key}${I('share')}${end}`,'At the top or bottom corner of the screen.')}${step('Tap “Open in Safari”','Or “Open in external browser”.')}${step('Tap “Show me how” again there','')}</ol>
+  <button class="btn ghost" style="margin-top:8px" onclick="copyHere()">${I('link')} Copy this page's link</button>`;
+ else if(isIOS)body=`<ol class="steps">${step(`Tap Share ${key}${I('share')}${end}`,`In Safari's toolbar. On newer iPhones, tap ${key}${I('dots')}${end} first.`)}
+  ${step(`Tap “Add to Home Screen” ${key}${I('plussq')}${end}`,'Scroll down the list a little if you don\'t see it.')}${step('Tap “Add”','The Loyalty icon appears on your home screen.')}${signin}</ol>`;
+ else body=`<ol class="steps">${step(`Tap the menu ${key}${I('vdots')}${end}`,'At the top right of Chrome.')}${step('Tap “Add to Home screen”','It may say “Install app”.')}${step('Tap “Install” or “Add”','The Loyalty icon appears on your home screen.')}</ol>`;
+ sheet(`<div class="sheet-h"><h2 id="sheet-t">Add to home screen</h2><button class="ib" aria-label="Close" onclick="closeSheet()">${I('x')}</button></div>${body}
+  <button class="btn ghost" style="margin-top:16px" onclick="closeSheet()">Got it</button>`)}
+window.copyHere=async()=>{try{await navigator.clipboard.writeText(location.origin+location.pathname);toast('Link copied. Paste it in Safari.')}catch(e){toast(location.origin+location.pathname)}};
 
 // ---------- sheet ----------
 function sheet(h){const d=$('#sheet');$('#sheet-b').innerHTML=h;if(!d.open)d.showModal()}
@@ -301,6 +342,7 @@ function shopTab(){const url=SITE+'?shop='+shop.slug;
  <div class="poster" id="poster">${posterHTML(url)}</div>
  <div class="stack" style="margin-top:16px"><button class="btn accent" onclick="printPoster()">${I('print')} Print the poster</button>
   <div class="row"><button class="btn ghost grow" onclick="copyLink()">${I('link')} Copy link</button>${navigator.share?`<button class="btn ghost grow" onclick="navigator.share({title:'${esc(shop.name).replace(/'/g,'')}',text:'Get your ${esc(shop.name).replace(/'/g,'')} stamp card',url:'${url}'}).catch(()=>{})">${I('share')} Share</button>`:''}</div></div>
+ ${installSlot('staff','margin-top:20px')}
  <h3 style="margin:30px 0 12px">Your card</h3>${cardHTML({name:shop.name,tagline:shop.tagline,needed:shop.stamps_needed,reward:shop.reward,theme:shop.theme},Math.round(shop.stamps_needed*.6))}
  <button class="btn ghost" style="margin-top:14px" onclick="go('staff/design')">Change card design</button>
  <div class="panel flat" style="margin-top:28px"><h3>Tips for the counter</h3><ul class="small muted" style="padding-left:18px;margin-top:8px;line-height:1.7">
