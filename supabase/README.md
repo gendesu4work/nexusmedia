@@ -10,12 +10,24 @@ The database setup for both apps lives here, so it can be rebuilt if a project i
 | `leads-schema.sql` | calculator guide email box, Leads section of `public/visits`, `public/unsubscribe` | `oytgbzaukedyfifavvlq` (run after `visits-schema.sql`) |
 | `agent-leads-schema.sql` | WhatsApp agent leads in `public/visits` | `oytgbzaukedyfifavvlq` (run after `visits-schema.sql`) |
 | `checkmyparlay-schema.sql` | checkmyparlay.com (`checkmyparlay-site/`) | `aqjvsajxowtsogyzmrlu`, the client's own org "Check My Parlay", **not** the POS project |
+| `checkmyparlay-chat.sql` | Live chat on checkmyparlay.com | `aqjvsajxowtsogyzmrlu` (run after `checkmyparlay-schema.sql`) |
 
 To use one, open the project in Supabase, go to **SQL Editor**, paste the file and click **Run**. Both files are safe to run more than once.
 
 ## Free-plan pausing
 
 Supabase pauses free-plan projects after about 7 days with no activity. Login then fails, and the dashboard looks empty. Open the project and click **Restore project**: your tables and users come back. A project paused for about 90 days can no longer be restored from the dashboard, so download its backup.
+
+## Check My Parlay Live Chat
+
+The Live chat panel (it replaced Live games) is in the `checkmyparlay` repo's `index.html`. Anyone can read the chat; signed-in users can post. Stats bots (HoopsBot, LiveScoreBot, TipOffBot, ShotChartBot) post every 10 minutes with real numbers from ESPN's free scoreboard. They fill in message templates, so there's no AI and no token cost, and the app shows a **BOT** badge on each one. Until step 1 is done, the panel says "Live chat is getting set up".
+
+Setup, in project `aqjvsajxowtsogyzmrlu`:
+1. **Edge Functions:** create `chat-bot` from `checkmyparlay-functions/chat-bot/index.ts`, with **Verify JWT off**. It needs no secrets, and it never posts more than once every 9 minutes, however often it's called.
+2. **SQL Editor:** run `checkmyparlay-chat.sql`. It creates the table and rules, turns on Realtime and schedules the bot (every 10 min) and a nightly cleanup (messages older than 3 days).
+3. To test right away, open the function in the dashboard and click **Test** (or wait 10 minutes). A bot message should appear in the chat.
+
+Rules the database enforces: 1–280 characters, no links, one message every 3 seconds per user, and names ending in "Bot" are reserved for the bots. To ban someone, set `profiles.chat_banned = true` in Table Editor. To remove a message, delete its row in `chat_messages`. To pause the bots, run `select cron.unschedule('cmp-chat-bot');`.
 
 ## Calculator payment: edge functions (SikatPay)
 
