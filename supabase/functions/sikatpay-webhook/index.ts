@@ -50,8 +50,11 @@ Deno.serve(async (req) => {
 
   const pay = event.data || {};
   const orderId = String(pay.order_id || "");
-  if (!orderId.startsWith("calc-")) return new Response("not ours", { status: 200 });
-  const userId = orderId.slice(5);
+  // "calc-<user>" is the POS, "inv-<user>" is the Inventory System (see signup).
+  const inv = orderId.startsWith("inv-");
+  if (!inv && !orderId.startsWith("calc-")) return new Response("not ours", { status: 200 });
+  const userId = orderId.slice(inv ? 4 : 5);
+  const pre = inv ? "inv_" : "";
 
   if (pay.status !== "paid" || !PRICES.includes(pay.amount) || pay.currency !== "PHP") {
     console.error("SikatPay payment does not match the price, not unlocking", orderId, pay.status, pay.amount);
@@ -61,10 +64,10 @@ Deno.serve(async (req) => {
   // Only flips unpaid -> paid, so a retried webhook changes nothing.
   const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const { data: rows, error } = await admin.from("profiles")
-    .update({ paid: true, paid_at: new Date().toISOString(), checkout_id: pay.id })
+    .update({ [pre + "paid"]: true, [pre + "paid_at"]: new Date().toISOString(), [pre + "checkout_id"]: pay.id })
     .eq("user_id", userId)
-    .eq("paid", false)
-    .select("user_id, terms_version, meta_fbp, meta_fbc, meta_ip, meta_ua");
+    .eq(pre + "paid", false)
+    .select("user_id, terms_version:" + pre + "terms_version, meta_fbp, meta_fbc, meta_ip, meta_ua");
   if (error) {
     console.error("Could not mark paid", orderId, error.message);
     return new Response("db error", { status: 500 }); // SikatPay will retry
@@ -72,7 +75,7 @@ Deno.serve(async (req) => {
   // Tell Meta about the sale once, only when this call is the one that unlocked it.
   // A failure here never blocks the unlock.
   if (rows && rows.length === 1 && (event.livemode || Deno.env.get("META_TEST_EVENT_CODE"))) {
-    try { await sendMetaPurchase(admin, rows[0], pay.amount); }
+    try { await sendMetaPurchase(admin, rows[0], pay.amount, inv); }
     catch (e) { console.error("Meta Conversions API failed", orderId, String(e)); }
   }
   return new Response("ok", { status: 200 });
@@ -81,7 +84,7 @@ Deno.serve(async (req) => {
 // ---------- Meta Conversions API: report the sale to Meta ----------
 // Secrets: META_CAPI_TOKEN (from Events Manager > pixel > Settings > Conversions API > Generate access token).
 // Optional: META_TEST_EVENT_CODE (e.g. TEST12345) to see events under Events Manager > Test events; delete it after testing.
-// The event_id matches the browser pixel's Purchase eventID ("purchase-<user id>"), so Meta counts the sale once.
+// The event_id matches the browser pixel's Purchase eventID ("purchase-<user id>", or "purchase-inv-<user id>" for the Inventory System), so Meta counts the sale once.
 const PIXEL_ID = "1068020629590907";
 // Terms version from which the privacy policy says a hashed email is shared with Meta.
 const EMAIL_SHARE_FROM = "2026-12-14";
@@ -91,7 +94,7 @@ async function sha256(s: string) {
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-async function sendMetaPurchase(admin: any, row: any, amount: number) {
+async function sendMetaPurchase(admin: any, row: any, amount: number, inv: boolean) {
   const token = Deno.env.get("META_CAPI_TOKEN");
   if (!token) return;
   const user_data: Record<string, unknown> = { external_id: [await sha256(row.user_id)] };
@@ -99,7 +102,7 @@ async function sendMetaPurchase(admin: any, row: any, amount: number) {
   if (row.meta_fbc) user_data.fbc = row.meta_fbc;
   if (row.meta_ip) user_data.client_ip_address = row.meta_ip;
   if (row.meta_ua) user_data.client_user_agent = row.meta_ua;
-  if ((row.terms_version || "") >= EMAIL_SHARE_FROM) {
+  if ((row.terms_version || "").replace("inv-", "") >= EMAIL_SHARE_FROM) {
     const u = await admin.auth.admin.getUserById(row.user_id);
     const email = u.data?.user?.email?.trim().toLowerCase();
     if (email) user_data.em = [await sha256(email)];
@@ -108,9 +111,9 @@ async function sendMetaPurchase(admin: any, row: any, amount: number) {
     data: [{
       event_name: "Purchase",
       event_time: Math.floor(Date.now() / 1000),
-      event_id: "purchase-" + row.user_id,
+      event_id: (inv ? "purchase-inv-" : "purchase-") + row.user_id,
       action_source: "website",
-      event_source_url: "https://nexusmediaph.com/pos/",
+      event_source_url: "https://nexusmediaph.com/" + (inv ? "inventory/" : "pos/"),
       user_data,
       custom_data: { value: amount / 100, currency: "PHP" },
     }],

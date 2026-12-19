@@ -12,7 +12,7 @@
 -- ---------- page_visits: one row per page load ----------
 create table if not exists public.page_visits (
   id         bigint generated always as identity primary key,
-  site       text not null check (site in ('home', 'calculator', 'blueprints', 'checkmyparlay')),
+  site       text not null check (site in ('home', 'calculator', 'blueprints', 'checkmyparlay', 'inventory')),
   path       text,
   visitor    text,          -- random id kept in the visitor's browser (localStorage), no personal data
   referrer   text,          -- the page they came from, without its query string
@@ -37,7 +37,7 @@ language sql security definer set search_path = public as
 $$
   insert into public.page_visits (site, path, visitor, referrer)
   select p_site, left(p_path, 300), left(p_visitor, 64), left(p_referrer, 300)
-  where p_site in ('home', 'calculator', 'blueprints', 'checkmyparlay');
+  where p_site in ('home', 'calculator', 'blueprints', 'checkmyparlay', 'inventory');
 $$;
 revoke all on function public.log_visit(text, text, text, text) from public;
 grant execute on function public.log_visit(text, text, text, text) to anon, authenticated;
@@ -94,7 +94,7 @@ grant execute on function public.visit_stats(int) to authenticated;
 -- state (POS only): 'member' = logged in, 'guest' = trying guest mode, 'login' = on the login screen.
 create table if not exists public.active_pings (
   visitor   text primary key,
-  site      text not null check (site in ('home', 'calculator', 'blueprints', 'checkmyparlay')),
+  site      text not null check (site in ('home', 'calculator', 'blueprints', 'checkmyparlay', 'inventory')),
   state     text,
   last_seen timestamptz not null default now()
 );
@@ -106,7 +106,7 @@ returns void
 language plpgsql security definer set search_path = public as
 $$
 begin
-  if p_site not in ('home', 'calculator', 'blueprints', 'checkmyparlay') or coalesce(p_visitor, '') = '' then return; end if;
+  if p_site not in ('home', 'calculator', 'blueprints', 'checkmyparlay', 'inventory') or coalesce(p_visitor, '') = '' then return; end if;
   insert into public.active_pings (visitor, site, state, last_seen)
   values (left(p_visitor, 64), p_site,
           case when p_state in ('member', 'guest', 'login') then p_state end, now())

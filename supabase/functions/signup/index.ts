@@ -1,4 +1,6 @@
 // Supabase Edge Function named: signup
+// Used by two apps that share logins: the POS (/pos) and the Inventory System (/inventory, sends app: "inventory").
+// Each app is paid for separately. Run supabase/inventory-schema.sql before deploying this version.
 // Creates the account (not usable until paid) and starts a SikatPay checkout
 // (P199 year-end sale until 31 Dec 2026, Philippine time; P399 after).
 //
@@ -21,6 +23,19 @@ const TERMS_VERSION = "2026-12-14";
 // email with Meta for 2026-12-14 or later.
 const ACCEPTED = [TERMS_VERSION, "2026-11-19"];
 
+// What differs per app. col(x) is the profiles column; "prefix" starts the order id and tells
+// sikatpay-webhook which app to unlock. ACCEPTED for inventory must match public/inventory/app.js.
+const APPS = {
+  pos: {
+    prefix: "calc-", path: "/pos/", description: "Product Calculator - online saving",
+    accepted: ACCEPTED, col: (x: string) => x, eid: "purchase-",
+  },
+  inventory: {
+    prefix: "inv-", path: "/inventory/", description: "Inventory System - online saving",
+    accepted: ["inv-2026-12-19"], col: (x: string) => "inv_" + x, eid: "purchase-inv-",
+  },
+};
+
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -39,7 +54,8 @@ Deno.serve(async (req) => {
   const password = String(body.password || "");
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ error: "Please enter a valid email." }, 400);
   if (password.length < 8) return json({ error: "Password must be at least 8 characters." }, 400);
-  if (!ACCEPTED.includes(body.agreed)) {
+  const app = body.app === "inventory" ? APPS.inventory : APPS.pos;
+  if (!app.accepted.includes(body.agreed)) {
     return json({ error: "Please tick the box to agree to the Terms of Use and Privacy Policy. If it is already ticked, refresh the page and try again." }, 400);
   }
 
@@ -51,19 +67,34 @@ Deno.serve(async (req) => {
   if (created.data?.user) {
     userId = created.data.user.id;
   } else {
-    // Email already exists: allowed only if that account has not paid yet.
+    // Email already exists: allowed only if that account has not paid for this app yet.
     const found = await admin.rpc("get_user_by_email", { p: email });
     const id = found.data as string | null;
     if (!id) return json({ error: created.error?.message || "Could not create the account." }, 400);
-    const prof = await admin.from("profiles").select("paid").eq("user_id", id).maybeSingle();
-    if (prof.data?.paid) return json({ error: "This email already has an account. Please log in." }, 409);
-    await admin.auth.admin.updateUserById(id, { password, email_confirm: true });
+    const prof = await admin.from("profiles").select("paid, inv_paid").eq("user_id", id).maybeSingle();
+    // Stop here if we cannot tell what was paid. Going on could reset a paying customer's password.
+    if (prof.error) {
+      console.error("Could not read profile", prof.error.message);
+      return json({ error: "Could not check your account. Please try again." }, 500);
+    }
+    if ((prof.data as any)?.[app.col("paid")]) return json({ error: "This email already has an account. Please log in." }, 409);
+    if (prof.data?.paid || prof.data?.inv_paid) {
+      // They already paid for our other app. Never change that password: ask for it instead.
+      const anon = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { auth: { persistSession: false } });
+      const check = await anon.auth.signInWithPassword({ email, password });
+      if (check.error) {
+        return json({ error: "This email already has a NEXUSMEDIA account. Use the password of that account, or reset it with Forgot password." }, 401);
+      }
+      await anon.auth.signOut({ scope: "local" });
+    } else {
+      await admin.auth.admin.updateUserById(id, { password, email_confirm: true });
+    }
     userId = id;
   }
 
   // One order per account. SikatPay returns the same pending link for the same order_id,
   // so pressing Sign up twice can never charge twice. After 1 hour a fresh link is made.
-  const orderId = "calc-" + userId;
+  const orderId = app.prefix + userId;
   const res = await fetch("https://payment.sikatpinoy.net/api/v1/payments", {
     method: "POST",
     headers: {
@@ -73,9 +104,9 @@ Deno.serve(async (req) => {
     body: JSON.stringify({
       amount: price(),
       order_id: orderId,
-      description: "Product Calculator - online saving",
-      success_url: site + "/pos/?paid=1",
-      cancel_url: site + "/pos/",
+      description: app.description,
+      success_url: site + app.path + "?paid=1",
+      cancel_url: site + app.path,
     }),
   });
   const j = await res.json().catch(() => ({}));
@@ -94,10 +125,9 @@ Deno.serve(async (req) => {
   // so it always shows the version agreed to just before paying.
   const saved = await admin.from("profiles").upsert({
     user_id: userId,
-    paid: false,
-    checkout_id: pid,
-    terms_version: body.agreed,
-    terms_accepted_at: new Date().toISOString(),
+    [app.col("checkout_id")]: pid,
+    [app.col("terms_version")]: body.agreed,
+    [app.col("terms_accepted_at")]: new Date().toISOString(),
     // For Meta Conversions API (sikatpay-webhook sends these with the Purchase so Meta can match the ad click).
     meta_fbp: String(body.fbp || "").slice(0, 200) || null,
     meta_fbc: String(body.fbc || "").slice(0, 300) || null,
@@ -109,5 +139,5 @@ Deno.serve(async (req) => {
     return json({ error: "Could not start the payment. Please try again." }, 500);
   }
   // eid: the browser pixel uses it as the Purchase eventID so Meta does not count the sale twice.
-  return json({ url, eid: "purchase-" + userId });
+  return json({ url, eid: app.eid + userId });
 });

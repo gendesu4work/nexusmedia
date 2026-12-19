@@ -55,6 +55,25 @@ Setup:
 4. Supabase **Edge Functions → Secrets**: add `ELEVENLABS_WEBHOOK_SECRET` with that secret.
 5. Make sure the agent uses the workspace post-call webhook (agent **Advanced/Webhooks** setting) and has the data-collection fields from `marketing/whatsapp-agent/agent-settings.md`.
 
+## Inventory System (`/inventory`): turning on online accounts
+
+`public/inventory` uses the same project and logins as the POS, but it is paid for separately (`profiles.inv_paid`) and saves to its own tables (`inv_data`, `inv_archive`). Until these steps are done it runs in guest mode only. Do them in this order:
+
+1. **SQL Editor:** run `inventory-schema.sql`. It also adds `/inventory` to the visits tracker.
+2. **Edge Functions:** redeploy `signup` and `sikatpay-webhook` from this repo. Keep "Verify JWT" as it is now (off for the webhook). Deploying them before step 1 breaks POS sign-ups.
+3. **Authentication > URL Configuration > Redirect URLs:** add `https://nexusmediaph.com/inventory/`, so password reset links come back to the right page.
+4. **Two devices on one account:** the POS code expects the live database to merge records when two devices save to `app_data`, but that rule is not in this repo. Run the query below. If it returns a trigger, add the same one to `inv_data` (its list of records must also include `moves`, `cust` and `led`) and save it here. Without it, the last device to save wins and can erase the other one's sales.
+
+   ```sql
+   select tgname, pg_get_triggerdef(t.oid), pg_get_functiondef(t.tgfoid)
+   from pg_trigger t where tgrelid = 'public.app_data'::regclass and not tgisinternal;
+   ```
+
+5. Set `ONLINE=true` at the top of `public/inventory/app.js`, change the cache name in `public/inventory/sw.js`, and push.
+6. Test one sign-up, then a POS login, and check that each opens its own data.
+
+To raise the price or change the terms, keep `public/inventory/index.html`, `public/inventory/app.js` (`POLICY_VERSION`) and `functions/signup` in sync.
+
 ## Backups
 
 The free plan has no backups. `.github/workflows/db-backup.yml` dumps the calculator database every night at 2:00am Philippine time. It saves the `profiles` and `app_data` tables and your clients' login accounts. Each dump is encrypted, because this repo is public, and kept for 30 days under **Actions → Nightly database backup**. The workflow file explains the two secrets it needs and how to restore from a backup. Scheduled runs only start once the workflow is on `main`.

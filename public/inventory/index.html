@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<script>/* Same price as /pos: P199 until 31 Dec 2026 23:59 PH time, then P399. Keep SALE_ENDS in sync with supabase/functions/signup. */var SALE_ENDS=Date.parse("2027-01-01T00:00:00+08:00"),ONSALE=Date.now()<SALE_ENDS,PRICE=ONSALE?199:399;if(!ONSALE)document.documentElement.classList.add("nosale");try{var t0=localStorage.getItem("inv-theme");if(t0)document.documentElement.dataset.theme=t0}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Inventory System – NEXUSMEDIA</title>
+<meta name="description" content="Sales and inventory system for sari-sari stores, mini groceries and warehouses in the Philippines: sell by piece or by case, track stock, customer credit (utang), expenses and profit.">
+<link rel="canonical" href="https://nexusmediaph.com/inventory/">
+<link rel="icon" type="image/svg+xml" href="logo.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Inventory">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600&family=Source+Sans+3:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="app.css">
+<!-- Meta Pixel, same as /pos. autoConfig off so it never reads form fields. -->
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+fbq('set','autoConfig',false,'1068020629590907');fbq('init','1068020629590907');fbq('track','PageView');</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
+<script src="/track.js" data-site="inventory" defer></script>
+</head><body>
+<div id="login" style="display:none"><div class="lf">
+<div class="lb"><img src="logo.svg" alt="">Inventory System<button class="ib" onclick="toggleTheme()" aria-label="Switch light or dark mode"><svg viewBox="0 0 24 24" class="i" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg></button></div>
+<h1 class="need">Log in</h1><p class="need">Open your store’s sales and stock.</p>
+<h1 class="soon">Try it free</h1><p class="soon">Online accounts open soon. For now, use the full app in guest mode. Nothing is saved when you close the page.</p>
+<form class="need" onsubmit="event.preventDefault();doLogin()">
+<label class="f"><span>Email</span><input id="le" type="email" autocomplete="username"></label>
+<label class="f"><span>Password</span><span class="pw"><input id="lp" type="password" autocomplete="current-password"><button type="button" aria-pressed="false" onclick="const i=$('#lp'),s=i.type==='password';i.type=s?'text':'password';this.textContent=s?'Hide':'Show';this.setAttribute('aria-pressed',s)">Show</button></span></label>
+<button class="btn big">Log in</button></form>
+<p class="note" id="lmsg" role="status" style="margin:12px 0 0"></p>
+<div class="need"><details style="border:0"><summary style="font-weight:400">Forgot your password?</summary><label class="f"><span>Your email</span><input id="fe" type="email" autocomplete="email"></label><button class="btn ghost" onclick="doForgot()">Send reset link</button></details><div class="or">or</div></div>
+<button class="btn big need ghost" onclick="startGuest()">Try it as a guest</button><button class="btn big soon" onclick="startGuest()">Open the app</button>
+<p class="note need" style="margin-top:12px">Guest mode saves nothing. <a href="#" onclick="openPackage();return false">Sign up, <span class="sale">₱199 until Dec 31</span><span class="reg">₱399</span>, one-time payment</a></p>
+<p class="note" style="margin-top:32px">© 2026 NEXUSMEDIA · <a href="/">nexusmediaph.com</a></p></div>
+<div class="lp"><div><h2>Know what is on your shelf and what you earn.</h2><p>A sales and stock system for sari-sari stores, mini groceries and warehouses.</p>
+<ul><li><svg viewBox="0 0 24 24" class="i" aria-hidden="true"><path d="M12 3l9 4.8v8.4L12 21l-9-4.8V7.8z"/><path d="M3 7.8l9 4.8 9-4.8M12 12.6V21"/></svg><div><b>Sell by piece or by case</b><span>Tingi, pack, case and sack sales all come out of the same stock.</span></div></li>
+<li><svg viewBox="0 0 24 24" class="i" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14a6.5 6.5 0 0 1 3.5 6"/></svg><div><b>Replace the utang notebook</b><span>See who owes you, how much, and every payment they made.</span></div></li>
+<li><svg viewBox="0 0 24 24" class="i" aria-hidden="true"><path d="M12 4L2.5 20h19z"/><path d="M12 10v4M12 17h.01"/></svg><div><b>Restock on time</b><span>Low stock and items about to expire show on your first screen.</span></div></li></ul></div></div></div>
+<div id="reset" style="display:none"><div class="lf"><h1>Set a new password</h1><label class="f"><span>New password (8 or more characters)</span><input id="rp1" type="password" autocomplete="new-password"></label><label class="f"><span>Repeat new password</span><input id="rp2" type="password" autocomplete="new-password"></label><button class="btn big" onclick="doReset()">Save new password</button><p class="note" id="rmsg" role="status" style="margin-top:8px"></p></div></div>
+<div id="shell" style="display:none"><header id="top"></header><aside id="side" aria-label="Main menu"></aside><main><div id="app"></div><p id="sync" role="status"></p></main><nav id="nav" aria-label="Main menu"></nav></div>
+<dialog id="dlg" aria-labelledby="dt"><div class="dh"><h2 id="dt"></h2><button class="ib" aria-label="Close" onclick="dClose()"><svg viewBox="0 0 24 24" class="i" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="err" role="alert"></div><div class="db"></div><div class="df"></div></dialog>
+<dialog id="pk" aria-labelledby="sut"><div class="dh"><h2 id="sut">Keep your records online</h2><button class="ib" aria-label="Close" onclick="closePackage()"><svg viewBox="0 0 24 24" class="i" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="db2" style="overflow:auto;padding:20px">
+<p>Your items, sales, stock and customer credit stay in your own account. Open them on any phone, tablet or computer. The app keeps working without signal and syncs later.</p>
+<div class="lines" style="margin-top:16px"><div class="li"><span>One-time payment</span><b><span class="sale"><s class="note">₱399</s> ₱199</span><span class="reg">₱399</span></b></div><div class="li sale"><span class="note">Year-end sale until 31 December</span></div></div>
+<label class="f"><span>Email</span><input id="se" type="email" autocomplete="email"></label><label class="f"><span>Password</span><input id="sp1" type="password" autocomplete="new-password"><small>8 or more characters. If you already have our POS System, use the same email and password.</small></label><label class="f"><span>Confirm password</span><input id="sp2" type="password" autocomplete="new-password"></label>
+<label class="t"><input type="checkbox" id="sagree" onchange="$('#sgo').disabled=!this.checked"><span>I have read and agree to the <a href="#" onclick="openPolicy();return false">Terms of Use and Privacy Policy</a>.</span></label>
+<button class="btn big" id="sgo" disabled onclick="doSignup()">Continue to payment</button><p class="neg" id="smsg" role="alert" style="margin:8px 0"></p>
+<p class="note">You pay on SikatPay with GCash, Maya or QR Ph, and the recipient shows as PMP BONGGOT TECH. Your account is ready about a minute after paying. What you entered as a guest is not carried over.</p></div></dialog>
+<dialog id="pol" aria-labelledby="polt"><div class="dh"><h2 id="polt">Terms of Use and Privacy Policy</h2><button class="ib" aria-label="Close" onclick="closePolicy()"><svg viewBox="0 0 24 24" class="i" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="pol" style="overflow:auto;padding:20px">
+<p class="note">Inventory System by NEXUSMEDIA · Version inv-2026-12-19 · Effective December 19, 2026</p><p>Thank you for using the Inventory System. We want you to know exactly what you are signing up for, so we wrote this in plain words. By ticking the box and creating an account, you agree to all of it. If you don't agree, please don't sign up. You can keep using guest mode, which saves nothing online.</p>
+<h3>1. Who we are</h3>
+<p>The Inventory System ("the app") is made and run by NEXUSMEDIA ("we", "us"), a small business in the Philippines (nexusmediaph.com). "You" means the person who creates the account, and the business you use the app for.</p>
+
+<h3>2. Beta, the one-time payment, and future pricing</h3>
+<ul>
+<li>The app is in <b>beta</b>. That means it is still being improved, and features may be added, changed or removed.</li>
+<li>During the beta, online saving costs a <b>one-time payment of ₱399</b> (₱199 during the year-end sale, until 31 December 2026, Philippine time). There is no automatic renewal and no hidden fee.</li>
+<li>Running the app costs money (servers, payment fees, upkeep). If we need more funds to keep it running, we may change how we charge: for example to a <b>monthly subscription</b>, a different price, or paid extra features.</li>
+<li>If we do, we will announce it in the app or by email <b>at least 30 days before</b> it takes effect, and explain what it means for accounts that already paid.</li>
+<li>We will never charge you automatically. Any new payment will only happen if you choose to pay it. If you decide not to, you can still download your data before any change takes effect.</li>
+</ul>
+
+<h3>3. Payments and refunds</h3>
+<ul>
+<li>Payments are processed by <b>SikatPay</b>, operated by Bonggot Tech, through a licensed payment processor. Your GCash, Maya or bank app will show the recipient as <b>PMP BONGGOT TECH</b>. That is expected.</li>
+<li>We never see or store your GCash, Maya, bank or card details. SikatPay and its processor handle them under their own terms.</li>
+<li>Your account is unlocked once SikatPay confirms the payment, which usually takes about a minute.</li>
+<li>If you were charged twice, charged the wrong amount, or paid but your account was never unlocked, email us and we will fix it or refund you.</li>
+<li>Apart from that, because the payment unlocks the service right away, it is <b>non-refundable</b> once your account is active, except where Philippine law says otherwise.</li>
+</ul>
+
+<h3>4. Your data is private and only you can access it</h3>
+<p>This is the part we care about most.</p>
+<ul>
+<li><b>Only your login can open your data.</b> The database has rules that tie every record to your account, so no other user can read or change it, even if they have their own account.</li>
+<li><b>We don't sell, rent or share your data</b> with anyone for marketing, and we don't use it for ads.</li>
+<li><b>We don't look at your data.</b> As the people who run the app, we technically have admin access to the database. We will only use it when you ask us for help with your account, when we must fix a serious technical problem, or when the law requires it. We won't browse your sales, items, customers or staff details.</li>
+<li><b>We never see your password.</b> It is stored only in scrambled (hashed) form by our login provider.</li>
+<li>Your connection to the app is encrypted (HTTPS).</li>
+</ul>
+
+<h3>5. What we collect</h3>
+<ul>
+<li><b>Account:</b> your email address and your password (hashed).</li>
+<li><b>Your business data:</b> what you type in: items, prices, suppliers, stock, sales, refunds, customer names, phone numbers and what they owe, expenses, rent, staff names, roles, salaries and photos, your business name and logo, and settings.</li>
+<li><b>Payment record:</b> whether you paid, when, and SikatPay's payment reference number. No wallet or card details.</li>
+<li><b>Ad measurement:</b> we use the Meta Pixel to count visits to this page, sign-ups started and payments completed, so we can see which of our Facebook and Instagram ads work. Meta receives your browser and device details and these events, and may use cookies to do this. When you pay, our server also tells Meta about the payment (amount, time, your IP address and browser details) with your email in hashed form: a scrambled code Meta can only use to match it to a Facebook or Instagram account you already have. Meta never receives your password or business data.</li>
+<li>We don't track your location.</li>
+</ul>
+<p><b>About your staff's and customers' information:</b> if you enter details about other people (like your staff's names, photos or salaries, or your customers' names, phone numbers and balances), you are responsible for having their permission and for keeping it accurate. Only add what you need.</p>
+
+<h3>6. Where your data is kept</h3>
+<p>To run the app, we use a few trusted service providers. They only process data to provide their service to us:</p>
+<ul>
+<li><b>Supabase</b>: stores your account and business data, and handles login.</li>
+<li><b>Your own device</b>: keeps a copy so the app works offline. Logging out removes it from that device.</li>
+<li><b>SikatPay / Bonggot Tech</b>: processes your payment and sends us a payment confirmation.</li>
+<li><b>Netlify</b>: passes SikatPay's payment confirmation on to our server. It doesn't store your business data.</li>
+<li><b>Meta (Facebook)</b>: measures our ads with the Meta Pixel and Conversions API, as described in section 5.</li>
+<li><b>GitHub</b>: holds an <b>encrypted</b> nightly backup of the database for 30 days, so we can recover from accidents. Nobody can read it without our private key.</li>
+</ul>
+<p>Some of these providers keep data on servers outside the Philippines. They protect it with security measures that meet industry standards.</p>
+
+<h3>7. Your rights over your data</h3>
+<p>Under the Philippine Data Privacy Act of 2012 (Republic Act No. 10173), you have the right to know what we hold about you, get a copy, correct it, object to how it is used, and ask us to delete it. In the app you can see and edit all your data and <b>download a backup file anytime</b>. To delete your account and data, email us from the address on your account. We will delete it within 30 days, and it will also disappear from our backups within the following 30 days. You also have the right to file a complaint with the National Privacy Commission.</p>
+
+<h3>8. Keeping your account safe</h3>
+<p>Please use a strong password that you don't use elsewhere, don't share your login, and log out on shared devices. You are responsible for what happens under your login. If you think someone else got in, tell us right away.</p>
+
+<h3>9. Using the app fairly</h3>
+<p>Please use the app only for lawful business record-keeping. Don't try to access other people's accounts, break, overload or copy the app, resell access, or use it for anything illegal. We may suspend or close an account that does any of these, and in that case the payment is not refunded.</p>
+
+<h3>10. Estimates, not professional advice</h3>
+<p>Costing, profit, margin, stock and tax figures in the app are estimates. They are only as accurate as the numbers you enter and the formulas we use. They are <b>not accounting, tax, legal or financial advice</b>. Before filing taxes with the BIR or making big business decisions, please check with a licensed accountant or the proper government office. You are responsible for the decisions you make using the app.</p>
+
+<h3>11. Beta service "as is"</h3>
+<p>We work hard to keep the app running and your data safe. But it is a beta built by a small team, so we provide it <b>"as is" and "as available"</b>. We can't promise it will always be online, error-free, or never lose data. It also depends on outside services (hosting, database, payments, internet), and those can have outages we don't control. Please <b>download a backup file regularly</b>, especially before important dates like tax filing.</p>
+
+<h3>12. Limits on our responsibility</h3>
+<p>To the fullest extent allowed by Philippine law:</p>
+<ul>
+<li>We are not responsible for indirect or consequential losses, such as lost profits, lost sales, business interruption, tax penalties, or decisions made using numbers from the app.</li>
+<li>We are not responsible for losses caused by things outside our reasonable control, such as outages at our service providers, internet problems, natural disasters, or someone using your login.</li>
+<li>If we are ever found responsible for anything, our total responsibility is limited to the amount you paid us for the app.</li>
+</ul>
+<p>Nothing in these terms takes away rights the law says can't be taken away, or limits responsibility for fraud or for intentional or grossly negligent wrongdoing.</p>
+
+<h3>13. If a claim comes from your use</h3>
+<p>If you break these terms or the law while using the app (for example, by entering someone's personal information without permission), and someone makes a claim against us because of it, you agree to cover the reasonable costs that result.</p>
+
+<h3>14. Stopping, or if the app closes</h3>
+<p>You can stop using the app anytime. If we ever decide to shut the app down, we will tell you <b>at least 30 days before</b> so you can download your data.</p>
+
+<h3>15. Changes to these terms</h3>
+<p>We may update these terms as the app grows, for example when pricing changes. We'll show the new version in the app and update the date at the top. For important changes, we will tell you in advance and may ask you to agree again. If you keep using the app after a change takes effect, you accept the new terms.</p>
+
+<h3>16. Philippine law and settling disagreements</h3>
+<p>These terms are governed by the laws of the Republic of the Philippines. If something goes wrong, please email us first. Most problems can be fixed quickly and friendly. If we can't settle it together, it will be handled by the proper courts of the Philippines.</p>
+
+<h3>17. Contact us</h3>
+<p>NEXUSMEDIA · <a href="mailto:nexusmediaphilippines@gmail.com">nexusmediaphilippines@gmail.com</a> · nexusmediaph.com<br>For privacy requests, write "Privacy" in the subject so we can find it quickly.</p>
+</div><div class="df"><button class="btn ghost" onclick="closePolicy()">Close</button><button class="btn" onclick="closePolicy(true)">I agree</button></div></dialog>
+<div id="toast" role="status"></div><div id="tip" role="tooltip"></div><div id="prn"></div>
+<script>
+// "Make this an app": use the browser's own install window when it offers one, otherwise show the steps.
+(function(){let dp=null;const ua=navigator.userAgent||'',ios=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e});
+window.insInfo=()=>({standalone:matchMedia('(display-mode: standalone)').matches||navigator.standalone===true});
+window.insOpen=async()=>{if(dp){dp.prompt();try{await dp.userChoice}catch(e){}dp=null;return}
+const s=/FBAN|FBAV|Instagram|Messenger|TikTok/i.test(ua)?['Open the menu of this screen','Choose <b>Open in browser</b>','Come back to Settings there and press this button again']:ios?['Open this page in <b>Safari</b>','Tap <b>Share</b>','Tap <b>Add to Home Screen</b>, then <b>Add</b>']:/Android/i.test(ua)?['Tap the <b>⋮</b> menu of Chrome','Tap <b>Add to Home screen</b> or <b>Install app</b>','Tap <b>Install</b>']:['Open the browser menu (Chrome or Edge)','Choose <b>Install Inventory System</b>'];
+dlg('Make this an app',()=>'<ol class="steps">'+s.map((x,i)=>'<li><span class="n">'+(i+1)+'</span><span>'+x+'</span></li>').join('')+'</ol>',()=>true,'Got it')}})();
+</script>
+<script src="app.js"></script>
+</body></html>
