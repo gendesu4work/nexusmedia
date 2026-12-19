@@ -95,10 +95,12 @@ To raise the price or change the terms, keep `public/inventory/index.html`, `pub
 
 ## Loyalty stamp cards (`/loyalty`)
 
-`public/loyalty` is a phone stamp card for coffee shops, in the same project as the POS. Built 2026-12-20, **not set up yet**:
+`public/loyalty` is a phone stamp card for coffee shops, in the same project as the POS. Set up on 2026-12-20:
 
-1. Run `loyalty-schema.sql` in the SQL Editor.
-2. Add `https://nexusmediaph.com/loyalty/**` to Authentication > URL Configuration > Redirect URLs (sign-up confirmation and password reset for café owners).
+1. `loyalty-schema.sql` was run in the SQL Editor, and every function was tested in a rolled-back transaction.
+2. `https://nexusmediaph.com/loyalty/**` was added to Authentication > URL Configuration > Redirect URLs (sign-up confirmation and password reset for café owners).
+
+If you change a function, run the whole file again: it is safe to run more than once.
 
 How it works:
 - **Café owners** sign in with a normal Supabase login (the same accounts as /pos and /inventory work) at `/loyalty/#staff`, design their card (name, colour, 4–20 stamps, reward) and print the counter QR, which opens `/loyalty/?shop=<slug>`. One café per login. There is no payment yet: anyone can make a café.

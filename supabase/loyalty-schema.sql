@@ -174,19 +174,20 @@ begin
   return json_build_object('token', loy__new_session(c));
 end $$;
 
--- 5 wrong PINs lock the number for 15 minutes.
+-- 5 wrong PINs lock the number for 15 minutes. Wrong PIN and locked are returned as {"error": ...}
+-- instead of raised, because raising would roll back the counter update.
 create or replace function public.loy_login(p_phone text, p_pin text, p_slug text) returns json
 language plpgsql volatile security definer set search_path = public, extensions as $$
 declare ph text := loy__phone(p_phone); u loy_customers;
 begin
   select * into u from loy_customers where phone = ph;
   if u.id is null then raise exception 'LOY:no_account'; end if;
-  if u.locked_until > now() then raise exception 'LOY:locked'; end if;
+  if u.locked_until > now() then return json_build_object('error', 'locked'); end if;
   if u.pin_hash <> crypt(coalesce(p_pin, ''), u.pin_hash) then
     update loy_customers set fails = case when fails >= 4 then 0 else fails + 1 end,
       locked_until = case when fails >= 4 then now() + interval '15 minutes' else locked_until end
      where id = u.id;
-    raise exception 'LOY:wrong_pin';
+    return json_build_object('error', case when u.fails >= 4 then 'locked' else 'wrong_pin' end);
   end if;
   update loy_customers set fails = 0, locked_until = null where id = u.id;
   if coalesce(p_slug, '') <> '' then perform loy__join(u.id, p_slug); end if;

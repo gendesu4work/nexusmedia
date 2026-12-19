@@ -47,7 +47,7 @@ const errMsg=e=>{const m=String(e&&e.message||'').match(/LOY:(\w+)/);if(m)return
 
 let sb=null,token=localStorage.getItem('loy-token'),me=null,pollT=0,shop=null,session=null,ov=null;
 const app=$('#app');
-async function rpc(fn,args){const{data,error}=await sb.rpc(fn,args||{});if(error)throw error;return data}
+async function rpc(fn,args){const{data,error}=await sb.rpc(fn,args||{});if(error)throw error;if(data&&data.error)throw new Error('LOY:'+data.error);return data}
 const render=h=>{app.innerHTML=h;const nv=app.querySelector('.nav');if(nv)app.append(nv);if(app.dataset.still){delete app.dataset.still;app.firstElementChild?.classList.remove('fade');window.scrollTo({top:0,behavior:'smooth'})}else window.scrollTo(0,0)};
 const go=h=>{if(location.hash==='#'+h)route();else location.hash=h};
 const cleanUrl=()=>history.replaceState(null,'',location.pathname+location.hash);
