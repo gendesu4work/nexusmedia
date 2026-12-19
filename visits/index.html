@@ -119,6 +119,10 @@ th{color:var(--text-secondary);font-weight:600;position:sticky;top:0;background:
 .sale .big{font-size:2.6rem;font-weight:700;letter-spacing:-.02em;line-height:1.1;margin-top:2px;font-variant-numeric:tabular-nums}
 .sale .meta{color:var(--text-muted);font-size:.8rem}
 .sale .chips{margin-top:12px}
+.plans{margin-top:10px}
+.plbar{display:flex;height:8px;border-radius:99px;overflow:hidden;background:var(--grid, rgba(127,127,127,.18))}.plbar i{display:block;height:100%}
+.pllegend{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px;font-size:.8rem;color:var(--text-secondary)}.pllegend span{display:inline-flex;align-items:center;gap:6px}
+.pllegend i{width:9px;height:9px;border-radius:3px;display:inline-block}.pllegend b{color:var(--text-primary, inherit);font-variant-numeric:tabular-nums}.pllegend .up{color:var(--text-muted)}
 .bars{display:flex;align-items:flex-end;gap:2px;height:44px;margin-top:14px;border-bottom:1px solid var(--line)}
 .bars i{flex:1;min-width:0;background:var(--sc);border-radius:2px 2px 0 0;min-height:0}
 .bars i.z{background:var(--grid);height:2px}
@@ -284,7 +288,7 @@ async function load(){
 // POS: pos_sales(). Check My Parlay: parlay_sales(), which asks the client project (see supabase/sales-schema.sql).
 const SALES=[
   {id:'posSales',rpc:'pos_sales',label:'POS sales',sub:'nexusmediaph.com/pos'},
-  {id:'cmpSales',rpc:'parlay_sales',label:'Check My Parlay sales',sub:'checkmyparlay.com Pro'},
+  {id:'cmpSales',rpc:'parlay_sales',label:'Check My Parlay sales',sub:'checkmyparlay.com'},
 ];
 const centPeso=c=>'₱'+(c/100).toLocaleString('en-US',{maximumFractionDigits:0});
 function demoSales(rpc,n){
@@ -292,8 +296,16 @@ function demoSales(rpc,n){
   const daily=dayList(n).map(day=>({day,sales:Math.floor(rnd()*(rpc==='pos_sales'?5:3))})).filter(d=>d.sales);
   const sum=a=>a.reduce((x,d)=>x+d.sales,0),k=dayList(7);
   const r={total:sum(daily)+40,today:daily.find(d=>d.day===phDay(0))?.sales||0,week:sum(daily.filter(d=>k.includes(d.day))),in_range:sum(daily),daily};
-  if(rpc==='parlay_sales'){r.revenue_total=r.total*24900;r.revenue_range=r.in_range*24900}
+  if(rpc==='parlay_sales'){r.revenue_total=r.total*19900;r.revenue_range=r.in_range*19900;r.plans={pro:Math.round(r.total*.4),standard:Math.round(r.total*.6),upgraded:3}}
   return r;
+}
+// Check My Parlay: accounts on each plan right now (Pro includes accounts given Pro by hand).
+function planSplit(p){
+  const pro=+p.pro||0,std=+p.standard||0,all=pro+std;
+  const seg=(n,c)=>n?`<i style="width:${n/all*100}%;background:${c}"></i>`:'';
+  return `<div class="plans" aria-label="Accounts by plan">
+    <div class="plbar">${all?seg(pro,'var(--series-3)')+seg(std,'var(--series-5)'):'<i class="z"></i>'}</div>
+    <div class="pllegend"><span><i style="background:var(--series-3)"></i>Pro <b>${fmt(pro)}</b></span><span><i style="background:var(--series-5)"></i>Standard <b>${fmt(std)}</b></span>${+p.upgraded?`<span class="up">${fmt(+p.upgraded)} upgraded Standard → Pro</span>`:''}</div></div>`;
 }
 async function loadSales(){
   const keys=dayList(days);
@@ -316,7 +328,8 @@ async function loadSales(){
     const money=r.revenue_total!=null;
     el.innerHTML=`<div class="name"><i class="sw" style="background:var(--sc)"></i>${s.label}</div>
       <div class="big">${fmt(r.total||0)}</div>
-      <div class="meta">paid ${r.total===1?'account':'accounts'} all time · ${s.sub}${money?' · '+centPeso(r.revenue_total)+' earned':''}</div>
+      <div class="meta">${r.plans?`${r.total===1?'payment':'payments'}`:`paid ${r.total===1?'account':'accounts'}`} all time · ${s.sub}${money?' · '+centPeso(r.revenue_total)+' earned':''}</div>
+      ${r.plans?planSplit(r.plans):''}
       <div class="chips"><span class="chip">Today <b>${fmt(r.today||0)}</b></span><span class="chip">Last 7 days <b>${fmt(r.week||0)}</b></span><span class="chip">Last ${days} days <b>${fmt(r.in_range||0)}</b>${money?` · ${centPeso(r.revenue_range||0)}`:''}</span></div>
       <div class="bars" role="img" aria-label="${s.label} per day, last ${days} days">${keys.map(k=>{const v=per[k]||0;return v?`<i style="height:${Math.max(8,v/max*100)}%" title="${shortDate(k)}: ${v} ${v===1?'sale':'sales'}"></i>`:`<i class="z" title="${shortDate(k)}: no sales"></i>`}).join('')}</div>
       <div class="bars-axis"><span>${shortDate(keys[0])}</span><span>${shortDate(keys[keys.length-1])}</span></div>`;
