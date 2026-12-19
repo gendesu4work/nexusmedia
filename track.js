@@ -1,5 +1,5 @@
 // Visit counter for nexusmediaph.com. Load with:
-//   <script src="/track.js" data-site="home|calculator|blueprints" defer></script>
+//   <script src="/track.js" data-site="home|calculator|blueprints|inventory" defer></script>
 // checkmyparlay.com (client site) loads it from https://nexusmediaph.com/track.js with data-site="checkmyparlay".
 // Logs one row per page load to Supabase (see supabase/visits-schema.sql).
 // Only counts on nexusmediaph.com and checkmyparlay.com, so local testing doesn't add fake visits
@@ -39,10 +39,10 @@
     }).catch(function () {});
 
     // "Active now" heartbeat: ping on load, then every 45 s while the tab is visible.
-    // On the POS page, say whether they are logged in, in guest mode, or at the login screen.
+    // On the POS and Inventory pages, say whether they are logged in, in guest mode, or at the login screen.
     if (!visitor) return;
     function state() {
-      if (site !== 'calculator') return null;
+      if (site !== 'calculator' && site !== 'inventory') return null;
       try {
         if (typeof uidU !== 'undefined' && uidU && !(typeof guest !== 'undefined' && guest)) return 'member';
         if (typeof guest !== 'undefined' && guest) return 'guest';
