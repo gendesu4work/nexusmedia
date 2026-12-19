@@ -96,7 +96,7 @@ addEventListener('hashchange',route);
 function landingView(){const demo=(t,name,tag,n,k)=>cardHTML({name,tagline:tag,needed:n,reward:'Free drink',theme:t},k);
  render(`<div class="wrap fade">
  <div class="top"><span class="brand"><img src="logo.svg" alt="">Loyalty</span><a class="btn sm ghost" href="#signin">Sign in</a></div>
- <div class="hero-cards" aria-hidden="true">${demo('matcha','Leaf &amp; Bean','Slow bar',10,4)}${demo('berry','Rosé Roasters','Since 2019',8,6)}${demo('espresso','Kape Kanto','Single origin',10,7)}</div>
+ <div class="hero-cards" aria-hidden="true">${demo('matcha','Leaf &amp; Bean','Slow bar',10,4)}${demo('berry','Rosé Roasters','Since 2019',10,6)}${demo('espresso','Kape Kanto','Single origin',10,7)}</div>
  <p class="eyebrow">Digital stamp card</p><h1 style="margin-top:10px">Every cup <em>counts.</em></h1>
  <p class="lead">Your café stamp cards, on your phone. No paper to lose, no app to install.</p>
  <ol class="steps" style="margin-top:24px">
@@ -216,7 +216,7 @@ const staffTop=t=>`<div class="top"><span class="brand"><img src="logo.svg" alt=
 function staffAuth(){let mode='in';
  const paint=()=>render(`<div class="wrap fade">
  <div class="top"><a class="brand" href="./"><img src="logo.svg" alt="">Loyalty for cafés</a></div>
- <div class="hero-cards" style="height:300px;margin-bottom:4px" aria-hidden="true">${cardHTML({name:'Your Café',tagline:'Your tagline',needed:10,reward:'Free drink',theme:'noir'},6)}</div>
+ <div class="hero-cards" style="padding-top:0" aria-hidden="true">${cardHTML({name:'Your Café',tagline:'Your tagline',needed:10,reward:'Free drink',theme:'espresso'},6)}</div>
  <p class="eyebrow">For coffee shops</p><h1 style="margin:10px 0 8px">Turn first visits into <em>regulars.</em></h1>
  <p class="lead">Print one QR code. Customers make a card on their phone, you stamp it with yours.</p>
  <div class="seg" style="margin-top:24px" role="group" aria-label="Choose"><button type="button" aria-pressed="${mode==='in'}" onclick="authMode('in')">Sign in</button><button type="button" aria-pressed="${mode==='up'}" onclick="authMode('up')">Create account</button></div>
