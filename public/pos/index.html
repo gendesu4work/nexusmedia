@@ -1626,7 +1626,7 @@ requestAnimationFrame(tick)})();
  window.insInfo=()=>({standalone,ios,inapp,iosSafari,prompt:!!deferred});
  // Settings button: native install prompt when the browser offers it, otherwise step-by-step instructions.
  window.insOpen=function(){if(deferred){insGo();return}
-  let h=body();if(!h)h=mobile?'<ol><li>Tap the <b>⋮</b> menu at the top right of Chrome</li><li>Tap <b>Add to Home screen</b> or <b>Install app</b></li><li>Tap <b>Install</b> / <b>Add</b></li></ol><div class="ia"><button class="btn" onclick="insHide()">Got it</button></div>'
+  let h=body();if(!h)h=mobile?'<ol><li>Tap the <b>⋮</b> menu at the top right of Chrome</li><li>Scroll down inside the menu (past <b>Translate</b>) and tap <b>Add to Home screen</b> or <b>Install app</b></li><li>Tap <b>Install</b> / <b>Add</b></li></ol><div class="ia"><button class="btn" onclick="insHide()">Got it</button></div>'
    :'<ol><li>Click the <b>install icon</b> at the right end of the address bar (Chrome or Edge)</li><li>Or open the browser menu and choose <b>Install POS System</b></li></ol><div class="ia"><button class="btn" onclick="insHide()">Got it</button></div>';
   h=h.replace(/insClose\(\)/g,'insHide()');$i('insB').innerHTML=h;$i('ins').classList.add('on')};
  window.insHide=function(){$i('ins').classList.remove('on')};
