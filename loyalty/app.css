@@ -141,6 +141,34 @@ h3{font:600 16px/1.3 var(--sans)}
 .progress{height:8px;border-radius:999px;background:var(--bg2);overflow:hidden}
 .progress i{display:block;height:100%;background:var(--accent);border-radius:999px;transition:width .6s var(--ease)}
 
+/* guest mode */
+.guestbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px;padding:calc(10px + var(--safe-t)) 16px 10px;background:color-mix(in srgb,var(--accent-soft) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.guestbar .t{flex:1;min-width:0;font-size:13px;line-height:1.35;color:var(--ink2)}
+.guestbar .t b{display:block;font-size:14px;color:var(--ink)}
+.guestbar .btn{min-height:40px;padding:0 16px;font-size:14px;width:auto}
+.opt{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:18px;border-radius:var(--r);border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow);transition:transform .15s var(--ease)}
+.opt:active{transform:scale(.98)}
+.opt+.opt{margin-top:12px}
+.opt .dot{width:48px;height:48px}
+.opt .t{flex:1;min-width:0}
+.opt .t b{display:block;font-weight:600}
+.opt .t span{display:block;font-size:14px;color:var(--muted);margin-top:2px}
+svg.chev{transform:rotate(180deg);color:var(--muted);width:20px;height:20px}
+
+/* paid sign-up */
+.price{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;border-radius:var(--r);background:var(--surface);border:1px solid var(--line)}
+.price b{font:600 30px/1 var(--serif)}
+.price s{color:var(--muted);font-size:16px}
+.check{display:flex;gap:12px;align-items:flex-start;font-size:15px;line-height:1.45;cursor:pointer}
+.check input{width:22px;height:22px;margin:0;accent-color:var(--accent);flex:none}
+.link.inline{padding:0;min-height:0;display:inline;font-size:inherit}
+.progress i.indet{width:40%;animation:indet 1.3s var(--ease) infinite}
+@keyframes indet{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+.terms h3{margin:20px 0 6px;font-size:15px}
+.terms p,.terms li{font-size:15px;color:var(--ink2)}
+.terms ul{padding-left:20px}
+.terms li+li{margin-top:4px}
+
 /* install card */
 #inst:empty{display:none}
 .inst{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--shadow)}
