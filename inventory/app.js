@@ -1,8 +1,7 @@
 // Inventory System (nexusmediaph.com/inventory): sales, stock and customer credit for sari-sari stores and warehouses.
 // The saving, login, archive, printing, Excel and tax code started as a copy of public/pos/index.html. Fix shared bugs in both.
-// ONLINE switches sign-up and login on. Keep it false until supabase/inventory-schema.sql has been run and the updated
-// signup and sikatpay-webhook functions are deployed. Guest mode works either way.
-const ONLINE=false;
+// ONLINE switches sign-up and login on. Set it to false to go back to guest mode only.
+const ONLINE=true;
 const APPLOGO='logo.svg';
 const phParts=d=>{const o={};new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Manila',hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}).formatToParts(d||new Date()).forEach(p=>{o[p.type]=p.value});return o};
 const lday=()=>{const p=phParts();return p.year+'-'+p.month+'-'+p.day};
@@ -769,5 +768,3 @@ $('#dlg').addEventListener('close',()=>{D=null;$('.db').innerHTML=''});
 matchMedia('(min-width:1024px)').addEventListener('change',()=>{if($('#shell').style.display!=='none')render()});
 setInterval(trySync,20000);addEventListener('online',()=>{trySync();status()});addEventListener('offline',()=>status());
 start();
-
-
