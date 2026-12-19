@@ -4,7 +4,7 @@
 // Café owners: Supabase email login (same logins as /pos and /inventory), dashboard at #staff.
 const SUPABASE_URL='https://oytgbzaukedyfifavvlq.supabase.co',SUPABASE_KEY='sb_publishable_Anms_YAih0GhtNJ3fVYEnA_wMsv8TA9';
 const SITE=location.origin+'/loyalty/';
-const THEMES={espresso:['Espresso','#3A2518'],matcha:['Matcha','#3A5A41'],berry:['Berry','#7A2A47'],ocean:['Ocean','#2B5770'],latte:['Latte','#E6CDAE'],noir:['Noir','#1E1C19']};
+const THEMES={espresso:['Mocha','#A86E45'],latte:['Caramel','#C08552'],matcha:['Matcha','#6F8F5C'],berry:['Rose','#C0647F'],ocean:['Sky','#4F8AA4'],noir:['Classic','#4A433D']};
 
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -271,7 +271,7 @@ window.staffOut=async()=>{await sb.auth.signOut();shop=null;ov=null;go('staff')}
 async function loadOv(){try{ov=await rpc('loy_staff_overview')}catch(e){if(!ov)throw e}return ov}
 async function stampTab(){const paint=()=>render(`<div class="wrap has-nav fade">${staffTop('Stamp')}
  <p class="eyebrow">${hello()}</p><h1 style="margin:10px 0 22px">Ready to <em>stamp.</em></h1>
- <button class="scan-hero" onclick="scanCard()"><span class="ring">${I('scan')}</span><b>Scan a card</b><span class="small" style="opacity:.85">Point the camera at the customer's QR</span></button>
+ <button class="scan-hero" onclick="scanCard()"><span class="ring">${I('scan')}</span><b>Scan a card</b><span class="small muted">Point the camera at the customer's QR</span></button>
  <div class="or">or type the card code</div>
  <form class="row" onsubmit="event.preventDefault();openCard($('#cc').value)"><label class="f grow"><span class="sr">Card code</span><input id="cc" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" placeholder="ABCD 2345" style="text-transform:uppercase;letter-spacing:.14em;font-family:ui-monospace,Menlo,Consolas,monospace"></label><button class="btn sm" style="min-height:54px">Open</button></form>
  ${ov?`<div class="stats" style="margin-top:24px"><div class="stat"><b>${ov.stamps_today}</b><span>Stamps today</span></div><div class="stat"><b>${ov.ready}</b><span>Rewards waiting</span></div></div>
