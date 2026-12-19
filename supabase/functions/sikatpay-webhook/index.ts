@@ -50,11 +50,11 @@ Deno.serve(async (req) => {
 
   const pay = event.data || {};
   const orderId = String(pay.order_id || "");
-  // "calc-<user>" is the POS, "inv-<user>" is the Inventory System (see signup).
-  const inv = orderId.startsWith("inv-");
-  if (!inv && !orderId.startsWith("calc-")) return new Response("not ours", { status: 200 });
-  const userId = orderId.slice(inv ? 4 : 5);
-  const pre = inv ? "inv_" : "";
+  // "calc-<user>" is the POS, "inv-<user>" the Inventory System, "loy-<user>" Loyalty Cards (see signup).
+  const kind = orderId.startsWith("inv-") ? "inv" : orderId.startsWith("loy-") ? "loy" : orderId.startsWith("calc-") ? "calc" : "";
+  if (!kind) return new Response("not ours", { status: 200 });
+  const userId = orderId.slice(kind.length + 1);
+  const pre = kind === "calc" ? "" : kind + "_";
 
   if (pay.status !== "paid" || !PRICES.includes(pay.amount) || pay.currency !== "PHP") {
     console.error("SikatPay payment does not match the price, not unlocking", orderId, pay.status, pay.amount);
@@ -74,8 +74,9 @@ Deno.serve(async (req) => {
   }
   // Tell Meta about the sale once, only when this call is the one that unlocked it.
   // A failure here never blocks the unlock.
-  if (rows && rows.length === 1 && (event.livemode || Deno.env.get("META_TEST_EVENT_CODE"))) {
-    try { await sendMetaPurchase(admin, rows[0], pay.amount, inv); }
+  // Loyalty Cards has no Meta pixel and its terms don't mention Meta, so nothing is sent for it.
+  if (kind !== "loy" && rows && rows.length === 1 && (event.livemode || Deno.env.get("META_TEST_EVENT_CODE"))) {
+    try { await sendMetaPurchase(admin, rows[0], pay.amount, kind); }
     catch (e) { console.error("Meta Conversions API failed", orderId, String(e)); }
   }
   return new Response("ok", { status: 200 });
@@ -84,7 +85,8 @@ Deno.serve(async (req) => {
 // ---------- Meta Conversions API: report the sale to Meta ----------
 // Secrets: META_CAPI_TOKEN (from Events Manager > pixel > Settings > Conversions API > Generate access token).
 // Optional: META_TEST_EVENT_CODE (e.g. TEST12345) to see events under Events Manager > Test events; delete it after testing.
-// The event_id matches the browser pixel's Purchase eventID ("purchase-<user id>", or "purchase-inv-<user id>" for the Inventory System), so Meta counts the sale once.
+// The event_id matches the browser pixel's Purchase eventID ("purchase-<user id>", "purchase-inv-<user id>" for the Inventory System,
+// "purchase-loy-<user id>" for Loyalty Cards), so Meta counts the sale once.
 const PIXEL_ID = "1068020629590907";
 // Terms version from which the privacy policy says a hashed email is shared with Meta.
 const EMAIL_SHARE_FROM = "2026-12-14";
@@ -94,7 +96,8 @@ async function sha256(s: string) {
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-async function sendMetaPurchase(admin: any, row: any, amount: number, inv: boolean) {
+const APP_PATH: Record<string, string> = { calc: "pos/", inv: "inventory/", loy: "loyalty/" };
+async function sendMetaPurchase(admin: any, row: any, amount: number, kind: string) {
   const token = Deno.env.get("META_CAPI_TOKEN");
   if (!token) return;
   const user_data: Record<string, unknown> = { external_id: [await sha256(row.user_id)] };
@@ -102,7 +105,7 @@ async function sendMetaPurchase(admin: any, row: any, amount: number, inv: boole
   if (row.meta_fbc) user_data.fbc = row.meta_fbc;
   if (row.meta_ip) user_data.client_ip_address = row.meta_ip;
   if (row.meta_ua) user_data.client_user_agent = row.meta_ua;
-  if ((row.terms_version || "").replace("inv-", "") >= EMAIL_SHARE_FROM) {
+  if ((row.terms_version || "").replace(/^(inv|loy)-/, "") >= EMAIL_SHARE_FROM) {
     const u = await admin.auth.admin.getUserById(row.user_id);
     const email = u.data?.user?.email?.trim().toLowerCase();
     if (email) user_data.em = [await sha256(email)];
@@ -111,9 +114,9 @@ async function sendMetaPurchase(admin: any, row: any, amount: number, inv: boole
     data: [{
       event_name: "Purchase",
       event_time: Math.floor(Date.now() / 1000),
-      event_id: (inv ? "purchase-inv-" : "purchase-") + row.user_id,
+      event_id: (kind === "calc" ? "purchase-" : "purchase-" + kind + "-") + row.user_id,
       action_source: "website",
-      event_source_url: "https://nexusmediaph.com/" + (inv ? "inventory/" : "pos/"),
+      event_source_url: "https://nexusmediaph.com/" + APP_PATH[kind],
       user_data,
       custom_data: { value: amount / 100, currency: "PHP" },
     }],

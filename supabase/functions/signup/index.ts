@@ -1,6 +1,7 @@
 // Supabase Edge Function named: signup
-// Used by two apps that share logins: the POS (/pos) and the Inventory System (/inventory, sends app: "inventory").
-// Each app is paid for separately. Run supabase/inventory-schema.sql before deploying this version.
+// Used by three apps that share logins: the POS (/pos), the Inventory System (/inventory, sends app: "inventory")
+// and Loyalty Cards for cafés (/loyalty, sends app: "loyalty").
+// Each app is paid for separately. Run supabase/inventory-schema.sql and loyalty-schema.sql before deploying this version.
 // Creates the account (not usable until paid) and starts a SikatPay checkout
 // (P199 year-end sale until 31 Dec 2026, Philippine time; P399 after).
 //
@@ -34,6 +35,11 @@ const APPS = {
     prefix: "inv-", path: "/inventory/", description: "Inventory System - online saving",
     accepted: ["inv-2026-12-19"], col: (x: string) => "inv_" + x, eid: "purchase-inv-",
   },
+  // ACCEPTED for loyalty must match POLICY_VERSION in public/loyalty/app.js.
+  loyalty: {
+    prefix: "loy-", path: "/loyalty/", description: "Loyalty Cards - cafe account",
+    accepted: ["loy-2026-12-20"], col: (x: string) => "loy_" + x, eid: "purchase-loy-",
+  },
 };
 
 const cors = {
@@ -54,7 +60,7 @@ Deno.serve(async (req) => {
   const password = String(body.password || "");
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ error: "Please enter a valid email." }, 400);
   if (password.length < 8) return json({ error: "Password must be at least 8 characters." }, 400);
-  const app = body.app === "inventory" ? APPS.inventory : APPS.pos;
+  const app = body.app === "inventory" ? APPS.inventory : body.app === "loyalty" ? APPS.loyalty : APPS.pos;
   if (!app.accepted.includes(body.agreed)) {
     return json({ error: "Please tick the box to agree to the Terms of Use and Privacy Policy. If it is already ticked, refresh the page and try again." }, 400);
   }
@@ -71,14 +77,14 @@ Deno.serve(async (req) => {
     const found = await admin.rpc("get_user_by_email", { p: email });
     const id = found.data as string | null;
     if (!id) return json({ error: created.error?.message || "Could not create the account." }, 400);
-    const prof = await admin.from("profiles").select("paid, inv_paid").eq("user_id", id).maybeSingle();
+    const prof = await admin.from("profiles").select("paid, inv_paid, loy_paid").eq("user_id", id).maybeSingle();
     // Stop here if we cannot tell what was paid. Going on could reset a paying customer's password.
     if (prof.error) {
       console.error("Could not read profile", prof.error.message);
       return json({ error: "Could not check your account. Please try again." }, 500);
     }
     if ((prof.data as any)?.[app.col("paid")]) return json({ error: "This email already has an account. Please log in." }, 409);
-    if (prof.data?.paid || prof.data?.inv_paid) {
+    if (prof.data?.paid || prof.data?.inv_paid || prof.data?.loy_paid) {
       // They already paid for our other app. Never change that password: ask for it instead.
       const anon = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { auth: { persistSession: false } });
       const check = await anon.auth.signInWithPassword({ email, password });
@@ -129,10 +135,13 @@ Deno.serve(async (req) => {
     [app.col("terms_version")]: body.agreed,
     [app.col("terms_accepted_at")]: new Date().toISOString(),
     // For Meta Conversions API (sikatpay-webhook sends these with the Purchase so Meta can match the ad click).
-    meta_fbp: String(body.fbp || "").slice(0, 200) || null,
-    meta_fbc: String(body.fbc || "").slice(0, 300) || null,
-    meta_ip: (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || null,
-    meta_ua: (req.headers.get("user-agent") || "").slice(0, 500) || null,
+    // Not for Loyalty Cards: it has no Meta pixel, so nothing would ever send or erase them.
+    ...(app === APPS.loyalty ? {} : {
+      meta_fbp: String(body.fbp || "").slice(0, 200) || null,
+      meta_fbc: String(body.fbc || "").slice(0, 300) || null,
+      meta_ip: (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || null,
+      meta_ua: (req.headers.get("user-agent") || "").slice(0, 500) || null,
+    }),
   });
   if (saved.error) {
     console.error("Could not save profile", saved.error.message);

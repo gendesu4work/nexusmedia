@@ -8,6 +8,21 @@
 
 create extension if not exists pgcrypto with schema extensions;
 
+-- ---------- who has paid for a café account (profiles is shared with /pos and /inventory) ----------
+-- The signup edge function (app "loyalty") creates the login and starts a SikatPay checkout with order id
+-- loy-<user id>; sikatpay-webhook sets loy_paid. Until then the café dashboard refuses to work.
+alter table public.profiles add column if not exists loy_paid boolean not null default false;
+alter table public.profiles add column if not exists loy_paid_at timestamptz;
+alter table public.profiles add column if not exists loy_checkout_id text;
+alter table public.profiles add column if not exists loy_terms_version text;       -- e.g. 'loy-2026-12-20'
+alter table public.profiles add column if not exists loy_terms_accepted_at timestamptz;
+
+create or replace function public.loy_is_paid() returns boolean
+language sql stable security definer set search_path = public as
+$$ select coalesce((select loy_paid from public.profiles where user_id = auth.uid()), false) $$;
+revoke all on function public.loy_is_paid() from public, anon;
+grant execute on function public.loy_is_paid() to authenticated;
+
 -- ---------- tables ----------
 create table if not exists public.loy_shops (
   id uuid primary key default gen_random_uuid(),
@@ -131,6 +146,7 @@ create or replace function public.loy__my_shop() returns public.loy_shops
 language plpgsql stable set search_path = public as $$
 declare s loy_shops;
 begin
+  if not loy_is_paid() then raise exception 'LOY:not_paid'; end if;
   select * into s from loy_shops where owner = auth.uid();
   if s.id is null then raise exception 'LOY:no_shop'; end if;
   return s;
@@ -228,6 +244,7 @@ language plpgsql volatile security definer set search_path = public, extensions 
 declare base text; sl text; s loy_shops;
 begin
   if auth.uid() is null then raise exception 'LOY:signed_out'; end if;
+  if not loy_is_paid() then raise exception 'LOY:not_paid'; end if;
   select * into s from loy_shops where owner = auth.uid();
   if s.id is null then
     base := trim(both '-' from regexp_replace(lower(coalesce(p_name, '')), '[^a-z0-9]+', '-', 'g'));
