@@ -1,5 +1,5 @@
 // Change C whenever index.html, app.css or app.js change.
-const C='loy-v4';
+const C='loy-v5';
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(['./','app.css','app.js','logo.svg'])).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('loy-')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 // Network first, cache as a fallback. Supabase calls are never cached.
