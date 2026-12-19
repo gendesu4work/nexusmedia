@@ -11,12 +11,22 @@ The database setup for both apps lives here, so it can be rebuilt if a project i
 | `agent-leads-schema.sql` | WhatsApp agent leads in `public/visits` | `oytgbzaukedyfifavvlq` (run after `visits-schema.sql`) |
 | `checkmyparlay-schema.sql` | checkmyparlay.com (`checkmyparlay-site/`) | `aqjvsajxowtsogyzmrlu`, the client's own org "Check My Parlay", **not** the POS project |
 | `checkmyparlay-chat.sql` | Live chat on checkmyparlay.com | `aqjvsajxowtsogyzmrlu` (run after `checkmyparlay-schema.sql`) |
+| `checkmyparlay-tiers.sql` | Standard / Pro plans and the payments log behind the sales counter | `aqjvsajxowtsogyzmrlu` (run after `checkmyparlay-schema.sql` and `checkmyparlay-sales.sql`; it replaces `sales_summary`) |
 
 To use one, open the project in Supabase, go to **SQL Editor**, paste the file and click **Run**. Both files are safe to run more than once.
 
 ## Free-plan pausing
 
 Supabase pauses free-plan projects after about 7 days with no activity. Login then fails, and the dashboard looks empty. Open the project and click **Restore project**: your tables and users come back. A project paused for about 90 days can no longer be restored from the dashboard, so download its backup.
+
+## Check My Parlay plans (Standard and Pro)
+
+Two one-time plans: **Standard ₱149** (quarter stats Q1–Q4, stat search, "Your players" news) and **Pro ₱249** (everything, Standard included). A Standard account can upgrade to Pro for **₱100**. Prices live in `checkmyparlay-functions/checkout` (server) and `PRICE` in the app's `index.html` (labels); keep them in step with `sikatpay-webhook` (`KINDS`) and the Terms page.
+
+- `profiles.standard` / `profiles.pro` hold the plan. Pro always turns Standard on too (trigger). To grant a plan by hand, tick it in Table Editor.
+- Order ids tell the webhook what was bought: `cmp-<user>` Pro, `cmps-<user>` Standard, `cmpu-<user>` upgrade.
+- Every payment is logged in `cmp_payments`, and the visits dashboard's sales counter (`sales_summary`) counts from it, one sale per payment.
+- Set up 19 Dec 2026: `checkmyparlay-tiers.sql` run, `checkout` and `sikatpay-webhook` redeployed.
 
 ## Check My Parlay Live Chat
 

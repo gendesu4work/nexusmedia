@@ -1,5 +1,6 @@
 // Check My Parlay (client project aqjvsajxowtsogyzmrlu). Supabase Edge Function named: sikatpay-webhook
-// SikatPay calls this after a payment. We check it is really SikatPay, then switch Pro on for the account.
+// SikatPay calls this after a payment. We check it is really SikatPay, then switch Standard or Pro on for the account
+// and log the payment in cmp_payments (see checkmyparlay-tiers.sql).
 // Deploy with "Verify JWT" OFF: SikatPay does not send a Supabase token.
 //
 // Secrets (Supabase > Edge Functions > Secrets):
@@ -7,7 +8,12 @@
 //   SIKATPAY_ALLOW_TEST      "true" only while testing with the mk_test_ key; delete it when live
 import { createClient } from "npm:@supabase/supabase-js@2.117.2";
 
-const PRICES = [24900]; // every price checkout has charged, in centavos
+// Order id prefix (set by the checkout function) -> what was bought and every price it has been sold for, in centavos.
+const KINDS: Record<string, { kind: "pro" | "standard" | "upgrade"; prices: number[] }> = {
+  "cmp-":  { kind: "pro", prices: [24900] },
+  "cmps-": { kind: "standard", prices: [14900] },
+  "cmpu-": { kind: "upgrade", prices: [10000] },
+};
 
 const enc = new TextEncoder();
 async function hmac(secret: string, msg: string) {
@@ -46,21 +52,42 @@ Deno.serve(async (req) => {
 
   const pay = event.data || {};
   const orderId = String(pay.order_id || "");
-  if (!orderId.startsWith("cmp-")) return new Response("not ours", { status: 200 });
-  const userId = orderId.slice(4);
-  if (pay.status !== "paid" || !PRICES.includes(pay.amount) || pay.currency !== "PHP") {
+  const prefix = Object.keys(KINDS).find((k) => orderId.startsWith(k));
+  if (!prefix) return new Response("not ours", { status: 200 });
+  const { kind, prices } = KINDS[prefix];
+  const userId = orderId.slice(prefix.length);
+  if (pay.status !== "paid" || !prices.includes(pay.amount) || pay.currency !== "PHP") {
     console.error("Payment does not match the price, not unlocking", orderId, pay.status, pay.amount);
     return new Response("amount mismatch", { status: 200 });
   }
 
-  // Only flips free -> Pro, so a retried webhook changes nothing. pro_since is stamped by a trigger.
   const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-  const { error } = await admin.from("profiles")
-    .update({ pro: true, checkout_id: pay.id, paid_amount: pay.amount })
-    .eq("id", userId).eq("pro", false);
-  if (error) {
-    console.error("Could not switch Pro on", orderId, error.message);
+  // The payment log: its primary key is the SikatPay payment id, so a retried webhook is counted once.
+  const log = await admin.from("cmp_payments").upsert(
+    { id: String(pay.id), user_id: userId, kind, amount: pay.amount },
+    { onConflict: "id", ignoreDuplicates: true });
+  if (log.error) console.error("Could not log payment", orderId, log.error.message);
+
+  // Only ever switches features on, so a retried webhook changes nothing. pro_since / standard_since are stamped by triggers.
+  // paid_amount is the account's total paid (Standard + upgrade = P249, the same as Pro).
+  const cur = await admin.from("profiles").select("pro,standard,paid_amount").eq("id", userId).maybeSingle();
+  if (cur.error) {
+    console.error("Could not read profile", orderId, cur.error.message);
     return new Response("db error", { status: 500 }); // SikatPay will retry
+  }
+  const acc = cur.data;
+  if (!acc) return new Response("no such account", { status: 200 });
+  const already = kind === "standard" ? acc.standard || acc.pro : acc.pro;
+  if (!already) {
+    const change = kind === "standard" ? { standard: true } : { pro: true, standard: true };
+    const total = kind === "upgrade" ? (acc.paid_amount || 0) + pay.amount : pay.amount;
+    const { error } = await admin.from("profiles")
+      .update({ ...change, checkout_id: pay.id, paid_amount: total })
+      .eq("id", userId);
+    if (error) {
+      console.error("Could not switch the plan on", orderId, error.message);
+      return new Response("db error", { status: 500 }); // SikatPay will retry
+    }
   }
   return new Response("ok", { status: 200 });
 });
