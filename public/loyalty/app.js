@@ -524,5 +524,9 @@ function camStop(){const s=camS;camS=null;if(s&&s.st)s.st.getTracks().forEach(t=
  sb.auth.onAuthStateChange((ev,s)=>{const had=!!session;session=s;if(ev==='PASSWORD_RECOVERY'){location.hash='staff';setTimeout(newPasswordSheet,300)}
   else if(ev==='SIGNED_OUT'){shop=null;ov=null}else if(ev==='SIGNED_IN'&&!had&&location.hash.startsWith('#staff'))setTimeout(route,0)});
  route();
- if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+ if('serviceWorker'in navigator){
+  // When a newer version takes over, reload once so the new screens show right away.
+  const had=!!navigator.serviceWorker.controller;let done=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done&&!guest){done=true;location.reload()}});
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})}
 })();
