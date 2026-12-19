@@ -33,7 +33,7 @@ const P={
 };
 const I=(n,cls='i')=>`<svg viewBox="0 0 24 24" class="${cls}" aria-hidden="true">${P[n]}</svg>`;
 
-const ERR={bad_phone:'Enter a valid mobile number, like 0917 123 4567.',bad_name:'Enter your name.',bad_pin:'Your PIN is 4 digits.',
+const ERR={not_paid:'Your café account is not active yet. Finish the payment first.',bad_phone:'Enter a valid mobile number, like 0917 123 4567.',bad_name:'Enter your name.',bad_pin:'Your PIN is 4 digits.',
  phone_taken:'This number already has an account. Sign in with your PIN instead.',no_account:'No account uses this number yet. Create your card first.',
  wrong_pin:'Wrong PIN. After 5 tries the number locks for 15 minutes.',locked:'Too many wrong PINs. Try again in 15 minutes.',
  signed_out:'You were signed out. Sign in again.',no_shop:'This café was not found. Scan the QR code at the counter again.',
@@ -47,8 +47,8 @@ const errMsg=e=>{const m=String(e&&e.message||'').match(/LOY:(\w+)/);if(m)return
 
 let sb=null,token=localStorage.getItem('loy-token'),me=null,pollT=0,shop=null,session=null,ov=null;
 const app=$('#app');
-async function rpc(fn,args){const{data,error}=await sb.rpc(fn,args||{});if(error)throw error;if(data&&data.error)throw new Error('LOY:'+data.error);return data}
-const render=h=>{app.innerHTML=h;const nv=app.querySelector('.nav');if(nv)app.append(nv);if(app.dataset.still){delete app.dataset.still;app.firstElementChild?.classList.remove('fade');window.scrollTo({top:0,behavior:'smooth'})}else window.scrollTo(0,0)};
+async function rpc(fn,args){if(guest)return guestRpc(fn,args);const{data,error}=await sb.rpc(fn,args||{});if(error)throw error;if(data&&data.error)throw new Error('LOY:'+data.error);return data}
+const render=h=>{app.innerHTML=(guest?guestBar():'')+h;const nv=app.querySelector('.nav');if(nv)app.append(nv);if(app.dataset.still){delete app.dataset.still;app.firstElementChild?.classList.remove('fade');window.scrollTo({top:0,behavior:'smooth'})}else window.scrollTo(0,0)};
 const go=h=>{if(location.hash==='#'+h)route();else location.hash=h};
 const cleanUrl=()=>history.replaceState(null,'',location.pathname+location.hash);
 const vib=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
@@ -106,7 +106,7 @@ function landingView(){const demo=(t,name,tag,n,k)=>cardHTML({name,tagline:tag,n
   <li><div><b>Scan the QR at the counter</b><span>Your café has a QR code by the register.</span></div></li>
   <li><div><b>Make your card in 20 seconds</b><span>Just your name, mobile number and a 4-digit PIN.</span></div></li>
   <li><div><b>Show your card, get stamped</b><span>The barista scans it with every cup. Fill it up for a free drink.</span></div></li></ol>
- <div class="stack" style="margin-top:12px"><a class="btn" href="#signin">Open my cards</a><a class="btn ghost" href="#staff">${I('store')} I own a café</a></div>
+ <div class="stack" style="margin-top:12px"><a class="btn" href="#signin">Open my cards</a><a class="btn ghost" href="#staff">${I('store')} I own a café</a><button class="btn soft" onclick="guestChooser()">Try it as a guest</button></div>
  <p class="foot">© 2026 NEXUSMEDIA · <a href="/">nexusmediaph.com</a></p></div>`)}
 
 // ---------- customer sign up / sign in ----------
@@ -149,13 +149,13 @@ function signinView(slug){render(`<div class="wrap fade">
  window.signinSubmit=async f=>{const b=f.querySelector('.btn');$('#serr').textContent='';busy(b,true);
   try{const r=await rpc('loy_login',{p_phone:$('#sph').value,p_pin:$('#sp').value,p_slug:slug||''});setToken(r.token);cleanUrl();await loadMe();toast(`${hello()}, ${first(me.name)}.`);location.replace('#')}
   catch(e){busy(b,false);$('#serr').textContent=errMsg(e)}}}
-function setToken(t){token=t;if(t)localStorage.setItem('loy-token',t);else{localStorage.removeItem('loy-token');me=null}}
-async function loadMe(){try{me=await rpc('loy_me',{p_token:token});localStorage.setItem('loy-me',JSON.stringify(me));return me}
+function setToken(t){if(guest)return;token=t;if(t)localStorage.setItem('loy-token',t);else{localStorage.removeItem('loy-token');me=null}}
+async function loadMe(){try{me=await rpc('loy_me',{p_token:token});if(!guest)localStorage.setItem('loy-me',JSON.stringify(me));return me}
  catch(e){if(/signed_out/.test(e.message)){setToken(null);localStorage.removeItem('loy-me');throw e}
   const c=localStorage.getItem('loy-me');if(c&&!me){me=JSON.parse(c);return me}throw e}}
 
 // ---------- wallet ----------
-async function walletView(){if(!me){const c=localStorage.getItem('loy-me');if(c)me=JSON.parse(c)}
+async function walletView(){if(!me&&!guest){const c=localStorage.getItem('loy-me');if(c)me=JSON.parse(c)}
  if(!me)render(`<div class="wrap"><div class="top"><span class="brand"><img src="logo.svg" alt="">Loyalty</span></div><div class="skel"></div></div>`);else paintWallet();
  try{await loadMe();paintWallet()}catch(e){if(!token)return go('signin');if(!me)render(`<div class="wrap"><p class="alert">${esc(errMsg(e))}</p></div>`)}
  pollT=setInterval(async()=>{if(document.hidden||location.hash.length>1)return;const old=JSON.stringify(me.cards.map(c=>c.stamps));try{await loadMe();if(JSON.stringify(me.cards.map(c=>c.stamps))!==old)paintWallet()}catch(e){}},8000)}
@@ -173,10 +173,10 @@ function accountSheet(){sheet(`<div class="sheet-h"><h2 id="sheet-t">${esc(me.na
  <p class="muted">Mobile number ending in <b>${esc(me.phone_end)}</b> · ${me.cards.length} ${me.cards.length===1?'card':'cards'}</p>
  <p class="small muted" style="margin-top:12px">To open your cards on another phone, sign in there with the same number and PIN.</p>
  <button class="btn ghost" style="margin-top:20px" onclick="custOut()">${I('out')} Sign out on this phone</button>`)}
-window.custOut=async()=>{try{await rpc('loy_logout',{p_token:token})}catch(e){}setToken(null);localStorage.removeItem('loy-me');closeSheet();go('')};
+window.custOut=async()=>{if(guest)return exitGuest();try{await rpc('loy_logout',{p_token:token})}catch(e){}setToken(null);localStorage.removeItem('loy-me');closeSheet();go('')};
 
 // ---------- one card, with the QR the barista scans ----------
-async function cardView(code){if(!me){const m=localStorage.getItem('loy-me');if(m)me=JSON.parse(m);else{try{await loadMe()}catch(e){return go('')}}}let c=me.cards.find(x=>x.code===code);if(!c)return go('');
+async function cardView(code){if(!me){const m=guest?null:localStorage.getItem('loy-me');if(m)me=JSON.parse(m);else{try{await loadMe()}catch(e){return go('')}}}let c=me.cards.find(x=>x.code===code);if(!c)return go('');
  const paint=fresh=>{const s=c.shop,ready=c.stamps>=s.needed,left=Math.max(0,s.needed-c.stamps);
   render(`<div class="wrap fade">
   <div class="top"><button class="ib" aria-label="Back to all cards" onclick="go('')">${I('back')}</button><span class="small muted">Card · ${esc(c.code)}</span><span style="width:44px"></span></div>
@@ -186,16 +186,18 @@ async function cardView(code){if(!me){const m=localStorage.getItem('loy-me');if(
   <div class="panel" style="text-align:center"><p class="eyebrow">${ready?'Claim your '+esc(s.reward.toLowerCase()):'Show this to the barista'}</p>
    <div class="qr-box" style="margin-top:16px">${qrSvg(SITE+'?c='+c.code)}</div><div class="code" aria-label="Card code ${esc(c.code.split('').join(' '))}">${esc(c.code.slice(0,4))} ${esc(c.code.slice(4))}</div>
    <p class="small muted" style="margin-top:10px">Stamps appear here the moment they're added.</p></div>
+  ${guest?`<button class="btn soft" style="margin-top:16px" onclick="guestStamp('${esc(c.code)}')">${I('cup')} ${ready?'Pretend the barista gives your reward':'Pretend the barista stamps it'}</button>`:''}
   ${installSlot('customer','margin-top:20px')}
   <h3 style="margin:28px 0 4px">History</h3>
   <ul class="list">${c.history.map(e=>`<li><span class="dot${e.kind==='redeem'?' ok':''}">${I(e.kind==='redeem'?'gift':e.kind==='join'?'spark':'cup')}</span>
    <span class="t"><b>${e.kind==='stamp'?`+${e.qty} ${e.qty===1?'stamp':'stamps'}`:e.kind==='redeem'?esc(s.reward)+' claimed':'Card created'}</b><span>${ago(e.at)}</span></span></li>`).join('')||'<li class="muted">Nothing yet.</li>'}</ul>
   <p class="small muted" style="margin-top:20px">${c.lifetime} stamps collected at ${esc(s.name)} since ${new Date(c.since).toLocaleDateString('en-PH',{month:'long',year:'numeric'})}.</p></div>`)};
  paint();
- pollT=setInterval(async()=>{if(document.hidden)return;const was=c.stamps,wasR=c.rewards;try{await loadMe()}catch(e){return}const n=me.cards.find(x=>x.code===code);if(!n)return;
+ const tick=window.cardTick=async()=>{if(document.hidden)return;const was=c.stamps,wasR=c.rewards;try{await loadMe()}catch(e){return}const n=me.cards.find(x=>x.code===code);if(!n)return;
   if(n.stamps!==was||n.rewards!==wasR){c=n;const s=c.shop;app.dataset.still='1';
    if(n.stamps>was){const a=Math.min(was,s.needed),b=Math.min(n.stamps,s.needed);paint(b>a?[a,b]:null);vib([40,60,40]);toast(`+${n.stamps-was} ${n.stamps-was===1?'stamp':'stamps'} from ${s.name}`);if(n.stamps>=s.needed&&was<s.needed){burst();toast('Your free drink is ready! Show the QR code.')}}
-   else{paint();if(n.rewards>wasR){burst();toast(`Enjoy your ${s.reward.toLowerCase()}!`)}}}},3500)}
+   else{paint();if(n.rewards>wasR){burst();toast(`Enjoy your ${s.reward.toLowerCase()}!`)}}}};
+ pollT=setInterval(tick,3500)}
 
 // ---------- "Install app" card, only for people who haven't installed it ----------
 // Android Chrome: one tap opens the phone's own install box. iPhone and in-app browsers (Messenger, Facebook,
@@ -206,7 +208,7 @@ const installed=()=>matchMedia('(display-mode: standalone)').matches||navigator.
 let bip=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;refreshInstall()});
 addEventListener('appinstalled',()=>{bip=null;localStorage.setItem('loy-installed','1');refreshInstall();closeSheet();toast('Installed. Open Loyalty from your home screen.')});
-function installHTML(who){if(installed()||localStorage.getItem('loy-installed'))return '';
+function installHTML(who){if(guest||installed()||localStorage.getItem('loy-installed'))return '';
  const later=+localStorage.getItem('loy-inst-later')||0;if(Date.now()-later<7*864e5)return '';
  if(!bip&&!isIOS&&!isAndroid)return '';
  const staff=who==='staff';
@@ -233,6 +235,56 @@ function installGuide(who){const step=(t,d)=>`<li><div><b>${t}</b>${d?`<span>${d
   <button class="btn ghost" style="margin-top:16px" onclick="closeSheet()">Got it</button>`)}
 window.copyHere=async()=>{try{await navigator.clipboard.writeText(location.origin+location.pathname);toast('Link copied. Paste it in Safari.')}catch(e){toast(location.origin+location.pathname)}};
 
+// ---------- guest mode: the whole app with sample data in memory. Nothing is sent or saved. ----------
+let guest=null,G=null;
+function guestData(){const now=Date.now(),t=(h)=>new Date(now-h*3600e3).toISOString();
+ const shop={slug:'sample-cafe',name:'Kape Kanto',tagline:'Sample café · Guest mode',stamps_needed:10,reward:'Free drink of your choice',theme:'espresso'};
+ const m=[['Ana Reyes','4567','ANAR2345',7,27,2,.1,900],['Paolo Cruz','1188','PAOL7KQ3',10,40,3,3,1500],['Mika Santos','3021','MIKA9WX4',2,2,0,20,30],
+  ['Joy Lim','7710','JOYL4HN8',5,15,1,26,600],['Carlo Dizon','6402','CARL3MP6',9,19,1,50,700],['Bea Ramos','5536','BEAR8TZ2',1,1,0,70,72],
+  ['Nico Tan','2290','NICO5RV7',4,24,2,120,1100],['Liza Uy','9143','LIZA6DF9',3,13,1,200,800]]
+  .map(([name,phone_end,code,stamps,lifetime,rewards,lv,cr])=>({name,phone_end,code,stamps,lifetime,rewards,last_visit:t(lv),created_at:t(cr)}));
+ const events=m.slice().sort((a,b)=>new Date(b.last_visit)-new Date(a.last_visit)).map(x=>({kind:'stamp',qty:1,at:x.last_visit,name:x.name,code:x.code}));
+ const card=(code,sh,stamps,lifetime,rewards,hist)=>({code,stamps,lifetime,rewards,since:t(2000),last_visit:t(2),shop:sh,history:hist});
+ const me={name:'Guest',phone_end:'0000',cards:[
+  card('GUES7K2A',{slug:'sample-cafe',name:'Kape Kanto',tagline:'Single origin · Cubao',needed:10,reward:'Free drink of your choice',theme:'espresso'},6,16,1,[{kind:'stamp',qty:1,at:t(2)},{kind:'stamp',qty:1,at:t(50)},{kind:'redeem',qty:10,at:t(300)},{kind:'join',qty:0,at:t(2000)}]),
+  card('GUES3M8B',{slug:'leaf',name:'Leaf & Bean',tagline:'Slow bar · Makati',needed:8,reward:'Free matcha latte',theme:'matcha'},3,3,0,[{kind:'stamp',qty:2,at:t(30)},{kind:'join',qty:0,at:t(31)}]),
+  card('GUES9P4C',{slug:'rose',name:'Rosé Roasters',tagline:'Since 2019',needed:8,reward:'Free pastry',theme:'berry'},8,8,0,[{kind:'stamp',qty:1,at:t(5)},{kind:'join',qty:0,at:t(400)}])]};
+ return {shop,members:m,events,me,last:null}}
+function guestRpc(fn,a){const S=G.shop,now=new Date().toISOString(),code=String(a?.p_code||'').toUpperCase().replace(/[\s-]/g,''),m=G.members.find(x=>x.code===code);
+ const card=x=>({code:x.code,stamps:x.stamps,lifetime:x.lifetime,rewards:x.rewards,name:x.name,phone_end:x.phone_end,needed:S.stamps_needed,reward:S.reward,last_stamp_undoable:G.last?.code===x.code});
+ const ev=(x,kind,qty)=>G.events.unshift({kind,qty,at:now,name:x.name,code:x.code});
+ const need=()=>{if(!m)throw new Error('LOY:no_card')};
+ switch(fn){
+  case 'loy_is_paid':return true;
+  case 'loy_save_shop':Object.assign(S,{name:a.p_name.trim(),tagline:a.p_tagline.trim()||null,stamps_needed:a.p_needed,reward:a.p_reward.trim(),theme:a.p_theme});return {...S};
+  case 'loy_staff_card':need();return card(m);
+  case 'loy_staff_stamp':need();m.stamps+=a.p_qty;m.lifetime+=a.p_qty;m.last_visit=now;G.last={code:m.code,kind:'stamp',qty:a.p_qty};ev(m,'stamp',a.p_qty);return card(m);
+  case 'loy_staff_redeem':need();if(m.stamps<S.stamps_needed)throw new Error('LOY:not_enough');m.stamps-=S.stamps_needed;m.rewards++;m.last_visit=now;G.last={code:m.code,kind:'redeem',qty:S.stamps_needed};ev(m,'redeem',S.stamps_needed);return card(m);
+  case 'loy_staff_undo':{need();const L=G.last;if(!L||L.code!==m.code)throw new Error('LOY:cant_undo');
+   if(L.kind==='stamp'){m.stamps-=L.qty;m.lifetime-=L.qty}else{m.stamps+=L.qty;m.rewards--}G.last=null;G.events.shift();return card(m)}
+  case 'loy_staff_overview':{const d0=new Date();d0.setHours(0,0,0,0);const st=G.events.filter(e=>e.kind==='stamp');
+   return {members:G.members.length,new_7d:G.members.filter(x=>Date.now()-new Date(x.created_at)<7*864e5).length,
+    stamps_today:st.filter(e=>new Date(e.at)>=d0).reduce((n,e)=>n+e.qty,0),stamps_30d:212+st.filter(e=>Date.now()-new Date(e.at)<30*864e5).reduce((n,e)=>n+e.qty,0),
+    rewards_total:G.members.reduce((n,x)=>n+x.rewards,0),ready:G.members.filter(x=>x.stamps>=S.stamps_needed).length,activity:G.events.slice(0,30),
+    members_list:G.members.slice().sort((x,y)=>new Date(y.last_visit)-new Date(x.last_visit))}}
+  case 'loy_me':return JSON.parse(JSON.stringify(G.me));
+  case 'loy_logout':case 'loy_join':return null}
+ throw new Error('That is not available in guest mode. Sign up to use it.')}
+function guestChooser(){sheet(`<div class="sheet-h"><h2 id="sheet-t">Try it as a guest</h2><button class="ib" aria-label="Close" onclick="closeSheet()">${I('x')}</button></div>
+ <p class="muted" style="margin-bottom:18px">Look around with sample data. Nothing is saved.</p>
+ <button class="opt" onclick="startGuest('cafe')"><span class="dot">${I('store')}</span><span class="t"><b>Café owner</b><span>Stamp cards, see members, design your card and print your QR.</span></span>${I('back','i chev')}</button>
+ <button class="opt" onclick="startGuest('customer')"><span class="dot">${I('cup')}</span><span class="t"><b>Customer</b><span>See the stamp cards on a phone and watch a stamp arrive.</span></span>${I('back','i chev')}</button>`)}
+window.startGuest=kind=>{closeSheet();clearInterval(pollT);guest=kind;G=guestData();ov=null;
+ if(kind==='cafe'){session={guest:true,user:{email:'guest'}};shop=G.shop;paidOk=true;go('staff')}
+ else{token='guest';me=null;go('')}};
+// Always a full reload, so no sample data stays in memory.
+window.exitGuest=()=>{history.replaceState(null,'',location.pathname);location.reload()};
+window.guestSignup=()=>{sessionStorage.setItem('loy-mode','up');history.replaceState(null,'',location.pathname+'#staff');location.reload()};
+const guestBar=()=>`<div class="guestbar" role="status"><span class="t"><b>Guest mode</b>Nothing is saved.</span>
+ ${guest==='cafe'?'<button class="btn sm accent" onclick="guestSignup()">Sign up</button>':''}<button class="btn sm ghost" onclick="exitGuest()">Exit</button></div>`;
+window.guestStamp=code=>{const c=G.me.cards.find(x=>x.code===code);if(!c)return;if(c.stamps>=c.shop.needed){c.stamps-=c.shop.needed;c.rewards++;c.history.unshift({kind:'redeem',qty:c.shop.needed,at:new Date().toISOString()})}
+ else{c.stamps++;c.lifetime++;c.history.unshift({kind:'stamp',qty:1,at:new Date().toISOString()})}window.cardTick&&window.cardTick()};
+
 // ---------- sheet ----------
 function sheet(h){const d=$('#sheet');$('#sheet-b').innerHTML=h;if(!d.open)d.showModal()}
 function closeSheet(){const d=$('#sheet');if(d.open)d.close()}
@@ -242,9 +294,12 @@ $('#sheet').addEventListener('close',()=>{camStop();$('#sheet-b').innerHTML=''})
 // =====================================================================
 // Café owner dashboard (#staff)
 // =====================================================================
-async function getShop(){const{data,error}=await sb.from('loy_shops').select('*').maybeSingle();if(error)throw error;shop=data;return shop}
+async function getShop(){if(guest)return shop=G.shop;const{data,error}=await sb.from('loy_shops').select('*').maybeSingle();if(error)throw error;shop=data;return shop}
 async function staffRoute(tab){
  if(!session)return staffAuth();
+ if(!paidOk){render(`<div class="wrap"><div class="top"><span class="brand"><img src="logo.svg" alt="">Loyalty for cafés</span></div><div class="skel"></div></div>`);
+  try{paidOk=await rpc('loy_is_paid')}catch(e){return render(`<div class="wrap"><p class="alert">${esc(errMsg(e))}</p><button class="btn" style="margin-top:16px" onclick="route()">Try again</button></div>`)}
+  if(!paidOk)return unpaidView()}
  if(!shop){render(`<div class="wrap"><div class="top"><span class="brand"><img src="logo.svg" alt="">Loyalty for cafés</span></div><div class="skel"></div></div>`);
   try{await getShop()}catch(e){return render(`<div class="wrap"><p class="alert">${esc(errMsg(e))}</p><button class="btn" style="margin-top:16px" onclick="route()">Try again</button></div>`)}}
  if(!shop)return shopForm(true);
@@ -254,29 +309,87 @@ const nav=cur=>`<nav class="nav" aria-label="Dashboard">${[['stamp','scan','Stam
  `<button type="button" ${k===cur?'aria-current="page"':''} onclick="go('staff${k==='stamp'?'':'/'+k}')">${I(i)}${l}</button>`).join('')}</nav>`;
 const staffTop=t=>`<div class="top"><span class="brand"><img src="logo.svg" alt="">${esc(shop.name)}</span><span class="pill">${t}</span></div>`;
 
-function staffAuth(){let mode='in';
- const paint=()=>render(`<div class="wrap fade">
+// --- café sign in / paid sign-up ---
+// Café accounts are made by the signup edge function (app "loyalty"), which starts a SikatPay payment.
+// The project has public sign-ups turned off on purpose, so sb.auth.signUp is never used.
+const SALE_ENDS=Date.parse('2027-01-01T00:00:00+08:00'),ONSALE=()=>Date.now()<SALE_ENDS,PRICE=()=>ONSALE()?199:399;
+// Keep in sync with ACCEPTED for "loyalty" in supabase/functions/signup.
+const POLICY_VERSION='loy-2026-12-20';
+let paidOk=false,paidReturn=false,lastPw='';
+const priceBox=()=>`<div class="price"><div><span class="small muted">One-time payment</span><div class="row" style="gap:8px;margin-top:6px;align-items:baseline"><b>₱${PRICE()}</b>${ONSALE()?'<s>₱399</s>':''}</div></div>${ONSALE()?'<span class="pill">Sale until Dec 31</span>':''}</div>`;
+const agreeBox=()=>`<label class="check"><input type="checkbox" id="agree"><span>I agree to the <button type="button" class="link inline" onclick="openTerms()">Terms of Use and Privacy Policy</button>.</span></label>`;
+async function startPayment(email,password){
+ const r=await fetch(SUPABASE_URL+'/functions/v1/signup',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY},body:JSON.stringify({app:'loyalty',email,password,agreed:POLICY_VERSION})});
+ const j=await r.json().catch(()=>({}));if(!j.url)throw new Error(j.error||'Could not start the payment. Please try again.');location.href=j.url}
+function staffAuth(){let mode=sessionStorage.getItem('loy-mode')||'in';sessionStorage.removeItem('loy-mode');
+ const paint=()=>{render(`<div class="wrap fade">
  <div class="top"><a class="brand" href="./"><img src="logo.svg" alt="">Loyalty for cafés</a></div>
+ ${paidReturn?`<div class="panel flat" style="margin-bottom:20px"><b>Thank you for paying!</b><p class="small muted" style="margin-top:4px">Your café account switches on about a minute after payment. Sign in below with the email and password you just made.</p></div>`:''}
  <div class="hero-cards" style="padding-top:0" aria-hidden="true">${cardHTML({name:'Your Café',tagline:'Your tagline',needed:10,reward:'Free drink',theme:'espresso'},6)}</div>
  <p class="eyebrow">For coffee shops</p><h1 style="margin:10px 0 8px">Turn first visits into <em>regulars.</em></h1>
  <p class="lead">Print one QR code. Customers make a card on their phone, you stamp it with yours.</p>
  <div class="seg" style="margin-top:24px" role="group" aria-label="Choose"><button type="button" aria-pressed="${mode==='in'}" onclick="authMode('in')">Sign in</button><button type="button" aria-pressed="${mode==='up'}" onclick="authMode('up')">Create account</button></div>
  <form class="stack" style="margin-top:20px" novalidate onsubmit="event.preventDefault();authSubmit(this)">
-  <label class="f"><span>Email</span><input id="ae" type="email" autocomplete="username" required></label>
-  <label class="f"><span>Password</span><input id="ap" type="password" minlength="8" autocomplete="${mode==='up'?'new-password':'current-password'}" required>${mode==='up'?'<small>8 or more characters. Have our POS or Inventory System? Sign in with that account instead.</small>':''}</label>
-  <p class="alert" id="aerr" role="alert"></p><button class="btn accent">${mode==='up'?'Create my café account':'Sign in'}</button>
-  ${mode==='in'?'<button type="button" class="link" onclick="authForgot()">Forgot your password?</button>':''}</form>
- <p class="foot">© 2026 NEXUSMEDIA · <a href="/">nexusmediaph.com</a></p></div>`);
+  ${mode==='up'?priceBox():''}
+  <label class="f"><span>Email</span><input id="ae" type="email" autocomplete="${mode==='up'?'email':'username'}" required></label>
+  <label class="f"><span>Password</span><input id="ap" type="password" minlength="8" autocomplete="${mode==='up'?'new-password':'current-password'}" required>${mode==='up'?'<small>8 or more characters. Have our POS or Inventory System? Use that same email and password.</small>':''}</label>
+  ${mode==='up'?`<label class="f"><span>Confirm password</span><input id="ap2" type="password" autocomplete="new-password" required></label>${agreeBox()}`:''}
+  <p class="alert" id="aerr" role="alert"></p><button class="btn accent">${mode==='up'?`Continue to payment · ₱${PRICE()}`:'Sign in'}</button>
+  ${mode==='in'?'<button type="button" class="link" onclick="authForgot()">Forgot your password?</button>':'<p class="small muted">You pay on SikatPay with GCash, Maya or QR Ph. The recipient shows as PMP BONGGOT TECH. Your café account is ready about a minute after paying.</p>'}</form>
+ <div class="or">or</div>
+ <button class="btn ghost" onclick="guestChooser()">Try it as a guest first</button>
+ <p class="foot">© 2026 NEXUSMEDIA · <a href="/">nexusmediaph.com</a></p></div>`)};
  window.authMode=m=>{mode=m;paint()};
- window.authSubmit=async f=>{const b=f.querySelector('.btn'),e=$('#ae').value.trim(),p=$('#ap').value;$('#aerr').textContent='';
-  if(!/^\S+@\S+\.\S+$/.test(e))return $('#aerr').textContent='Enter your email address.';if(p.length<8)return $('#aerr').textContent='Your password needs 8 or more characters.';
-  busy(b,true);try{if(mode==='up'){const{data,error}=await sb.auth.signUp({email:e,password:p,options:{emailRedirectTo:SITE+'#staff'}});if(error)throw error;
-    if(!data.session){busy(b,false);return render(`<div class="wrap fade"><div class="top"><a class="brand" href="./"><img src="logo.svg" alt="">Loyalty for cafés</a></div><p class="eyebrow">Almost there</p><h1 style="margin:10px 0 8px">Check your <em>email</em></h1><p class="lead">We sent a link to <b>${esc(e)}</b>. Open it on this phone to finish making your café account.</p></div>`)}}
-   else{const{error}=await sb.auth.signInWithPassword({email:e,password:p});if(error)throw error}}
-  catch(x){busy(b,false);$('#aerr').textContent=errMsg(x)}};
+ window.authSubmit=async f=>{const b=f.querySelector('.btn'),e=$('#ae').value.trim(),p=$('#ap').value,say=t=>{$('#aerr').textContent=t};say('');
+  if(!/^\S+@\S+\.\S+$/.test(e))return say('Enter your email address.');if(p.length<8)return say('Your password needs 8 or more characters.');
+  if(mode==='up'){if(p!==$('#ap2').value)return say('The two passwords are not the same.');if(!$('#agree').checked)return say('Tick the box to agree to the Terms of Use and Privacy Policy.')}
+  busy(b,true);try{if(mode==='up')return await startPayment(e,p);
+   lastPw=p;const{error}=await sb.auth.signInWithPassword({email:e,password:p});if(error)throw error}
+  catch(x){busy(b,false);say(errMsg(x))}};
  window.authForgot=async()=>{const e=$('#ae').value.trim();if(!/^\S+@\S+\.\S+$/.test(e))return $('#aerr').textContent='Type your email above first.';
   const{error}=await sb.auth.resetPasswordForEmail(e,{redirectTo:SITE+'#staff'});toast(error?errMsg(error):'Check your email for a reset link.')};
  paint()}
+
+// Signed in, but the café account isn't paid yet (or the payment is still being confirmed).
+function unpaidView(){let tries=0,t=0;const email=session?.user?.email||'';
+ const paint=checking=>{render(`<div class="wrap fade">
+ <div class="top"><span class="brand"><img src="logo.svg" alt="">Loyalty for cafés</span><button class="ib" aria-label="Sign out" onclick="staffOut()">${I('out')}</button></div>
+ <p class="eyebrow">${checking?'Almost there':'One more step'}</p><h1 style="margin:10px 0 8px">${checking?'Confirming your <em>payment</em>':'Activate your <em>café</em>'}</h1>
+ <p class="lead">${checking?'This usually takes about a minute. This page opens your dashboard by itself.':`Signed in as <b>${esc(email)}</b>. Your café dashboard opens after the one-time payment.`}</p>
+ ${checking?'<div class="progress" style="margin-top:24px"><i class="indet"></i></div>':`<form class="stack" style="margin-top:24px" novalidate onsubmit="event.preventDefault();payNow(this)">
+  ${priceBox()}
+  ${lastPw?'':'<label class="f"><span>Your password</span><input id="pp" type="password" autocomplete="current-password" required><small>The one you just signed in with.</small></label>'}
+  ${agreeBox()}<p class="alert" id="perr2" role="alert"></p>
+  <button class="btn accent">Pay ₱${PRICE()} with GCash, Maya or QR Ph</button></form>
+  <button class="btn ghost" style="margin-top:12px" onclick="checkPaid(true)">I already paid · check again</button>`}
+ </div>`)};
+ window.payNow=async f=>{const b=f.querySelector('.btn'),p=lastPw||$('#pp').value,say=x=>{$('#perr2').textContent=x};say('');
+  if(p.length<8)return say('Enter your password.');if(!$('#agree').checked)return say('Tick the box to agree to the Terms of Use and Privacy Policy.');
+  busy(b,true);try{await startPayment(email,p)}catch(x){busy(b,false);say(errMsg(x))}};
+ window.checkPaid=async manual=>{clearTimeout(t);try{paidOk=await rpc('loy_is_paid')}catch(e){}
+  if(paidOk){paidReturn=false;toast('Your café account is active.');burst();return route()}
+  if(manual){toast('Not confirmed yet. Wait a minute and try again.');return}
+  if(++tries<30)t=setTimeout(()=>checkPaid(false),3000);else{paidReturn=false;paint(false);toast('Still not confirmed. If you already paid, wait a minute and tap Check again.')}};
+ if(paidReturn){paint(true);checkPaid(false)}else paint(false)}
+
+function openTerms(){sheet(`<div class="sheet-h"><h2 id="sheet-t">Terms of Use and Privacy Policy</h2><button class="ib" aria-label="Close" onclick="closeSheet()">${I('x')}</button></div>
+ <div class="terms"><p class="small muted">Loyalty Cards by NEXUSMEDIA · Version ${POLICY_VERSION} · Effective December 20, 2026</p>
+ <p>We wrote this in plain words. By ticking the box and paying, you agree to all of it. If you don't agree, please don't sign up. You can still try everything in guest mode.</p>
+ <h3>1. Who we are</h3><p>Loyalty Cards ("the app") is made and run by NEXUSMEDIA ("we"), a small business in the Philippines (nexusmediaph.com). "You" means the person who makes the café account and the café it is for. "Customers" are the people who collect stamps at your café.</p>
+ <h3>2. Beta and the one-time payment</h3><ul><li>The app is in <b>beta</b>: features may be added, changed or removed.</li><li>A café account costs a <b>one-time payment of ₱399</b> (₱199 during the year-end sale, until 31 December 2026, Philippine time). No automatic renewal, no hidden fee.</li><li>If running costs ever make us change how we charge (for example a monthly plan), we will announce it <b>at least 30 days before</b>, and we will never charge you automatically.</li></ul>
+ <h3>3. Payments and refunds</h3><ul><li>Payments go through <b>SikatPay</b> (Bonggot Tech). Your GCash, Maya or bank app shows the recipient as <b>PMP BONGGOT TECH</b>.</li><li>We never see your GCash, Maya, bank or card details.</li><li>If you were charged twice, charged the wrong amount, or paid but your account never switched on, email us and we will fix it or refund you. Otherwise the payment is <b>non-refundable</b> once your account is active, except where Philippine law says otherwise.</li></ul>
+ <h3>4. Your rewards are your promise</h3><p>You decide the stamps and the reward, and you give the reward. We only keep count. Make sure your staff stamp fairly. We are not part of any deal between you and your customers.</p>
+ <h3>5. What we collect</h3><ul><li><b>Cafés:</b> your email, password (stored scrambled), café name, tagline and card settings.</li><li><b>Customers:</b> their name, mobile number and a 4-digit PIN (stored scrambled), plus the date and number of each stamp and reward.</li><li>We do not sell any of it, and we do not use it for ads.</li></ul>
+ <h3>6. Who sees what</h3><p>A café sees only its own customers, and of each one only the name and the last 4 digits of the mobile number. Customers see only their own cards. The data is kept with our database provider, Supabase.</p>
+ <h3>7. Your rights over your data</h3><p>Under the Philippine Data Privacy Act you and your customers can ask what we keep, ask us to correct it, or ask us to delete it. Email us and we will reply within 15 days.</p>
+ <h3>8. Keeping your account safe</h3><p>Keep your password private. Anything done while signed in to your café account counts as done by you. Tell us right away if you think someone else got in.</p>
+ <h3>9. Using the app fairly</h3><p>Don't use the app to mislead customers, to collect data for other purposes, or to try to break or overload it. We may close accounts that do.</p>
+ <h3>10. Beta service "as is"</h3><p>We work hard to keep the app running and the counts correct, but we can't promise it will never be down or never have a bug.</p>
+ <h3>11. Limits on our responsibility</h3><p>To the fullest extent allowed by Philippine law, we are not responsible for indirect losses such as lost sales, and our total responsibility is limited to what you paid us. Nothing here limits rights the law says can't be taken away.</p>
+ <h3>12. Stopping, or if the app closes</h3><p>You can stop anytime. If we ever shut the app down, we will tell you <b>at least 30 days before</b>.</p>
+ <h3>13. Changes, law and contact</h3><p>If these terms change, we will show the new version in the app. These terms follow the laws of the Philippines. If something goes wrong, email us first: most problems are fixed quickly.</p>
+ <p>NEXUSMEDIA · nexusmediaphilippines@gmail.com · nexusmediaph.com. For privacy requests, write "Privacy" in the subject.</p></div>
+ <div class="inst-a" style="margin-top:20px"><button class="btn sm ghost" onclick="closeSheet()">Close</button><button class="btn sm accent" onclick="closeSheet();const a=$('#agree');if(a)a.checked=true">I agree</button></div>`)}
 function newPasswordSheet(){sheet(`<div class="sheet-h"><h2 id="sheet-t">Set a new password</h2></div><form class="stack" novalidate onsubmit="event.preventDefault();savePw(this)">
  <label class="f"><span>New password</span><input id="np" type="password" autocomplete="new-password" minlength="8"><small>8 or more characters.</small></label><p class="alert" id="perr"></p><button class="btn accent">Save password</button></form>`);
  window.savePw=async f=>{const p=$('#np').value;if(p.length<8)return $('#perr').textContent='Use 8 or more characters.';const b=f.querySelector('.btn');busy(b,true);
@@ -305,8 +418,8 @@ function shopForm(first_){const s=shop||{name:'',tagline:'',stamps_needed:10,rew
  window.saveShop=async f=>{const b=f.querySelector('.btn');$('#sherr').textContent='';
   if(v.name.trim().length<2)return $('#sherr').textContent='Enter your café name.';if(v.reward.trim().length<2)return $('#sherr').textContent='Enter the reward.';
   busy(b,true);try{shop=await rpc('loy_save_shop',{p_name:v.name,p_tagline:v.tagline||'',p_needed:v.stamps_needed,p_reward:v.reward,p_theme:v.theme});
-   toast(first_?'Your card is ready. Print the QR code next.':'Saved.');if(first_)burst();go(first_?'staff/shop':'staff/shop')}catch(e){busy(b,false);$('#sherr').textContent=errMsg(e)}}}
-window.staffOut=async()=>{await sb.auth.signOut();shop=null;ov=null;go('staff')};
+   toast(guest?'Saved for this visit only.':first_?'Your card is ready. Print the QR code next.':'Saved.');if(first_)burst();go(first_?'staff/shop':'staff/shop')}catch(e){busy(b,false);$('#sherr').textContent=errMsg(e)}}}
+window.staffOut=async()=>{if(guest)return exitGuest();await sb.auth.signOut();shop=null;ov=null;paidOk=false;lastPw='';go('staff')};
 
 // --- tabs ---
 async function loadOv(){try{ov=await rpc('loy_staff_overview')}catch(e){if(!ov)throw e}return ov}
@@ -315,6 +428,7 @@ async function stampTab(){const paint=()=>render(`<div class="wrap has-nav fade"
  <button class="scan-hero" onclick="scanCard()"><span class="ring">${I('scan')}</span><b>Scan a card</b><span class="small muted">Point the camera at the customer's QR</span></button>
  <div class="or">or type the card code</div>
  <form class="row" onsubmit="event.preventDefault();openCard($('#cc').value)"><label class="f grow"><span class="sr">Card code</span><input id="cc" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" placeholder="ABCD 2345" style="text-transform:uppercase;letter-spacing:.14em;font-family:ui-monospace,Menlo,Consolas,monospace"></label><button class="btn sm" style="min-height:54px">Open</button></form>
+ ${guest?'<p class="small muted" style="margin-top:10px">Guest mode: type <b>ANAR 2345</b>, or tap a name under Latest.</p>':''}
  ${ov?`<div class="stats" style="margin-top:24px"><div class="stat"><b>${ov.stamps_today}</b><span>Stamps today</span></div><div class="stat"><b>${ov.ready}</b><span>Rewards waiting</span></div></div>
   <h3 style="margin:26px 0 4px">Latest</h3><ul class="list">${actRows(ov.activity.slice(0,5))||'<li class="muted small">No activity yet. Print your QR code from the “My café” tab.</li>'}</ul>`:''}
  ${nav('stamp')}</div>`);
@@ -402,6 +516,8 @@ function camStop(){const s=camS;camS=null;if(s&&s.st)s.st.getTracks().forEach(t=
 (async()=>{
  if(!window.supabase)return render(`<div class="wrap"><h1>Can't <em>connect</em></h1><p class="lead">Connect to the internet and reload the page.</p><button class="btn" style="margin-top:20px" onclick="location.reload()">Reload</button></div>`);
  sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storageKey:'loy-auth',detectSessionInUrl:true}});
+ // Back from SikatPay after paying for a café account.
+ if(Q().get('paid')==='1'){paidReturn=true;history.replaceState(null,'',location.pathname+'#staff')}
  // A barista scanning a card with the phone's own camera lands on ?c=CODE: send it to the dashboard.
  const{data}=await sb.auth.getSession();session=data.session;
  if(Q().get('c')&&!location.hash.startsWith('#staff'))history.replaceState(null,'',location.pathname+location.search+'#staff');
