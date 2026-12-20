@@ -3,7 +3,7 @@
 // and Loyalty Cards for cafés (/loyalty, sends app: "loyalty").
 // Each app is paid for separately. Run supabase/inventory-schema.sql and loyalty-schema.sql before deploying this version.
 // Creates the account (not usable until paid) and starts a SikatPay checkout
-// (P199 year-end sale until 31 Dec 2026, Philippine time; P399 after).
+// (P199 sale until 28 Feb 2027, Philippine time; P399 after).
 //
 // Secrets (Supabase > Edge Functions > Secrets):
 //   SIKATPAY_API_KEY  mk_test_... while testing, mk_... (live) when going live
@@ -11,9 +11,9 @@
 import { createClient } from "npm:@supabase/supabase-js@2.117.2";
 
 // The price lives here on the server. The browser never sends it.
-// Year-end sale: P199 until 31 Dec 2026 23:59 Philippine time, then back to P399
-// automatically. Keep SALE_ENDS in sync with public/pos/index.html and send-leads.
-const SALE_ENDS = Date.parse("2027-01-01T00:00:00+08:00");
+// Year-end sale, then New Year Sale: P199 until 28 Feb 2027 23:59 Philippine time, then back to P399
+// automatically. Keep SALE_ENDS in sync with /pos, /inventory, /loyalty and send-leads.
+const SALE_ENDS = Date.parse("2027-03-01T00:00:00+08:00");
 const price = () => (Date.now() < SALE_ENDS ? 19900 : 39900); // centavos
 
 // Must match POLICY_VERSION in public/pos/index.html. When the terms change,
