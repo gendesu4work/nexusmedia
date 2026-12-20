@@ -1,6 +1,6 @@
 // Change C, and the ?v= numbers in index.html, whenever index.html, app.css or app.js change.
-const C='loy-v7';
-self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(['./','app.css?v=7','app.js?v=7','logo.svg'].map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()))});
+const C='loy-v8';
+self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(['./','app.css?v=8','app.js?v=8','logo.svg'].map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('loy-')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 // Network first, cache as a fallback. Supabase calls are never cached.
 // Our own files skip the browser's 10-minute cache (GitHub Pages sends max-age=600), so a new version shows on the next open.
