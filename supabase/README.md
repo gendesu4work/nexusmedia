@@ -109,8 +109,12 @@ How it works:
 - **Customers** scan that QR and register with name, mobile number and a 4-digit PIN. They are not Supabase users: `loy_register` / `loy_login` return a session token that the page keeps in localStorage. 5 wrong PINs lock the number for 15 minutes. One account holds cards from many cafés.
 - **Stamping:** the customer shows the QR on their card (`/loyalty/?c=<code>`); the barista scans it in the dashboard (or with the phone camera, which opens the dashboard), adds 1–10 stamps or gives the reward. Stamps and rewards can be undone for 15 minutes. The customer's card checks for new stamps every few seconds.
 - Every table has RLS on and no policies except owners reading their own `loy_shops` row; everything else goes through the `loy_*` functions. Cafés see only the name and last 4 digits of the number.
+- **Café page** (`public/loyalty/page.js`, added 23 Dec 2026): with the page switched on, the counter QR opens a branded page: logo, banner, colour, menu, guest Wi-Fi, mini games, private feedback, Google review, socials and contact. It is off until the café turns it on in My café > Café page, and until then the QR opens the plain sign-up as before. Settings are in `loy_shops.page` and `loy_shops.menu` (jsonb), feedback in `loy_feedback`, daily totals in `loy_page_stats`. `loy_shop_public` leaves out anything switched off, including the Wi-Fi password.
+- **Photos** are shrunk on the phone and stored in the public Storage bucket `loy`, in a folder named after the café's user id. The schema file makes the bucket and its rules.
+- **Loyalty mode** (`loy_shops.mode`): `stamps`, `points` (the barista types the bill) or `off`. Stamps and points are kept apart (`loy_cards.stamps`, `loy_cards.points`), so switching back loses nothing. The functions return the balance of the current mode as `stamps` and its goal as `needed`.
+- Run `loyalty-schema.sql` before deploying a version of the app that needs it.
 - To reset a forgotten PIN, set a new one in the SQL Editor: `update loy_customers set pin_hash = extensions.crypt('1234', extensions.gen_salt('bf')), fails = 0, locked_until = null where phone = '639171234567';`
-- The camera scanner reuses `public/inventory/zxing/` on iPhones. When you change `index.html`, `app.css` or `app.js`, also change the cache name in `public/loyalty/sw.js`.
+- The camera scanner reuses `public/inventory/zxing/` on iPhones. When you change `index.html`, `app.css`, `page.js` or `app.js`, also change the cache name in `public/loyalty/sw.js`.
 
 ## Backups
 
