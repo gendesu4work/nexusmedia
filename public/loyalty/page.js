@@ -160,16 +160,27 @@ async function shrinkLogo(file){let bm;try{bm=await createImageBitmap(file)}catc
  const N=160,c=document.createElement('canvas'),x=c.getContext('2d'),k=Math.min(N/bm.width,N/bm.height),w=bm.width*k,h=bm.height*k;c.width=c.height=N;x.fillStyle='#fff';x.fillRect(0,0,N,N);x.imageSmoothingQuality='high';x.drawImage(bm,(N-w)/2,(N-h)/2,w,h);
  for(const q of[.85,.7,.5,.3]){const u=c.toDataURL('image/jpeg',q);if(u.length<=12000||q===.3)return u}}
 
+// POS customers use the same login here, and may read their own saved POS data. Its logo becomes the loyalty logo, shrunk like any other.
+// Returns {logo,name}, both '' when there is no POS data. Asked once for each sign-in.
+let posP=null;
+const posBrand=()=>posP||(posP=(async()=>{const o={logo:'',name:''};if(guest||!session)return o;
+ try{const{data}=await sb.from('app_data').select('logo:data->brand->>logo,name:data->brand->>name').eq('user_id',session.user.id).maybeSingle();if(!data)return o;o.name=String(data.name||'').trim().slice(0,40);
+  if(/^data:image\//.test(data.logo||''))o.logo=await shrinkLogo(await(await fetch(data.logo)).blob())}catch(e){}return o})());
+// For a café without a logo. An owner who removes the logo on purpose keeps it removed (page.noPosLogo).
+async function adoptPosLogo(){if(guest||!shop||shop.logo||shop.page?.noPosLogo)return;const id=shop.id,{logo}=await posBrand();if(!logo||!shop||shop.id!==id||shop.logo)return;
+ try{shop=await rpc('loy_save_logo',{p_logo:logo});pub=null;if(location.hash==='#staff/shop'&&!$('#sheet').open){app.dataset.still='1';shopTab()}toast('We added the logo from your POS.')}catch(e){}}
+
 function brandTab(){const p=shop.page||{};let v={accent:accentHex(shop)},logo=shop.logo||'';const base=()=>v.accent||(THEMES[shop.theme]||THEMES.espresso)[1];
- editWrap(`${editTop('Logo, colour and about','This is the first thing customers see.')}<form class="stack" id="bf" style="--gap:22px"><div class="f"><span id="blg-l">Logo</span><div class="row"><span class="logo" id="blg-v">${logoImg(shop)||I('cup')}</span><label class="btn sm soft">Choose logo<input class="sr" type="file" accept="image/*" id="blg" aria-labelledby="blg-l"></label><button type="button" class="link" id="blg-x" ${logo?'':'hidden'}>Remove</button></div><small>A square logo works best. It also shows on your loyalty card and QR poster.</small></div>
+ editWrap(`${editTop('Logo, colour and about','This is the first thing customers see.')}<form class="stack" id="bf" style="--gap:22px"><div class="f"><span id="blg-l">Logo</span><div class="row"><span class="logo" id="blg-v">${logoImg(shop)||I('cup')}</span><label class="btn sm soft">Choose logo<input class="sr" type="file" accept="image/*" id="blg" aria-labelledby="blg-l"></label><button type="button" class="link" id="blg-x" ${logo?'':'hidden'}>Remove</button></div><button type="button" class="link" id="blg-p" hidden>Use my POS logo</button><small>A square logo works best. It also shows on your loyalty card and QR poster.</small></div>
  <label class="f"><span>Main colour</span><div class="row"><input type="color" id="bac" value="${base()}"><button type="button" class="link" id="bacx">Use the card colour</button></div><small>For buttons and your loyalty card. Very light colours are darkened a little so text stays readable.</small></label>
  <label class="f"><span>Type of business</span><select id="bty">${TYPES.map(t=>`<option ${t===p.type?'selected':''}>${t}</option>`).join('')}</select></label>
  <label class="f"><span>About <span class="muted" style="font-weight:400">(optional)</span></span><textarea id="bab" rows="4" maxlength="600" placeholder="A short story about your café">${esc(p.about||'')}</textarea></label>
  <p class="small muted">Change your café name and tagline under <button type="button" class="link inline" onclick="go('staff/design')">Loyalty card</button>.</p><p class="alert" id="berr" role="alert"></p><button class="btn accent">Save</button></form>`);
  const say=t=>{$('#berr').textContent=t},show=()=>{$('#blg-v').innerHTML=logoImg({logo})||I('cup');$('#blg-x').hidden=!logo};
  $('#blg').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;say('');try{logo=await shrinkLogo(f);show()}catch(x){say(errMsg(x))}};$('#blg-x').onclick=()=>{logo='';show()};
+ posBrand().then(p=>{const b=$('#blg-p');if(!b||!p.logo)return;b.hidden=false;b.onclick=()=>{logo=p.logo;show()}});
  $('#bac').oninput=e=>v.accent=e.target.value;$('#bacx').onclick=()=>{v.accent='';$('#bac').value=base()};
- $('#bf').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('.btn.accent:not(label)');busy(b,true);try{if(logo!==(shop.logo||''))shop=await rpc('loy_save_logo',{p_logo:logo});await savePage({...v,type:$('#bty').value,about:$('#bab').value.trim()});toast('Saved.');go('staff/shop')}catch(x){busy(b,false);say(errMsg(x))}}}
+ $('#bf').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('.btn.accent:not(label)');busy(b,true);try{if(logo!==(shop.logo||''))shop=await rpc('loy_save_logo',{p_logo:logo});await savePage({...v,noPosLogo:!logo,type:$('#bty').value,about:$('#bab').value.trim()});toast('Saved.');go('staff/shop')}catch(x){busy(b,false);say(errMsg(x))}}}
 
 function linksTab(){const p=shop.page||{},w=p.wifi||{},s=p.social||{},c=p.contact||{};
  editWrap(`${editTop('Wi-Fi, reviews and links','Leave anything empty and it stays hidden.')}<form class="stack" id="lf"><h3>Guest Wi-Fi</h3>${field('lws','Network name',w.ssid,{max:32,ph:'KapeKanto-Guest'})}${field('lwp','Password',w.pw,{max:63,help:'Anyone who opens your page can see it. Use a separate guest network, not the one your POS uses.'})}
