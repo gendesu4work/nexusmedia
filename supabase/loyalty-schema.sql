@@ -195,7 +195,7 @@ language sql stable set search_path = public as $$
   select json_build_object(
     'code', c.code, 'mode', s.mode, 'stamps', case when s.mode = 'points' then c.points else c.stamps end,
     'lifetime', c.lifetime, 'rewards', c.rewards, 'since', c.created_at, 'last_visit', c.last_visit,
-    'name', u.name, 'phone_end', right(u.phone, 4),
+    'name', u.name, 'phone', u.phone, 'phone_end', right(u.phone, 4),
     'needed', case when s.mode = 'points' then s.points_needed else s.stamps_needed end, 'reward', s.reward,
     'last_stamp_undoable', exists (select 1 from loy_events e where e.card_id = c.id and e.kind in ('stamp','redeem','points','redeem_points')
         and not e.undone and e.at > now() - interval '15 minutes'
@@ -492,7 +492,7 @@ begin
         join loy_cards k on k.id = e.card_id join loy_customers u on u.id = k.customer_id
         where e.shop_id = s.id and not e.undone and e.kind <> 'undo' order by e.at desc limit 30) x), '[]'::json),
     'members_list', coalesce((select json_agg(x order by x.last_visit desc nulls last) from (
-        select u.name, right(u.phone, 4) phone_end, k.code, case when s.mode = 'points' then k.points else k.stamps end stamps, k.lifetime, k.rewards, k.last_visit, k.created_at
+        select u.name, u.phone, right(u.phone, 4) phone_end, k.code, case when s.mode = 'points' then k.points else k.stamps end stamps, k.lifetime, k.rewards, k.last_visit, k.created_at
         from loy_cards k join loy_customers u on u.id = k.customer_id
         where k.shop_id = s.id order by k.last_visit desc nulls last limit 300) x), '[]'::json));
 end $$;

@@ -129,6 +129,8 @@ h3{font:600 16px/1.3 var(--sans)}
 .list .t{flex:1;min-width:0}
 .list .t b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .list .t span{font-size:14px;color:var(--muted)}
+.tel{display:flex;align-items:center;width:max-content;min-height:28px;font-size:15px;color:var(--ink2);font-variant-numeric:tabular-nums}
+p .tel{display:inline}
 .dot{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);flex:none}
 .dot svg{width:20px;height:20px}
 .dot.ok{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
