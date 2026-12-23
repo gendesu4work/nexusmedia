@@ -120,6 +120,8 @@ h3{font:600 16px/1.3 var(--sans)}
 .qr-box svg,.qr-box img{width:100%;height:auto;display:block}
 .code{font:600 22px/1 ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:.24em;text-align:center;font-variant-numeric:tabular-nums;margin-top:14px}
 
+.code.big{font-size:40px;letter-spacing:.12em;margin-top:8px}
+
 /* panels & lists */
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:20px;box-shadow:var(--shadow)}
 .panel.flat{box-shadow:none}
