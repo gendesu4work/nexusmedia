@@ -152,7 +152,7 @@ async function joinView(slug){render(`<div class="wrap"><div class="top"><a clas
     :`${phoneF('rph')}${pinF('rp','Your 4-digit PIN')}`}
    <p class="alert" id="jerr" role="alert"></p>
    <button class="btn accent">${mode==='new'?'Get my card':'Sign in and add this card'}</button>
-   <p class="small muted">${esc(s.name)} sees your name and the last 4 digits of your number, and nothing else.</p></form>${paged?pageNav('join'):''}</div>`);
+   <p class="small muted">${esc(s.name)} sees your name, mobile number and visits, so they can contact you about your card. Other cafés can't see them unless you get their card too.</p></form>${paged?pageNav('join'):''}</div>`);
  window.joinMode=m=>{mode=m;paint();$('#rn,#rph')?.focus()};
  window.joinSubmit=async f=>{const b=f.querySelector('.btn');$('#jerr').textContent='';busy(b,true);
   try{const r=mode==='new'?await rpc('loy_register',{p_phone:$('#rph').value,p_name:$('#rn').value,p_pin:$('#rp').value,p_slug:slug})
@@ -267,7 +267,7 @@ function guestData(){const now=Date.now(),t=(h)=>new Date(now-h*3600e3).toISOStr
  const m=[['Ana Reyes','4567','ANAR2345',7,27,2,.1,900],['Paolo Cruz','1188','PAOL7KQ3',10,40,3,3,1500],['Mika Santos','3021','MIKA9WX4',2,2,0,20,30],
   ['Joy Lim','7710','JOYL4HN8',5,15,1,26,600],['Carlo Dizon','6402','CARL3MP6',9,19,1,50,700],['Bea Ramos','5536','BEAR8TZ2',1,1,0,70,72],
   ['Nico Tan','2290','NICO5RV7',4,24,2,120,1100],['Liza Uy','9143','LIZA6DF9',3,13,1,200,800]]
-  .map(([name,phone_end,code,stamps,lifetime,rewards,lv,cr])=>({name,phone_end,code,stamps,points:stamps*11,lifetime,rewards,last_visit:t(lv),created_at:t(cr)}));
+  .map(([name,phone_end,code,stamps,lifetime,rewards,lv,cr])=>({name,phone:'63917555'+phone_end,phone_end,code,stamps,points:stamps*11,lifetime,rewards,last_visit:t(lv),created_at:t(cr)}));
  const events=m.slice().sort((a,b)=>new Date(b.last_visit)-new Date(a.last_visit)).map(x=>({kind:'stamp',qty:1,at:x.last_visit,name:x.name,code:x.code}));
  const card=(code,sh,stamps,lifetime,rewards,hist)=>({code,stamps,lifetime,rewards,since:t(2000),last_visit:t(2),shop:sh,history:hist});
  const me={name:'Guest',phone_end:'0000',cards:[
@@ -276,7 +276,7 @@ function guestData(){const now=Date.now(),t=(h)=>new Date(now-h*3600e3).toISOStr
   card('GUES9P4C',{slug:'rose',name:'Rosé Roasters',tagline:'Since 2019',needed:8,reward:'Free pastry',theme:'berry'},8,8,0,[{kind:'stamp',qty:1,at:t(5)},{kind:'join',qty:0,at:t(400)}])]};
  return {shop,members:m,events,me,last:null,fb:sampleFeedback(t)}}
 function guestRpc(fn,a){const S=G.shop,pm=S.mode==='points',B=pm?'points':'stamps',need_=pm?S.points_needed:S.stamps_needed,now=new Date().toISOString(),code=String(a?.p_code||'').toUpperCase().replace(/[\s-]/g,''),m=G.members.find(x=>x.code===code);
- const card=x=>({code:x.code,mode:S.mode,stamps:x[B],lifetime:x.lifetime,rewards:x.rewards,name:x.name,phone_end:x.phone_end,needed:need_,reward:S.reward,last_stamp_undoable:G.last?.code===x.code});
+ const card=x=>({code:x.code,mode:S.mode,stamps:x[B],lifetime:x.lifetime,rewards:x.rewards,name:x.name,phone:x.phone,phone_end:x.phone_end,needed:need_,reward:S.reward,last_stamp_undoable:G.last?.code===x.code});
  const ev=(x,kind,qty)=>G.events.unshift({kind,qty,at:now,name:x.name,code:x.code});
  const need=()=>{if(!m)throw new Error('LOY:no_card')};
  switch(fn){
@@ -340,6 +340,9 @@ async function staffRoute(tab){
  const c=Q().get('c');if(c){cleanUrl();openCard(c)}}
 const nav=cur=>`<nav class="nav" aria-label="Dashboard">${[['stamp','scan','Stamp'],['members','users','Members'],['insights','chart','Insights'],['shop','store','My café']].map(([k,i,l])=>
  `<button type="button" ${k===cur?'aria-current="page"':''} onclick="go('staff${k==='stamp'?'':'/'+k}')">${I(i)}${l}</button>`).join('')}</nav>`;
+// 639171234567 -> 0917 123 4567, tap to call. Falls back to the last 4 digits.
+const phoneText=m=>{const p=String(m.phone||'');return /^639\d{9}$/.test(p)?`0${p.slice(2,5)} ${p.slice(5,8)} ${p.slice(8)}`:p?'+'+p:'•••• '+m.phone_end};
+const phoneLink=m=>m.phone?`<a class="tel" href="tel:+${esc(m.phone)}" aria-label="Call ${esc(m.name)}, ${esc(phoneText(m))}">${esc(phoneText(m))}</a>`:esc(phoneText(m));
 const needN=()=>shop.mode==='points'?shop.points_needed:shop.stamps_needed;
 const shopCard=(n,o)=>cardHTML({...shop,needed:needN()},n,o);
 const staffTop=t=>`<div class="top"><span class="brand"><img src="logo.svg" alt="">${esc(shop.name)}</span><span class="pill">${t}</span></div>`;
@@ -417,7 +420,7 @@ function openTerms(){sheet(`<div class="sheet-h"><h2 id="sheet-t">Terms of Use a
  <h3>3. Payments and refunds</h3><ul><li>Payments go through <b>SikatPay</b> (Bonggot Tech). Your GCash, Maya or bank app shows the recipient as <b>PMP BONGGOT TECH</b>.</li><li>We never see your GCash, Maya, bank or card details.</li><li>If you were charged twice, charged the wrong amount, or paid but your account never switched on, email us and we will fix it or refund you. Otherwise the payment is <b>non-refundable</b> once your account is active, except where Philippine law says otherwise.</li></ul>
  <h3>4. Your rewards are your promise</h3><p>You decide the stamps and the reward, and you give the reward. We only keep count. Make sure your staff stamp fairly. We are not part of any deal between you and your customers.</p>
  <h3>5. What we collect</h3><ul><li><b>Cafés:</b> your email, password (stored scrambled), café name, tagline and card settings.</li><li><b>Customers:</b> their name, mobile number and a 4-digit PIN (stored scrambled), plus the date and number of each stamp, point and reward.</li><li><b>Café page</b> (added December 23, 2026): what the café puts on it (logo, colour, text, Wi-Fi, links), daily totals of how often it is opened, and any feedback a visitor sends, with their contact details only if they type them. Everything on the page, including the guest Wi-Fi password, can be seen by anyone with the link.</li><li>We do not sell any of it, and we do not use it for ads.</li></ul>
- <h3>6. Who sees what</h3><p>A café sees only its own customers, and of each one only the name and the last 4 digits of the mobile number. Customers see only their own cards. The data is kept with our database provider, Supabase.</p>
+ <h3>6. Who sees what</h3><p>A café sees only its own customers, and of each one the name, mobile number, stamps or points, and visits. A café may use the number only for its loyalty program, such as telling a customer about a reward, and must not sell or share it. Customers see only their own cards. The data is kept with our database provider, Supabase.</p>
  <h3>7. Your rights over your data</h3><p>Under the Philippine Data Privacy Act you and your customers can ask what we keep, ask us to correct it, or ask us to delete it. Email us and we will reply within 15 days.</p>
  <h3>8. Keeping your account safe</h3><p>Keep your password private. Anything done while signed in to your café account counts as done by you. Tell us right away if you think someone else got in.</p>
  <h3>9. Using the app fairly</h3><p>Don't use the app to mislead customers, to collect data for other purposes, or to try to break or overload it. We may close accounts that do.</p>
@@ -482,11 +485,11 @@ async function stampTab(){const paint=()=>render(`<div class="wrap has-nav fade"
 const actRows=a=>a.map(e=>`<li><button class="dot${isRedeem(e)?' ok':''}" style="border:0" aria-label="Open ${esc(e.name)}'s card" onclick="openCard('${esc(e.code)}')">${I(isRedeem(e)?'gift':e.kind==='join'?'spark':'cup')}</button>
  <span class="t"><b>${esc(e.name)}</b><span>${e.kind==='stamp'||e.kind==='points'?evText(e):isRedeem(e)?'Claimed a reward':'Joined'} · ${ago(e.at)}</span></span></li>`).join('');
 
-async function membersTab(){let term='';const paint=()=>{const L=(ov?.members_list||[]).filter(m=>!term||m.name.toLowerCase().includes(term)||m.code.toLowerCase().includes(term)||m.phone_end.includes(term));
- $('#ml').innerHTML=L.map(m=>{const r=m.stamps>=needN();return `<li><span class="dot">${esc((m.name[0]||'?').toUpperCase())}</span><span class="t"><b>${esc(m.name)}</b><span>•••• ${esc(m.phone_end)} · ${m.last_visit?'last visit '+ago(m.last_visit):'joined '+ago(m.created_at)}</span></span>
+async function membersTab(){let term='';const paint=()=>{const L=(ov?.members_list||[]).filter(m=>!term||m.name.toLowerCase().includes(term)||m.code.toLowerCase().includes(term.replace(/[\s-]/g,''))||(/^\+?[\d\s-]+$/.test(term)&&String(m.phone||m.phone_end).includes(term.replace(/\D/g,'').replace(/^0/,''))));
+ $('#ml').innerHTML=L.map(m=>{const r=m.stamps>=needN();return `<li><span class="dot">${esc((m.name[0]||'?').toUpperCase())}</span><span class="t"><b>${esc(m.name)}</b>${phoneLink(m)}<span>${m.last_visit?'Last visit '+ago(m.last_visit):'Joined '+ago(m.created_at)}</span></span>
   <button class="pill${r?' ok':''}" style="border:0;min-height:44px" onclick="openCard('${esc(m.code)}')" aria-label="Open ${esc(m.name)}'s card">${r?'Reward ready':`${m.stamps}/${needN()}`}</button></li>`}).join('')||`<li class="muted small">${ov?term?'No one matches.':'No members yet.':'Loading…'}</li>`};
  render(`<div class="wrap has-nav fade">${staffTop('Members')}<h2 style="margin-bottom:16px">Members${ov?` <span class="muted" style="font:500 16px var(--sans)">${ov.members}</span>`:''}</h2>
- <label class="f"><span class="sr">Search members</span><input id="ms" type="search" placeholder="Search name, code or last 4 digits"></label>
+ <label class="f"><span class="sr">Search members</span><input id="ms" type="search" placeholder="Search name, number or code"></label>
  <ul class="list" id="ml" style="margin-top:8px"></ul>${nav('members')}</div>`);
  $('#ms').oninput=e=>{term=e.target.value.trim().toLowerCase();paint()};paint();try{await loadOv();if(location.hash==='#staff/members'){paint();const h=app.querySelector('h2');if(h)h.innerHTML=`Members <span class="muted" style="font:500 16px var(--sans)">${ov.members}</span>`}}catch(e){}}
 
@@ -521,7 +524,7 @@ async function openCard(raw){const code=parseCode(raw);if(!code){toast('That is 
  sheet(`<div class="skel" style="aspect-ratio:1.8"></div>`);qty=1;
  try{paintStaffCard(await rpc('loy_staff_card',{p_code:code}),code)}catch(e){sheet(`<div class="sheet-h"><h2 id="sheet-t">Card not found</h2><button class="ib" aria-label="Close" onclick="closeSheet()">${I('x')}</button></div><p class="muted">${esc(errMsg(e))}</p><button class="btn" style="margin-top:20px" onclick="scanCard()">Scan again</button>`)}}
 function paintStaffCard(k,code,fresh){lastK=k;const ready=k.stamps>=k.needed;
- sheet(`<div class="sheet-h"><div><h2 id="sheet-t">${esc(k.name)}</h2><p class="small muted">•••• ${esc(k.phone_end)} · ${k.mode==='points'?'':k.lifetime+' lifetime stamps · '}${k.rewards} rewards</p></div><button class="ib" aria-label="Close" onclick="closeSheet()">${I('x')}</button></div>
+ sheet(`<div class="sheet-h"><div><h2 id="sheet-t">${esc(k.name)}</h2><p class="small muted">${phoneLink(k)} · ${k.mode==='points'?'':k.lifetime+' lifetime stamps · '}${k.rewards} rewards</p></div><button class="ib" aria-label="Close" onclick="closeSheet()">${I('x')}</button></div>
  ${cardHTML({...shop,mode:k.mode||'stamps',needed:k.needed,reward:k.reward},k.stamps,{mini:true,fresh})}
  ${ready?`<button class="btn ok" style="margin-top:18px" onclick="redeem('${code}',this)">${I('gift')} Give the free reward</button>`:''}
  ${k.mode==='points'?`<form class="stack" style="margin-top:18px" novalidate onsubmit="event.preventDefault();addPoints('${code}',this)"><label class="f"><span>Bill in pesos</span><input id="amt" inputmode="decimal" autocomplete="off" placeholder="250"><small id="amtp">${shop.points_per_100} ${unit(shop,shop.points_per_100)} for every ₱100</small></label><button class="btn accent">${I('plus')} Add points</button></form>`:k.mode==='off'?'<p class="muted" style="margin-top:18px">Loyalty is switched off.</p>':`<div class="row" style="margin-top:18px;justify-content:space-between"><span style="font-weight:600">Stamps to add</span><div class="stepper"><button type="button" aria-label="Fewer" onclick="setQty(-1)">−</button><output id="q" aria-live="polite">${qty}</output><button type="button" aria-label="More" onclick="setQty(1)">+</button></div></div>
