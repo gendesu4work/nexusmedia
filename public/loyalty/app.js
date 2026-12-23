@@ -358,7 +358,7 @@ const nav=cur=>`<nav class="nav" aria-label="Dashboard">${[['stamp','scan','Stam
 // 639171234567 -> 0917 123 4567, tap to call. Falls back to the last 4 digits.
 const phoneText=m=>{const p=String(m.phone||'');return /^639\d{9}$/.test(p)?`0${p.slice(2,5)} ${p.slice(5,8)} ${p.slice(8)}`:p?'+'+p:'•••• '+m.phone_end};
 // Sample numbers in guest mode could belong to someone, so they are never links there.
-const phoneLink=m=>m.phone&&!guest?`<a class="tel" href="tel:+${esc(m.phone)}" aria-label="Call ${esc(m.name)}, ${esc(phoneText(m))}">${esc(phoneText(m))}</a>`:esc(phoneText(m));
+const phoneLink=m=>m.phone&&!guest?`<a class="tel" href="tel:+${esc(m.phone)}" aria-label="Call ${esc(m.name)}, ${esc(phoneText(m))}">${esc(phoneText(m))}</a>`:`<span class="tel">${esc(phoneText(m))}</span>`;
 const needN=()=>shop.mode==='points'?shop.points_needed:shop.stamps_needed;
 const shopCard=(n,o)=>cardHTML({...shop,needed:needN()},n,o);
 const staffTop=t=>`<div class="top"><span class="brand"><img src="logo.svg" alt="">${esc(shop.name)}</span><span class="pill">${t}</span></div>`;
