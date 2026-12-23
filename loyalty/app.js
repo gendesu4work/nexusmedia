@@ -388,10 +388,10 @@ function staffAuth(){let mode=sessionStorage.getItem('loy-mode')||'in';sessionSt
  <form class="stack" style="margin-top:20px" novalidate onsubmit="event.preventDefault();authSubmit(this)">
   ${mode==='up'?priceBox():''}
   <label class="f"><span>Email</span><input id="ae" type="email" autocomplete="${mode==='up'?'email':'username'}" required></label>
-  <label class="f"><span>Password</span><input id="ap" type="password" minlength="8" autocomplete="${mode==='up'?'new-password':'current-password'}" required>${mode==='up'?'<small>8 or more characters. Have our POS or Inventory System? Use that same email and password.</small>':''}</label>
+  <label class="f"><span>Password</span><input id="ap" type="password" minlength="8" autocomplete="${mode==='up'?'new-password':'current-password'}" required>${mode==='up'?'<small>8 or more characters. Have our POS or Inventory System? Use that same email and password. Loyalty Cards is a separate payment.</small>':''}</label>
   ${mode==='up'?`<label class="f"><span>Confirm password</span><input id="ap2" type="password" autocomplete="new-password" required></label>${agreeBox()}`:''}
   <p class="alert" id="aerr" role="alert"></p><button class="btn accent">${mode==='up'?`Continue to payment · ₱${PRICE()}`:'Sign in'}</button>
-  ${mode==='in'?'<p class="small muted">Have our POS or Inventory System? Sign in with the same email and password.</p><button type="button" class="link" onclick="authForgot()">Forgot your password?</button>':'<p class="small muted">You pay on SikatPay with GCash, Maya or QR Ph. The recipient shows as PMP BONGGOT TECH. Your café account is ready about a minute after paying.</p>'}</form>
+  ${mode==='in'?'<p class="small muted">Have our POS or Inventory System? Sign in with the same email and password. Loyalty Cards is a separate payment.</p><button type="button" class="link" onclick="authForgot()">Forgot your password?</button>':'<p class="small muted">You pay on SikatPay with GCash, Maya or QR Ph. The recipient shows as PMP BONGGOT TECH. Your café account is ready about a minute after paying.</p>'}</form>
  <div class="or">or</div>
  <button class="btn ghost" onclick="guestChooser()">Try it as a guest first</button>
  <p class="foot">© 2026 NEXUSMEDIA · <a href="/">nexusmediaph.com</a></p></div>`)};
@@ -411,21 +411,27 @@ function unpaidView(){let tries=0,t=0;const email=session?.user?.email||'';
  const paint=checking=>{render(`<div class="wrap fade">
  <div class="top"><span class="brand"><img src="logo.svg" alt="">Loyalty for cafés</span><button class="ib" aria-label="Sign out" onclick="staffOut()">${I('out')}</button></div>
  <p class="eyebrow">${checking?'Almost there':'One more step'}</p><h1 style="margin:10px 0 8px">${checking?'Confirming your <em>payment</em>':'Activate your <em>café</em>'}</h1>
- <p class="lead">${checking?'This usually takes about a minute. This page opens your dashboard by itself.':`Signed in as <b>${esc(email)}</b>. Your café dashboard opens after the one-time payment.`}</p>
+ <p class="lead">${checking?'This usually takes about a minute. This page opens your dashboard by itself.':`Signed in as <b>${esc(email)}</b>. Your café dashboard opens after the one-time payment for Loyalty Cards.`}</p>
+ ${checking?'':'<div id="sep"></div>'}
  ${checking?'<div class="progress" style="margin-top:24px"><i class="indet"></i></div>':`<form class="stack" style="margin-top:24px" novalidate onsubmit="event.preventDefault();payNow(this)">
   ${priceBox()}
   ${lastPw?'':'<label class="f"><span>Your password</span><input id="pp" type="password" autocomplete="current-password" required><small>The one you just signed in with.</small></label>'}
   ${agreeBox()}<p class="alert" id="perr2" role="alert"></p>
-  <button class="btn accent">Pay ₱${PRICE()} with GCash, Maya or QR Ph</button></form>
-  <button class="btn ghost" style="margin-top:12px" onclick="checkPaid(true)">I already paid · check again</button>`}
- </div>`)};
+  <button class="btn accent">Pay ₱${PRICE()} for Loyalty Cards</button><p class="small muted" style="text-align:center">With GCash, Maya or QR Ph</p></form><div id="chk"></div>`}
+ </div>`);if(!checking)fill()};
+ // Same login as the POS and Inventory, but a separate payment: say so to people who paid for those. "Check my payment" is only for
+ // someone who started a Loyalty payment, so a POS customer never wonders which payment it means. If we can't tell, show it.
+ let prof;const fill=()=>{if(prof===undefined||!$('#sep'))return;const own=prof?[prof.paid&&'POS',prof.inv_paid&&'Inventory System'].filter(Boolean).join(' and '):'';
+  $('#sep').innerHTML=own?`<div class="panel flat" style="margin-top:20px"><b>Loyalty Cards is a separate app</b><p class="small muted" style="margin-top:4px">You already have our ${own}, and nothing changes there. That payment doesn't include Loyalty Cards. You pay ₱${PRICE()} once for it and keep using this same login.</p></div>`:'';
+  $('#chk').innerHTML=!prof||prof.loy_checkout_id?`<p class="small muted" style="text-align:center;margin-top:20px">Paid for Loyalty Cards, but it's still locked?</p><button type="button" class="link" style="display:block;margin:0 auto" onclick="checkPaid(true)">Check my Loyalty payment</button>`:''};
+ sb.from('profiles').select('paid,inv_paid,loy_checkout_id').eq('user_id',session.user.id).maybeSingle().then(({data,error})=>{prof=error?null:data||{};fill()});
  window.payNow=async f=>{const b=f.querySelector('.btn'),p=lastPw||$('#pp').value,say=x=>{$('#perr2').textContent=x};say('');
   if(p.length<8)return say('Enter your password.');if(!$('#agree').checked)return say('Tick the box to agree to the Terms of Use and Privacy Policy.');
   busy(b,true);try{await startPayment(email,p)}catch(x){busy(b,false);say(errMsg(x))}};
  window.checkPaid=async manual=>{clearTimeout(t);try{paidOk=await rpc('loy_is_paid')}catch(e){}
   if(paidOk){paidReturn=false;toast('Your café account is active.');burst();return route()}
-  if(manual){toast('Not confirmed yet. Wait a minute and try again.');return}
-  if(++tries<30)t=setTimeout(()=>checkPaid(false),3000);else{paidReturn=false;paint(false);toast('Still not confirmed. If you already paid, wait a minute and tap Check again.')}};
+  if(manual){toast('No Loyalty payment yet. If you just paid, wait a minute and try again.');return}
+  if(++tries<30)t=setTimeout(()=>checkPaid(false),3000);else{paidReturn=false;paint(false);toast('Still not confirmed. If you already paid, wait a minute and tap Check my Loyalty payment.')}};
  if(paidReturn){paint(true);checkPaid(false)}else paint(false)}
 
 function openTerms(){sheet(`<div class="sheet-h"><h2 id="sheet-t">Terms of Use and Privacy Policy</h2><button class="ib" aria-label="Close" onclick="closeSheet()">${I('x')}</button></div>
