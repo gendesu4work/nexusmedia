@@ -79,13 +79,14 @@ create table if not exists public.loy_events (
 create index if not exists loy_events_card on public.loy_events (card_id, at desc);
 create index if not exists loy_events_shop on public.loy_events (shop_id, at desc);
 
--- ---------- café page (23 Dec 2026): branding, menu, Wi-Fi, links, points mode, feedback, page counts ----------
--- page: {on, type, about, logo, banner, accent, features:{menu,feedback,review,wifi,games,social,contact},
+-- ---------- café page (23 Dec 2026): colour, Wi-Fi, links, points mode, feedback, page counts ----------
+-- No menu and no photos on purpose, to stay tiny on the free plan. The one picture is the logo: shrunk to about 5 KB
+-- on the phone and kept in loy_shops.logo (20 KB at most, one for each café), so Supabase Storage is not used.
+-- page: {on, type, about, accent, features:{feedback,review,wifi,games,social,contact},
 --        review_url, wifi:{ssid,pw}, social:{facebook,instagram,tiktok,x,youtube}, contact:{phone,email,website,address,map,hours}}
--- menu: [{id, name, price, desc, cat, img, popular, hidden}]
 -- A café whose page is not switched on (page.on) keeps the plain "scan and get a card" screen.
 alter table public.loy_shops add column if not exists page jsonb not null default '{}'::jsonb;
-alter table public.loy_shops add column if not exists menu jsonb not null default '[]'::jsonb;
+alter table public.loy_shops add column if not exists logo text check (char_length(logo) <= 20000);
 alter table public.loy_shops add column if not exists mode text not null default 'stamps' check (mode in ('stamps','points','off'));
 alter table public.loy_shops add column if not exists points_needed int not null default 100 check (points_needed between 10 and 100000);
 alter table public.loy_shops add column if not exists points_per_100 int not null default 10 check (points_per_100 between 1 and 1000);
@@ -98,37 +99,23 @@ create table if not exists public.loy_feedback (
   id bigint generated always as identity primary key,
   shop_id uuid not null references public.loy_shops (id) on delete cascade,
   rating int not null check (rating between 1 and 5),
-  message text check (char_length(message) <= 1000),
+  message text check (char_length(message) <= 500),
   contact text check (char_length(contact) <= 120),
   seen boolean not null default false,
   at timestamptz not null default now()
 );
 create index if not exists loy_feedback_shop on public.loy_feedback (shop_id, at desc);
 
--- Daily totals only: nothing about who opened the page.
+-- Daily totals only: nothing about who opened the page. Kept for 30 days.
 create table if not exists public.loy_page_stats (
   shop_id uuid not null references public.loy_shops (id) on delete cascade,
   day date not null,
-  kind text not null check (kind in ('open','menu','wifi','review','game')),
+  kind text not null check (kind in ('open','wifi','review','game')),
   n int not null default 0,
   primary key (shop_id, day, kind)
 );
 alter table public.loy_feedback enable row level security;
 alter table public.loy_page_stats enable row level security;
-
--- Logo, banner and menu photos. Public to read; a paid café writes only in its own folder (<user id>/...).
-insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('loy', 'loy', true, 512000, array['image/jpeg','image/webp','image/png'])
-on conflict (id) do update set public = true, file_size_limit = 512000, allowed_mime_types = excluded.allowed_mime_types;
-drop policy if exists "loy photos: café adds" on storage.objects;
-create policy "loy photos: café adds" on storage.objects for insert to authenticated
-  with check (bucket_id = 'loy' and (storage.foldername(name))[1] = auth.uid()::text and public.loy_is_paid());
-drop policy if exists "loy photos: café sees own" on storage.objects;
-create policy "loy photos: café sees own" on storage.objects for select to authenticated
-  using (bucket_id = 'loy' and (storage.foldername(name))[1] = auth.uid()::text);
-drop policy if exists "loy photos: café deletes own" on storage.objects;
-create policy "loy photos: café deletes own" on storage.objects for delete to authenticated
-  using (bucket_id = 'loy' and (storage.foldername(name))[1] = auth.uid()::text);
 
 alter table public.loy_shops enable row level security;
 alter table public.loy_customers enable row level security;
@@ -226,16 +213,13 @@ create or replace function public.loy_shop_public(p_slug text) returns json
 language sql stable security definer set search_path = public as $$
   select json_build_object('slug', slug, 'name', name, 'tagline', tagline, 'mode', mode,
     'needed', case when mode = 'points' then points_needed else stamps_needed end, 'per100', points_per_100,
-    'reward', reward, 'theme', theme,
-    -- switched-off parts (above all the Wi-Fi password) and hidden dishes never leave the database
-    'page', case when coalesce(page->>'on', '') <> 'true' then json_build_object('accent', page->'accent', 'logo', page->'logo')::jsonb else page
+    'reward', reward, 'theme', theme, 'logo', logo,
+    -- switched-off parts (above all the Wi-Fi password) never leave the database
+    'page', case when coalesce(page->>'on', '') <> 'true' then json_build_object('accent', page->'accent')::jsonb else page
         - case when coalesce(page#>>'{features,wifi}', '') = 'true' then '' else 'wifi' end
         - case when coalesce(page#>>'{features,review}', '') = 'true' then '' else 'review_url' end
         - case when coalesce(page#>>'{features,social}', '') = 'true' then '' else 'social' end
-        - case when coalesce(page#>>'{features,contact}', '') = 'true' then '' else 'contact' end end,
-    'menu', case when page->>'on' = 'true' and page#>>'{features,menu}' = 'true' then
-        coalesce((select jsonb_agg(m order by o) from jsonb_array_elements(menu) with ordinality t(m, o)
-          where coalesce(m->>'hidden', '') <> 'true'), '[]'::jsonb) else '[]'::jsonb end)
+        - case when coalesce(page#>>'{features,contact}', '') = 'true' then '' else 'contact' end end)
   from loy_shops where slug = lower(p_slug)
 $$;
 
@@ -293,7 +277,7 @@ begin
         'shop', json_build_object('slug', s.slug, 'name', s.name, 'tagline', s.tagline,
                                   'needed', case when s.mode = 'points' then s.points_needed else s.stamps_needed end,
                                   'mode', s.mode, 'reward', s.reward, 'theme', s.theme,
-                                  'page', json_build_object('on', s.page->'on', 'accent', s.page->'accent', 'logo', s.page->'logo')),
+                                  'page', json_build_object('on', s.page->'on', 'accent', s.page->'accent')),
         'history', coalesce((select json_agg(json_build_object('kind', e.kind, 'qty', e.qty, 'at', e.at) order by e.at desc)
             from (select * from loy_events where card_id = k.id and not undone and kind <> 'undo'
                   order by at desc limit 12) e), '[]'::json))
@@ -420,10 +404,9 @@ create or replace function public.loy_save_page(p_page jsonb) returns json
 language plpgsql volatile security definer set search_path = public as $$
 declare s loy_shops := loy__my_shop(); u text;
 begin
-  if jsonb_typeof(p_page) is distinct from 'object' or char_length(p_page::text) > 8000 then raise exception 'LOY:too_long'; end if;
+  if jsonb_typeof(p_page) is distinct from 'object' or char_length(p_page::text) > 5000 then raise exception 'LOY:too_long'; end if;
   if coalesce(p_page->>'accent', '') !~ '^(#[0-9a-fA-F]{6})?$' then raise exception 'LOY:bad_link'; end if;
-  for u in select x from unnest(array[p_page->>'logo', p_page->>'banner', p_page->>'review_url',
-      p_page#>>'{contact,website}', p_page#>>'{contact,map}']) x
+  for u in select x from unnest(array[p_page->>'review_url', p_page#>>'{contact,website}', p_page#>>'{contact,map}']) x
     union all select value from jsonb_each_text(case when jsonb_typeof(p_page->'social') = 'object' then p_page->'social' else '{}'::jsonb end)
   loop
     if coalesce(u, '') <> '' and u !~ '^https://[^\s"<>]+$' then raise exception 'LOY:bad_link'; end if;
@@ -432,20 +415,18 @@ begin
   return row_to_json(s);
 end $$;
 
-create or replace function public.loy_save_menu(p_menu jsonb) returns json
+-- An empty text removes the logo. loy_me leaves the logo out, because phones ask for that one every few seconds.
+create or replace function public.loy_save_logo(p_logo text) returns json
 language plpgsql volatile security definer set search_path = public as $$
 declare s loy_shops := loy__my_shop();
 begin
-  if jsonb_typeof(p_menu) is distinct from 'array' then raise exception 'LOY:too_long'; end if;
-  if jsonb_array_length(p_menu) > 150 or char_length(p_menu::text) > 120000 then raise exception 'LOY:too_long'; end if;
-  if exists (select 1 from jsonb_array_elements(p_menu) m where jsonb_typeof(m) <> 'object'
-      or char_length(btrim(coalesce(m->>'name', ''))) not between 1 and 60
-      or (coalesce(m->>'img', '') <> '' and m->>'img' !~ '^https://[^\s"<>]+$')) then raise exception 'LOY:bad_item'; end if;
-  update loy_shops set menu = p_menu where id = s.id returning * into s;
+  if char_length(p_logo) > 20000 then raise exception 'LOY:too_long'; end if;
+  if coalesce(p_logo, '') <> '' and p_logo !~ '^data:image/jpeg;base64,[A-Za-z0-9+/=]+$' then raise exception 'LOY:bad_logo'; end if;
+  update loy_shops set logo = nullif(p_logo, '') where id = s.id returning * into s;
   return row_to_json(s);
 end $$;
 
--- Newest 100 messages. Opening the inbox marks them as seen.
+-- The newest 50 messages (older ones are not kept). Opening the inbox marks them as seen.
 create or replace function public.loy_staff_feedback() returns json
 language plpgsql volatile security definer set search_path = public as $$
 declare s loy_shops := loy__my_shop(); r json;
@@ -454,7 +435,7 @@ begin
     'count', (select count(*) from loy_feedback where shop_id = s.id),
     'avg', (select round(avg(rating), 1) from loy_feedback where shop_id = s.id),
     'list', coalesce((select json_agg(x order by x.at desc) from (select id, rating, message, contact, seen, at
-        from loy_feedback where shop_id = s.id order by at desc limit 100) x), '[]'::json)) into r;
+        from loy_feedback where shop_id = s.id order by at desc limit 50) x), '[]'::json)) into r;
   update loy_feedback set seen = true where shop_id = s.id and not seen;
   return r;
 end $$;
@@ -472,19 +453,24 @@ begin
   select * into s from loy_shops where slug = lower(p_slug);
   if s.id is null or coalesce(s.page->>'on', '') <> 'true' or coalesce(s.page#>>'{features,feedback}', '') <> 'true' then raise exception 'LOY:no_shop'; end if;
   if p_rating is null or p_rating not between 1 and 5 then raise exception 'LOY:bad_rating'; end if;
-  if char_length(p_message) > 1000 or char_length(p_contact) > 120 then raise exception 'LOY:too_long'; end if;
+  if char_length(p_message) > 500 or char_length(p_contact) > 120 then raise exception 'LOY:too_long'; end if;
   if (select count(*) from loy_feedback where shop_id = s.id and at > now() - interval '1 hour') >= 60 then raise exception 'LOY:busy'; end if;
   insert into loy_feedback (shop_id, rating, message, contact)
   values (s.id, p_rating, nullif(btrim(p_message), ''), nullif(btrim(p_contact), ''));
+  -- keep only the café's newest 50, so this table cannot grow without end
+  delete from loy_feedback where shop_id = s.id and id not in
+    (select id from loy_feedback where shop_id = s.id order by id desc limit 50);
 end $$;
 
 create or replace function public.loy_track(p_slug text, p_kind text) returns void
 language plpgsql volatile security definer set search_path = public as $$
 begin
-  if p_kind is null or p_kind not in ('open','menu','wifi','review','game') then return; end if;
+  if p_kind is null or p_kind not in ('open','wifi','review','game') then return; end if;
   insert into loy_page_stats (shop_id, day, kind, n)
   select id, (now() at time zone 'Asia/Manila')::date, p_kind, 1 from loy_shops where slug = lower(p_slug)
   on conflict (shop_id, day, kind) do update set n = loy_page_stats.n + 1;
+  delete from loy_page_stats where day < (now() at time zone 'Asia/Manila')::date - 30
+    and shop_id = (select id from loy_shops where slug = lower(p_slug));
 end $$;
 
 create or replace function public.loy_staff_overview() returns json
@@ -520,8 +506,8 @@ revoke all on function public.loy_save_shop(text, text, int, text, text), public
 grant execute on function public.loy_save_shop(text, text, int, text, text), public.loy_staff_card(text),
   public.loy_staff_stamp(text, int), public.loy_staff_redeem(text), public.loy_staff_undo(text),
   public.loy_staff_overview() to authenticated;
-revoke all on function public.loy_staff_points(text, numeric), public.loy_save_mode(text, int, int), public.loy_save_page(jsonb),
-  public.loy_save_menu(jsonb), public.loy_staff_feedback(), public.loy_delete_feedback(bigint) from public, anon;
-grant execute on function public.loy_staff_points(text, numeric), public.loy_save_mode(text, int, int), public.loy_save_page(jsonb),
-  public.loy_save_menu(jsonb), public.loy_staff_feedback(), public.loy_delete_feedback(bigint) to authenticated;
+revoke all on function public.loy_staff_points(text, numeric), public.loy_save_mode(text, int, int), public.loy_save_page(jsonb), public.loy_save_logo(text),
+  public.loy_staff_feedback(), public.loy_delete_feedback(bigint) from public, anon;
+grant execute on function public.loy_staff_points(text, numeric), public.loy_save_mode(text, int, int), public.loy_save_page(jsonb), public.loy_save_logo(text),
+  public.loy_staff_feedback(), public.loy_delete_feedback(bigint) to authenticated;
 grant execute on function public.loy_send_feedback(text, int, text, text), public.loy_track(text, text) to anon, authenticated;

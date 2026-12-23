@@ -30,7 +30,6 @@ const P={
  dots:'<circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/>',
  vdots:'<circle cx="12" cy="6" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="12" cy="18" r="1.3"/>',
  home:'<path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',
- book:'<path d="M12 6.5C10 5 7 4.5 3.5 5v13.5c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.500 14 5 12 6.500zM12 6.500V20"/>',
  wifi:'<path d="M3 9.500a13 13 0 0 1 18 0M6 13a8.500 8.500 0 0 1 12 0M9 16.300a4.300 4.300 0 0 1 6 0"/><circle cx="12" cy="19.300" r=".7"/>',
  game:'<path d="M7.500 7h9a5 5 0 0 1 5 5.500l-.4 3.500a2.500 2.500 0 0 1-4.500 1.200L15 15H9l-1.600 2.200A2.500 2.500 0 0 1 2.900 16l-.4-3.500a5 5 0 0 1 5-5.500zM8 9.500v3M6.500 11h3M15.500 10v.01M17.500 12v.01"/>',
  chat:'<path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-8l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/>',
@@ -41,7 +40,6 @@ const P={
  phone:'<path d="M5 4h4l1.500 5-2.300 1.500a12 12 0 0 0 5.300 5.300L15 13.500l5 1.500v4a1.500 1.500 0 0 1-1.600 1.500A15.500 15.500 0 0 1 3.500 5.600 1.500 1.500 0 0 1 5 4z"/>',
  phone2:'<rect x="6.500" y="3" width="11" height="18" rx="2.500"/><path d="M11 18h2"/>',
  mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.500 7l8.500 6 8.500-6"/>',
- image:'<rect x="3.500" y="4.500" width="17" height="15" rx="2.500"/><circle cx="9" cy="10" r="1.700"/><path d="M4 17l5-4 3.500 2.500L16 12l4.500 4"/>',
  brush:'<path d="M20 4L10.500 13.500M9 13a3.500 3.500 0 0 0-3.500 3.500c0 1.500-1 2.500-2.500 3 1.500 1 6 1.500 8-1a3.500 3.500 0 0 0-2-5.500z"/>',
  eye:'<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/>',
  spark:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/>'
@@ -55,7 +53,7 @@ const ERR={not_paid:'Your café account is not active yet. Finish the payment fi
  no_card:'That card is not from your café, or the code is wrong.',too_many:'That is more stamps than this card can hold.',
  not_enough:'Not enough stamps for a reward yet.',cant_undo:'That can no longer be undone (15 minutes have passed).',bad_qty:'Choose 1 to 10 stamps.',
  wrong_mode:'The loyalty setting was changed on another device. Reload this page.',bad_amount:'Enter the bill in pesos, like 250.',small_amount:'That bill is too small for a point.',
- bad_link:'One of the links does not look right. Links start with https://',bad_item:'Check the name and photo of this item.',too_long:'That is too long. Shorten it and try again.',
+ bad_logo:'That logo could not be saved. Try another picture.',bad_link:'One of the links does not look right. Links start with https://',too_long:'That is too long. Shorten it and try again.',
  bad_rating:'Tap a star first.',busy:'Too many messages right now. Try again later.'};
 const errMsg=e=>{const m=String(e&&e.message||'').match(/LOY:(\w+)/);if(m)return ERR[m[1]]||'Something went wrong.';
  if(!navigator.onLine)return 'You are offline. Connect to the internet and try again.';
@@ -98,7 +96,7 @@ function cardHTML(s,stamps,o={}){const n=s.needed,f=Math.min(stamps,n),ready=sta
   dots+=`<span class="st${on?' on':''}${gift?' gift':''}${fresh?' new':''}" style="--rot:${((i*37)%17)-8}deg${fresh?`;animation-delay:${(i-o.fresh[0])*.12}s`:''}">${I(gift?'gift':'cup','')}</span>`}
  const pts=s.mode==='points',ac=accentHex(s)?`--c-stamp:${readable(accentHex(s))};--c-stamp-ink:#fff;--c-bg:color-mix(in srgb,var(--c-stamp) 26%,#FFFCF7);--c-bg2:color-mix(in srgb,var(--c-stamp) 7%,#FFFCF7);--c-ink:color-mix(in srgb,var(--c-stamp) 45%,#1d140e);--c-soft:color-mix(in srgb,var(--c-ink) 78%,transparent)`:'';
  return `<div class="card${o.mini?' mini':''}${ready?' ready':''}" data-theme="${esc(s.theme||'espresso')}" style="${ac}">
-  <div class="card-h">${safeImg(s.page?.logo)?logoHTML(s,'card-logo'):''}<div class="grow"><div class="card-name">${esc(s.name)}</div>${s.tagline?`<div class="card-tag">${esc(s.tagline)}</div>`:''}</div>
+  <div class="card-h">${logoOf(s)?`<span class="card-logo">${logoImg(s)}</span>`:''}<div class="grow"><div class="card-name">${esc(s.name)}</div>${s.tagline?`<div class="card-tag">${esc(s.tagline)}</div>`:''}</div>
   <span class="card-count" aria-label="${f} of ${n} ${pts?'points':'stamps'}">${f}/${n}${extra?` +${extra}`:''}</span></div>
   ${pts?`<div class="pts"><b>${stamps.toLocaleString('en-PH')}</b> points<div class="progress"><i style="width:${f/n*100}%"></i></div></div>`:`<div class="stamps n${n}" aria-hidden="true">${dots}</div>`}
   <div class="card-f"><span>Reward<br><b>${esc(s.reward)}</b></span><span style="text-align:right">${ready?`<b>Reward ready</b><br>Show the barista`:`<b>${n-f} more</b><br>to go`}</span></div></div>`}
@@ -212,7 +210,7 @@ async function cardView(code){if(!me){const m=guest?null:localStorage.getItem('l
   <div class="panel" style="text-align:center"><p class="eyebrow">${ready?'Claim your '+esc(s.reward.toLowerCase()):'Show this to the barista'}</p>
    <div class="qr-box" style="margin-top:16px">${qrSvg(SITE+'?c='+c.code)}</div><div class="code" aria-label="Card code ${esc(c.code.split('').join(' '))}">${esc(c.code.slice(0,4))} ${esc(c.code.slice(4))}</div>
    <p class="small muted" style="margin-top:10px">${s.mode==='points'?'Points':'Stamps'} appear here the moment they're added.</p></div>
-  ${s.page?.on?`<button class="btn ghost" style="margin-top:16px" onclick="openPage('${esc(s.slug)}')">${I('store')} Menu, Wi-Fi and more</button>`:''}
+  ${s.page?.on?`<button class="btn ghost" style="margin-top:16px" onclick="openPage('${esc(s.slug)}')">${I('store')} Wi-Fi, games and more</button>`:''}
   ${guest?`<button class="btn soft" style="margin-top:16px" onclick="guestStamp('${esc(c.code)}')">${I('cup')} ${ready?'Pretend the barista gives your reward':'Pretend the barista stamps it'}</button>`:''}
   ${installSlot('customer','margin-top:20px')}
   <h3 style="margin:28px 0 4px">History</h3>
@@ -265,7 +263,7 @@ window.copyHere=async()=>{try{await navigator.clipboard.writeText(location.origi
 // ---------- guest mode: the whole app with sample data in memory. Nothing is sent or saved. ----------
 let guest=null,G=null;
 function guestData(){const now=Date.now(),t=(h)=>new Date(now-h*3600e3).toISOString();
- const shop={slug:'sample-cafe',name:'Kape Kanto',tagline:'Sample café · Guest mode',stamps_needed:10,reward:'Free drink of your choice',theme:'espresso',mode:'stamps',points_needed:100,points_per_100:10,page:samplePage(),menu:sampleMenu()};
+ const shop={slug:'sample-cafe',name:'Kape Kanto',tagline:'Sample café · Guest mode',stamps_needed:10,reward:'Free drink of your choice',theme:'espresso',mode:'stamps',points_needed:100,points_per_100:10,page:samplePage()};
  const m=[['Ana Reyes','4567','ANAR2345',7,27,2,.1,900],['Paolo Cruz','1188','PAOL7KQ3',10,40,3,3,1500],['Mika Santos','3021','MIKA9WX4',2,2,0,20,30],
   ['Joy Lim','7710','JOYL4HN8',5,15,1,26,600],['Carlo Dizon','6402','CARL3MP6',9,19,1,50,700],['Bea Ramos','5536','BEAR8TZ2',1,1,0,70,72],
   ['Nico Tan','2290','NICO5RV7',4,24,2,120,1100],['Liza Uy','9143','LIZA6DF9',3,13,1,200,800]]
@@ -285,9 +283,9 @@ function guestRpc(fn,a){const S=G.shop,pm=S.mode==='points',B=pm?'points':'stamp
   case 'loy_is_paid':return true;
   case 'loy_save_shop':Object.assign(S,{name:a.p_name.trim(),tagline:a.p_tagline.trim()||null,stamps_needed:a.p_needed,reward:a.p_reward.trim(),theme:a.p_theme});return {...S};
   case 'loy_save_mode':Object.assign(S,{mode:a.p_mode,points_needed:a.p_points_needed,points_per_100:a.p_points_per_100});return {...S};
+  case 'loy_save_logo':S.logo=a.p_logo||null;return {...S};
   case 'loy_save_page':S.page=a.p_page;return {...S};
-  case 'loy_save_menu':S.menu=a.p_menu;return {...S};
-  case 'loy_shop_public':return {slug:S.slug,name:S.name,tagline:S.tagline,mode:S.mode,needed:need_,per100:S.points_per_100,reward:S.reward,theme:S.theme,page:S.page,menu:S.menu.filter(x=>!x.hidden)};
+  case 'loy_shop_public':return {slug:S.slug,name:S.name,tagline:S.tagline,mode:S.mode,needed:need_,per100:S.points_per_100,reward:S.reward,theme:S.theme,logo:S.logo,page:S.page};
   case 'loy_send_feedback':G.fb.unshift({id:Date.now(),rating:a.p_rating,message:a.p_message.trim(),contact:a.p_contact,seen:false,at:now});return null;
   case 'loy_staff_feedback':{const list=G.fb.map(x=>({...x}));G.fb.forEach(x=>x.seen=true);return {count:list.length,avg:list.length?(list.reduce((n,x)=>n+x.rating,0)/list.length).toFixed(1):null,list}}
   case 'loy_delete_feedback':G.fb=G.fb.filter(x=>x.id!==a.p_id);return null;
@@ -299,7 +297,7 @@ function guestRpc(fn,a){const S=G.shop,pm=S.mode==='points',B=pm?'points':'stamp
    if(L.kind==='stamp'){m.stamps-=L.qty;m.lifetime-=L.qty}else if(L.kind==='points')m.points-=L.qty;else{m[B]+=L.qty;m.rewards--}G.last=null;G.events.shift();return card(m)}
   case 'loy_staff_overview':{const d0=new Date();d0.setHours(0,0,0,0);const st=G.events.filter(e=>e.kind===(pm?'points':'stamp'));
    return {members:G.members.length,new_7d:G.members.filter(x=>Date.now()-new Date(x.created_at)<7*864e5).length,
-    stamps_today:st.filter(e=>new Date(e.at)>=d0).reduce((n,e)=>n+e.qty,0),feedback_new:G.fb.filter(x=>!x.seen).length,page_7d:{open:148,menu:96,wifi:61,review:12,game:33},stamps_30d:(pm?0:212)+st.filter(e=>Date.now()-new Date(e.at)<30*864e5).reduce((n,e)=>n+e.qty,0),
+    stamps_today:st.filter(e=>new Date(e.at)>=d0).reduce((n,e)=>n+e.qty,0),feedback_new:G.fb.filter(x=>!x.seen).length,page_7d:{open:148,wifi:61,review:12,game:33},stamps_30d:(pm?0:212)+st.filter(e=>Date.now()-new Date(e.at)<30*864e5).reduce((n,e)=>n+e.qty,0),
     rewards_total:G.members.reduce((n,x)=>n+x.rewards,0),ready:G.members.filter(x=>x[B]>=need_).length,activity:G.events.slice(0,30),
     members_list:G.members.map(x=>({...x,stamps:x[B]})).sort((x,y)=>new Date(y.last_visit)-new Date(x.last_visit))}}
   case 'loy_me':return JSON.parse(JSON.stringify(G.me));
@@ -307,7 +305,7 @@ function guestRpc(fn,a){const S=G.shop,pm=S.mode==='points',B=pm?'points':'stamp
  throw new Error('That is not available in guest mode. Sign up to use it.')}
 function guestChooser(){sheet(`<div class="sheet-h"><h2 id="sheet-t">Try it as a guest</h2><button class="ib" aria-label="Close" onclick="closeSheet()">${I('x')}</button></div>
  <p class="muted" style="margin-bottom:18px">Look around with sample data. Nothing is saved.</p>
- <button class="opt" onclick="startGuest('cafe')"><span class="dot">${I('store')}</span><span class="t"><b>Café owner</b><span>Stamp cards, build your café page and menu, print your QR.</span></span>${I('back','i chev')}</button>
+ <button class="opt" onclick="startGuest('cafe')"><span class="dot">${I('store')}</span><span class="t"><b>Café owner</b><span>Stamp cards, build your café page, print your QR.</span></span>${I('back','i chev')}</button>
  <button class="opt" onclick="startGuest('customer')"><span class="dot">${I('cup')}</span><span class="t"><b>Customer</b><span>See the café page and stamp cards, and watch a stamp arrive.</span></span>${I('back','i chev')}</button>`)}
 window.startGuest=kind=>{closeSheet();clearInterval(pollT);guest=kind;G=guestData();ov=null;pub=null;pageSlug='';if(location.search)history.replaceState(null,'',location.pathname);
  if(kind==='cafe'){session={guest:true,user:{email:'guest'}};shop=G.shop;paidOk=true;go('staff')}
@@ -338,7 +336,7 @@ async function staffRoute(tab){
  if(!shop){render(`<div class="wrap"><div class="top"><span class="brand"><img src="logo.svg" alt="">Loyalty for cafés</span></div><div class="skel"></div></div>`);
   try{await getShop()}catch(e){return render(`<div class="wrap"><p class="alert">${esc(errMsg(e))}</p><button class="btn" style="margin-top:16px" onclick="route()">Try again</button></div>`)}}
  if(!shop)return shopForm(true);
- ({stamp:stampTab,members:membersTab,insights:insightsTab,shop:shopTab,design:()=>shopForm(false),page:pageTab,brand:brandTab,menu:menuTab,links:linksTab,feedback:feedbackTab}[tab]||stampTab)();
+ ({stamp:stampTab,members:membersTab,insights:insightsTab,shop:shopTab,design:()=>shopForm(false),page:pageTab,brand:brandTab,links:linksTab,feedback:feedbackTab}[tab]||stampTab)();
  const c=Q().get('c');if(c){cleanUrl();openCard(c)}}
 const nav=cur=>`<nav class="nav" aria-label="Dashboard">${[['stamp','scan','Stamp'],['members','users','Members'],['insights','chart','Insights'],['shop','store','My café']].map(([k,i,l])=>
  `<button type="button" ${k===cur?'aria-current="page"':''} onclick="go('staff${k==='stamp'?'':'/'+k}')">${I(i)}${l}</button>`).join('')}</nav>`;
@@ -366,7 +364,7 @@ function staffAuth(){let mode=sessionStorage.getItem('loy-mode')||'in';sessionSt
  <div class="hero-cards" style="padding-top:0" aria-hidden="true">${cardHTML({name:'Your Café',tagline:'Your tagline',needed:10,reward:'Free drink',theme:'espresso'},6)}</div>
  <p class="eyebrow">For coffee shops</p><h1 style="margin:10px 0 8px">Turn first visits into <em>regulars.</em></h1>
  <p class="lead">One QR code on the counter opens your own café page.</p>
- <ul class="feats">${[['gift','Stamp or points card'],['book','Menu with photos'],['wifi','Guest Wi-Fi'],['star','Google reviews'],['chat','Private feedback'],['game','Mini games']].map(([i,t])=>`<li>${I(i)}${t}</li>`).join('')}</ul>
+ <ul class="feats">${[['gift','Stamp or points card'],['wifi','Guest Wi-Fi'],['star','Google reviews'],['chat','Private feedback'],['game','Mini games'],['pin','Map and contact']].map(([i,t])=>`<li>${I(i)}${t}</li>`).join('')}</ul>
  <div class="seg" style="margin-top:24px" role="group" aria-label="Choose"><button type="button" aria-pressed="${mode==='in'}" onclick="authMode('in')">Sign in</button><button type="button" aria-pressed="${mode==='up'}" onclick="authMode('up')">Create account</button></div>
  <form class="stack" style="margin-top:20px" novalidate onsubmit="event.preventDefault();authSubmit(this)">
   ${mode==='up'?priceBox():''}
@@ -418,7 +416,7 @@ function openTerms(){sheet(`<div class="sheet-h"><h2 id="sheet-t">Terms of Use a
  <h3>2. Beta and the one-time payment</h3><ul><li>The app is in <b>beta</b>: features may be added, changed or removed.</li><li>A café account costs a <b>one-time payment of ₱399</b> (₱199 during the ${NY()?'New Year Sale, until 28 February 2027':'year-end sale, until 31 December 2026'}, Philippine time). No automatic renewal, no hidden fee.</li><li>If running costs ever make us change how we charge (for example a monthly plan), we will announce it <b>at least 30 days before</b>, and we will never charge you automatically.</li></ul>
  <h3>3. Payments and refunds</h3><ul><li>Payments go through <b>SikatPay</b> (Bonggot Tech). Your GCash, Maya or bank app shows the recipient as <b>PMP BONGGOT TECH</b>.</li><li>We never see your GCash, Maya, bank or card details.</li><li>If you were charged twice, charged the wrong amount, or paid but your account never switched on, email us and we will fix it or refund you. Otherwise the payment is <b>non-refundable</b> once your account is active, except where Philippine law says otherwise.</li></ul>
  <h3>4. Your rewards are your promise</h3><p>You decide the stamps and the reward, and you give the reward. We only keep count. Make sure your staff stamp fairly. We are not part of any deal between you and your customers.</p>
- <h3>5. What we collect</h3><ul><li><b>Cafés:</b> your email, password (stored scrambled), café name, tagline and card settings.</li><li><b>Customers:</b> their name, mobile number and a 4-digit PIN (stored scrambled), plus the date and number of each stamp, point and reward.</li><li><b>Café page</b> (added December 23, 2026): what the café puts on it (photos, menu, Wi-Fi, links), daily totals of how often it is opened, and any feedback a visitor sends, with their contact details only if they type them. Everything on the page, including the guest Wi-Fi password, can be seen by anyone with the link.</li><li>We do not sell any of it, and we do not use it for ads.</li></ul>
+ <h3>5. What we collect</h3><ul><li><b>Cafés:</b> your email, password (stored scrambled), café name, tagline and card settings.</li><li><b>Customers:</b> their name, mobile number and a 4-digit PIN (stored scrambled), plus the date and number of each stamp, point and reward.</li><li><b>Café page</b> (added December 23, 2026): what the café puts on it (logo, colour, text, Wi-Fi, links), daily totals of how often it is opened, and any feedback a visitor sends, with their contact details only if they type them. Everything on the page, including the guest Wi-Fi password, can be seen by anyone with the link.</li><li>We do not sell any of it, and we do not use it for ads.</li></ul>
  <h3>6. Who sees what</h3><p>A café sees only its own customers, and of each one only the name and the last 4 digits of the mobile number. Customers see only their own cards. The data is kept with our database provider, Supabase.</p>
  <h3>7. Your rights over your data</h3><p>Under the Philippine Data Privacy Act you and your customers can ask what we keep, ask us to correct it, or ask us to delete it. Email us and we will reply within 15 days.</p>
  <h3>8. Keeping your account safe</h3><p>Keep your password private. Anything done while signed in to your café account counts as done by you. Tell us right away if you think someone else got in.</p>
@@ -436,7 +434,7 @@ function newPasswordSheet(){sheet(`<div class="sheet-h"><h2 id="sheet-t">Set a n
 
 // --- shop setup / settings, with a live card preview ---
 function shopForm(first_){const s=shop||{name:'',tagline:'',stamps_needed:10,reward:'Free drink of your choice',theme:'espresso'};let v={mode:'stamps',points_needed:100,points_per_100:10,...s};
- const prev=()=>{const n=v.mode==='points'?v.points_needed||100:v.stamps_needed;return cardHTML({name:v.name||'Your café',tagline:v.tagline,needed:n,reward:v.reward||'Free drink',theme:v.theme,mode:v.mode,page:v.page},Math.round(n*.6))};
+ const prev=()=>{const n=v.mode==='points'?v.points_needed||100:v.stamps_needed;return cardHTML({name:v.name||'Your café',tagline:v.tagline,needed:n,reward:v.reward||'Free drink',theme:v.theme,mode:v.mode,page:v.page,logo:v.logo},Math.round(n*.6))};
  render(`<div class="wrap fade${first_?'':' has-nav'}">
  ${first_?`<div class="top"><span class="brand"><img src="logo.svg" alt="">Loyalty for cafés</span><button class="ib" aria-label="Sign out" onclick="staffOut()">${I('out')}</button></div><p class="eyebrow">Step 1 of 1</p><h1 style="margin:10px 0 20px">Design your <em>card</em></h1>`
   :`<div class="top"><button class="ib" aria-label="Back" onclick="go('staff/shop')">${I('back')}</button><span class="pill">My café</span></div><h2 style="margin-bottom:18px">Loyalty card</h2>`}
@@ -445,7 +443,7 @@ function shopForm(first_){const s=shop||{name:'',tagline:'',stamps_needed:10,rew
   <label class="f"><span>Café name</span><input id="sn" maxlength="40" value="${esc(v.name)}" placeholder="Kape Kanto" required></label>
   <label class="f"><span>Tagline <span class="muted" style="font-weight:400">(optional)</span></span><input id="stg" maxlength="60" value="${esc(v.tagline||'')}" placeholder="Single-origin coffee, Cubao"></label>
   <div class="f"><span>Card colour</span><div class="swatches" role="group" aria-label="Card colour">${Object.entries(THEMES).map(([k,[l,c]])=>`<button type="button" class="sw" style="background:${c}" aria-label="${l}" aria-pressed="${v.theme===k}" data-t="${k}"></button>`).join('')}</div></div>
-  ${accentHex(v)?'<p class="small muted">Your main colour from “Logo, photo and colour” is used instead of the card colour.</p>':''}
+  ${accentHex(v)?'<p class="small muted">Your main colour from “Logo, colour and about” is used instead of the card colour.</p>':''}
   <div class="f"><span>How customers earn</span><div class="seg" role="group" aria-label="How customers earn">${[['stamps','Stamps'],['points','Points'],['off','Off']].map(([k,l])=>`<button type="button" data-m="${k}" aria-pressed="${v.mode===k}">${l}</button>`).join('')}</div><small id="mhelp"></small></div>
   <div id="mpts" class="stack"><label class="f"><span>Points for every ₱100 spent</span><input id="spp" type="number" inputmode="numeric" min="1" max="1000" value="${v.points_per_100}"></label><label class="f"><span>Points for a reward</span><input id="spn" type="number" inputmode="numeric" min="10" max="100000" value="${v.points_needed}"><small id="spx"></small></label></div>
   <div class="f" id="mst"><span>Stamps for a reward</span><div class="row"><div class="stepper"><button type="button" aria-label="Fewer stamps" data-d="-1">−</button><output id="sneed" aria-live="polite">${v.stamps_needed}</output><button type="button" aria-label="More stamps" data-d="1">+</button></div><small class="grow" style="margin:0">Most cafés use 8 or 10.</small></div></div>
@@ -496,7 +494,7 @@ async function insightsTab(){const paint=()=>render(`<div class="wrap has-nav fa
  ${ov?`<div class="stats"><div class="stat"><b>${ov.members}</b><span>Members</span></div><div class="stat"><b>${ov.new_7d}</b><span>New this week</span></div>
   <div class="stat"><b>${ov.stamps_today}</b><span>${shop.mode==='points'?'Points':'Stamps'} today</span></div><div class="stat"><b>${ov.stamps_30d}</b><span>${shop.mode==='points'?'Points':'Stamps'}, last 30 days</span></div>
   <div class="stat"><b>${ov.rewards_total}</b><span>Rewards given</span></div><div class="stat"><b>${ov.ready}</b><span>Rewards waiting</span></div></div>
-  ${shop.page?.on&&ov.page_7d?`<h3 style="margin:26px 0 12px">Café page, last 7 days</h3><div class="stats">${[['open','Page visits'],['menu','Menu views'],['wifi','Wi-Fi taps'],['review','Google review taps'],['game','Game plays']].map(([k,l])=>`<div class="stat"><b>${+ov.page_7d[k]||0}</b><span>${l}</span></div>`).join('')}<button class="stat" onclick="go('staff/feedback')"><b>${ov.feedback_new||0}</b><span>New feedback</span></button></div><p class="small muted" style="margin-top:8px">A review tap means they opened Google, not that they posted a review.</p>`:''}
+  ${shop.page?.on&&ov.page_7d?`<h3 style="margin:26px 0 12px">Café page, last 7 days</h3><div class="stats">${[['open','Page visits'],['wifi','Wi-Fi taps'],['review','Google review taps'],['game','Game plays']].map(([k,l])=>`<div class="stat"><b>${+ov.page_7d[k]||0}</b><span>${l}</span></div>`).join('')}<button class="stat" onclick="go('staff/feedback')"><b>${ov.feedback_new||0}</b><span>New feedback</span></button></div><p class="small muted" style="margin-top:8px">A review tap means they opened Google, not that they posted a review.</p>`:''}
   <h3 style="margin:26px 0 4px">Activity</h3><ul class="list">${actRows(ov.activity)||'<li class="muted small">Nothing yet.</li>'}</ul>`:'<div class="skel" style="aspect-ratio:2"></div>'}${nav('insights')}</div>`);
  paint();try{await loadOv();if(location.hash==='#staff/insights')paint()}catch(e){toast(errMsg(e))}}
 
@@ -510,8 +508,8 @@ function shopTab(){const url=SITE+'?shop='+shop.slug;
   <li>Use one phone or tablet for stamping and stay signed in on it.</li><li>Stamp after payment. Wrong stamp? Tap <b>Undo</b> within 15 minutes.</li><li>Changing the number of stamps applies to every card right away.</li><li>Have NFC tags? Write your copied link on them, and a tap opens the same page.</li></ul></div>
  <button class="btn ghost" style="margin-top:20px" onclick="staffOut()">${I('out')} Sign out</button>
  <p class="foot">Loyalty by <a href="/">NEXUSMEDIA</a></p>${nav('shop')}</div>`)}
-const posterHTML=url=>shop.page?.on?`${safeImg(shop.page.logo)?logoHTML(shop):''}<div class="p-name">${esc(shop.name)}</div><div class="p-big">One scan, everything.</div>
- <div class="qr-box">${qrSvg(url)}</div><div class="p-ic">${[['wifi','Wi-Fi',has(shop,'wifi')&&shop.page.wifi?.ssid],['gift','Rewards',shop.mode!=='off'],['book','Menu',has(shop,'menu')&&shop.menu?.length],['star','Review',has(shop,'review')&&shop.page.review_url],['game','Games',has(shop,'games')]].filter(x=>x[2]).map(([i,l])=>`<span>${I(i)}${l}</span>`).join('')}</div><p style="font-weight:600;margin-top:18px">Scan with your phone camera</p><p style="color:#6E5F53;font-size:13px;margin-top:4px">No app needed · ${esc(url.replace(/^https?:\/\//,''))}</p>`:`<p class="eyebrow" style="color:#9A4A12">Loyalty card</p><div class="p-name" style="margin-top:8px">${esc(shop.name)}</div>
+const posterHTML=url=>shop.page?.on?`${logoOf(shop)?`<span class="logo">${logoImg(shop)}</span>`:''}<div class="p-name">${esc(shop.name)}</div><div class="p-big">One scan, everything.</div>
+ <div class="qr-box">${qrSvg(url)}</div><div class="p-ic">${[['wifi','Wi-Fi',has(shop,'wifi')&&shop.page.wifi?.ssid],['gift','Rewards',shop.mode!=='off'],['star','Review',has(shop,'review')&&shop.page.review_url],['game','Games',has(shop,'games')]].filter(x=>x[2]).map(([i,l])=>`<span>${I(i)}${l}</span>`).join('')}</div><p style="font-weight:600;margin-top:18px">Scan with your phone camera</p><p style="color:#6E5F53;font-size:13px;margin-top:4px">No app needed · ${esc(url.replace(/^https?:\/\//,''))}</p>`:`<p class="eyebrow" style="color:#9A4A12">Loyalty card</p><div class="p-name" style="margin-top:8px">${esc(shop.name)}</div>
  <div class="p-big">Every cup counts.</div><p style="color:#4A3B30">Collect ${needN()} ${unit(shop,2)}, get a ${esc(shop.reward.toLowerCase())}.</p>
  <div class="qr-box">${qrSvg(url)}</div><p style="font-weight:600">Scan with your phone camera</p><p style="color:#6E5F53;font-size:13px;margin-top:4px">No app needed · ${esc(url.replace(/^https?:\/\//,''))}</p>`;
 window.printPoster=()=>{$('#print').innerHTML=`<div class="poster">${posterHTML(SITE+'?shop='+shop.slug)}</div>`;window.print()};
