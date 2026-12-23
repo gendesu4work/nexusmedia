@@ -46,6 +46,12 @@ create table if not exists public.loy_customers (
   created_at timestamptz not null default now()
 );
 
+-- Forgotten PIN: one code at a time for each customer, stored scrambled. reset_by = the café that made it.
+alter table public.loy_customers add column if not exists reset_hash text;
+alter table public.loy_customers add column if not exists reset_until timestamptz;
+alter table public.loy_customers add column if not exists reset_tries int not null default 0;
+alter table public.loy_customers add column if not exists reset_by uuid;
+
 create table if not exists public.loy_sessions (
   token_hash text primary key,
   customer_id uuid not null references public.loy_customers (id) on delete cascade,
@@ -473,6 +479,43 @@ begin
     and shop_id = (select id from loy_shops where slug = lower(p_slug));
 end $$;
 
+-- ---------- forgotten PIN ----------
+-- The café makes a 6-digit code for a customer who has its card and texts it from its own phone (no SMS service, no cost).
+-- The code works once, for 10 minutes and 5 tries. At most one new code a minute for each customer.
+create or replace function public.loy_staff_reset_pin(p_code text) returns json
+language plpgsql volatile security definer set search_path = public, extensions as $$
+declare s loy_shops := loy__my_shop(); u loy_customers; b bytea := gen_random_bytes(4); c text;
+begin
+  select x.* into u from loy_customers x join loy_cards k on k.customer_id = x.id
+   where k.code = upper(btrim(p_code)) and k.shop_id = s.id for update of x;
+  if u.id is null then raise exception 'LOY:no_card'; end if;
+  if u.reset_until > now() + interval '9 minutes' then raise exception 'LOY:wait'; end if;
+  c := lpad((((get_byte(b, 0)::bigint << 24) + (get_byte(b, 1) << 16) + (get_byte(b, 2) << 8) + get_byte(b, 3)) % 1000000)::text, 6, '0');
+  update loy_customers set reset_hash = crypt(c, gen_salt('bf')), reset_until = now() + interval '10 minutes',
+    reset_tries = 0, reset_by = s.id where id = u.id;
+  return json_build_object('reset', c, 'name', u.name, 'phone', u.phone);
+end $$;
+
+-- The customer sets a new PIN with that code. Signs the account out everywhere else. A wrong code is returned as
+-- {"error": ...}, not raised, so the try is counted; the answer never tells whether the number has an account.
+create or replace function public.loy_reset_pin(p_phone text, p_reset text, p_pin text, p_slug text) returns json
+language plpgsql volatile security definer set search_path = public, extensions as $$
+declare ph text := loy__phone(p_phone); u loy_customers;
+begin
+  if coalesce(p_pin, '') !~ '^\d{4}$' then raise exception 'LOY:bad_pin'; end if;
+  select * into u from loy_customers where phone = ph for update;
+  if u.id is null or u.reset_hash is null or u.reset_until < now() or u.reset_tries >= 5 then return json_build_object('error', 'bad_code'); end if;
+  if u.reset_hash <> crypt(regexp_replace(coalesce(p_reset, ''), '\D', '', 'g'), u.reset_hash) then
+    update loy_customers set reset_tries = reset_tries + 1 where id = u.id;
+    return json_build_object('error', 'bad_code');
+  end if;
+  update loy_customers set pin_hash = crypt(p_pin, gen_salt('bf')), fails = 0, locked_until = null,
+    reset_hash = null, reset_until = null, reset_tries = 0 where id = u.id;
+  delete from loy_sessions where customer_id = u.id;
+  if coalesce(p_slug, '') <> '' then perform loy__join(u.id, p_slug); end if;
+  return json_build_object('token', loy__new_session(u.id));
+end $$;
+
 create or replace function public.loy_staff_overview() returns json
 language plpgsql stable security definer set search_path = public as $$
 declare s loy_shops := loy__my_shop(); d0 timestamptz := date_trunc('day', now() at time zone 'Asia/Manila') at time zone 'Asia/Manila';
@@ -510,4 +553,7 @@ revoke all on function public.loy_staff_points(text, numeric), public.loy_save_m
   public.loy_staff_feedback(), public.loy_delete_feedback(bigint) from public, anon;
 grant execute on function public.loy_staff_points(text, numeric), public.loy_save_mode(text, int, int), public.loy_save_page(jsonb), public.loy_save_logo(text),
   public.loy_staff_feedback(), public.loy_delete_feedback(bigint) to authenticated;
+revoke all on function public.loy_staff_reset_pin(text) from public, anon;
+grant execute on function public.loy_staff_reset_pin(text) to authenticated;
+grant execute on function public.loy_reset_pin(text, text, text, text) to anon, authenticated;
 grant execute on function public.loy_send_feedback(text, int, text, text), public.loy_track(text, text) to anon, authenticated;

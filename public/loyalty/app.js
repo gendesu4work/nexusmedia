@@ -52,6 +52,7 @@ const ERR={not_paid:'Your café account is not active yet. Finish the payment fi
  signed_out:'You were signed out. Sign in again.',no_shop:'This café was not found. Scan the QR code at the counter again.',
  no_card:'That card is not from your café, or the code is wrong.',too_many:'That is more stamps than this card can hold.',
  not_enough:'Not enough stamps for a reward yet.',cant_undo:'That can no longer be undone (15 minutes have passed).',bad_qty:'Choose 1 to 10 stamps.',
+ bad_code:'That code is wrong or has expired. Check your mobile number, or ask the café for a new code.',wait:'A code was just made. Wait a minute before making another.',
  wrong_mode:'The loyalty setting was changed on another device. Reload this page.',bad_amount:'Enter the bill in pesos, like 250.',small_amount:'That bill is too small for a point.',
  bad_logo:'That logo could not be saved. Try another picture.',bad_link:'One of the links does not look right. Links start with https://',too_long:'That is too long. Shorten it and try again.',
  bad_rating:'Tap a star first.',busy:'Too many messages right now. Try again later.'};
@@ -112,6 +113,7 @@ async function route(){clearInterval(pollT);const h=decodeURIComponent(location.
  if(h.startsWith('staff'))return staffRoute(h.split('/')[1]||'stamp');
  const slug=Q().get('shop')||pageSlug;
  if(h==='signin')return signinView(slug);
+ if(h==='reset')return resetView(slug);
  if(token&&h.startsWith('card/'))return cardView(h.slice(5));
  if(slug)return pageRoute(slug,h);
  if(token)return walletView();
@@ -149,7 +151,7 @@ async function joinView(slug){render(`<div class="wrap"><div class="top"><a clas
   <div class="seg" role="group" aria-label="Choose"><button type="button" aria-pressed="${mode==='new'}" onclick="joinMode('new')">New card</button><button type="button" aria-pressed="${mode==='old'}" onclick="joinMode('old')">I have an account</button></div>
   <form class="stack" style="margin-top:20px" novalidate onsubmit="event.preventDefault();joinSubmit(this)">
    ${mode==='new'?`<label class="f"><span>Your name</span><input id="rn" autocomplete="given-name" maxlength="40" placeholder="What should the barista call you?" required></label>${phoneF('rph')}${pinF('rp','Choose a 4-digit PIN','You need it to open your cards on a new phone.')}`
-    :`${phoneF('rph')}${pinF('rp','Your 4-digit PIN')}`}
+    :`${phoneF('rph')}${pinF('rp','Your 4-digit PIN')}<button type="button" class="link" onclick="go('reset')">Forgot your PIN?</button>`}
    <p class="alert" id="jerr" role="alert"></p>
    <button class="btn accent">${mode==='new'?'Get my card':'Sign in and add this card'}</button>
    <p class="small muted">${esc(s.name)} sees your name, mobile number and visits, so they can contact you about your card. Other cafés can't see them unless you get their card too.</p></form>${paged?pageNav('join'):''}</div>`);
@@ -168,11 +170,22 @@ function signinView(slug){render(`<div class="wrap fade">
  <div class="top"><button class="ib" aria-label="Back" onclick="history.length>1?history.back():go('')">${I('back')}</button><span></span></div>
  <p class="eyebrow">Welcome back</p><h1 style="margin:10px 0 8px">Open your <em>cards</em></h1><p class="lead">Use the number and PIN you made your card with.</p>
  <form class="stack" style="margin-top:28px" novalidate onsubmit="event.preventDefault();signinSubmit(this)">${phoneF('sph')}${pinF('sp','4-digit PIN')}
- <p class="alert" id="serr" role="alert"></p><button class="btn accent">Sign in</button></form>
- <p class="small muted" style="margin-top:20px">New here? Scan the QR code at your café's counter to make your first card. Forgot your PIN? Ask us at <a href="/">nexusmediaph.com</a>.</p></div>`);
+ <p class="alert" id="serr" role="alert"></p><button class="btn accent">Sign in</button><button type="button" class="link" onclick="go('reset')">Forgot your PIN?</button></form>
+ <p class="small muted" style="margin-top:20px">New here? Scan the QR code at your café's counter to make your first card.</p></div>`);
  window.signinSubmit=async f=>{const b=f.querySelector('.btn');$('#serr').textContent='';busy(b,true);
   try{const r=await rpc('loy_login',{p_phone:$('#sph').value,p_pin:$('#sp').value,p_slug:slug||''});setToken(r.token);cleanUrl();await loadMe();toast(`${hello()}, ${first(me.name)}.`);location.replace('#')}
   catch(e){busy(b,false);$('#serr').textContent=errMsg(e)}}}
+// New PIN with the code the café texted.
+function resetView(slug){render(`<div class="wrap fade">
+ <div class="top"><button class="ib" aria-label="Back" onclick="history.length>1?history.back():go('signin')">${I('back')}</button><span></span></div>
+ <p class="eyebrow">Forgot your PIN</p><h1 style="margin:10px 0 8px">Choose a <em>new PIN</em></h1><p class="lead">Ask the staff at your café for a code. They text it to your number, and it works for 10 minutes.</p>
+ <form class="stack" style="margin-top:28px" novalidate onsubmit="event.preventDefault();resetSubmit(this)">${phoneF('fph')}
+ <label class="f"><span>6-digit code</span><input id="fcd" class="pin" inputmode="numeric" maxlength="7" autocomplete="one-time-code" required></label>${pinF('rp','New 4-digit PIN')}
+ <p class="alert" id="ferr" role="alert"></p><button class="btn accent">Save new PIN</button></form>
+ <p class="small muted" style="margin-top:20px">Your stamps and rewards stay the same. Other phones using your account are signed out.</p></div>`);
+ window.resetSubmit=async f=>{const b=f.querySelector('.btn'),say=t=>{$('#ferr').textContent=t},c=$('#fcd').value.replace(/\D/g,'');say('');if(c.length!==6)return say('The code has 6 digits.');
+  busy(b,true);try{const r=await rpc('loy_reset_pin',{p_phone:$('#fph').value,p_reset:c,p_pin:$('#rp').value,p_slug:slug||''});me=null;setToken(r.token);await loadMe();toast(`New PIN saved. Welcome back, ${first(me.name)}.`);location.replace('#')}
+  catch(e){busy(b,false);say(errMsg(e))}}}
 function setToken(t){if(guest)return;token=t;if(t)localStorage.setItem('loy-token',t);else{localStorage.removeItem('loy-token');me=null}}
 async function loadMe(){try{me=await rpc('loy_me',{p_token:token});if(!guest)localStorage.setItem('loy-me',JSON.stringify(me));return me}
  catch(e){if(/signed_out/.test(e.message)){setToken(null);localStorage.removeItem('loy-me');throw e}
@@ -290,6 +303,7 @@ function guestRpc(fn,a){const S=G.shop,pm=S.mode==='points',B=pm?'points':'stamp
   case 'loy_staff_feedback':{const list=G.fb.map(x=>({...x}));G.fb.forEach(x=>x.seen=true);return {count:list.length,avg:list.length?(list.reduce((n,x)=>n+x.rating,0)/list.length).toFixed(1):null,list}}
   case 'loy_delete_feedback':G.fb=G.fb.filter(x=>x.id!==a.p_id);return null;
   case 'loy_staff_points':{need();const p=Math.floor(a.p_amount*S.points_per_100/100);if(!(a.p_amount>0))throw new Error('LOY:bad_amount');if(p<1)throw new Error('LOY:small_amount');m.points+=p;m.last_visit=now;G.last={code:m.code,kind:'points',qty:p};ev(m,'points',p);return card(m)}
+  case 'loy_staff_reset_pin':need();return {reset:'482913',name:m.name,phone:m.phone};
   case 'loy_staff_card':need();return card(m);
   case 'loy_staff_stamp':need();m.stamps+=a.p_qty;m.lifetime+=a.p_qty;m.last_visit=now;G.last={code:m.code,kind:'stamp',qty:a.p_qty};ev(m,'stamp',a.p_qty);return card(m);
   case 'loy_staff_redeem':need();if(m[B]<need_)throw new Error('LOY:not_enough');m[B]-=need_;m.rewards++;m.last_visit=now;G.last={code:m.code,kind:'redeem',qty:need_};ev(m,'redeem',need_);return card(m);
@@ -343,7 +357,8 @@ const nav=cur=>`<nav class="nav" aria-label="Dashboard">${[['stamp','scan','Stam
  `<button type="button" ${k===cur?'aria-current="page"':''} onclick="go('staff${k==='stamp'?'':'/'+k}')">${I(i)}${l}</button>`).join('')}</nav>`;
 // 639171234567 -> 0917 123 4567, tap to call. Falls back to the last 4 digits.
 const phoneText=m=>{const p=String(m.phone||'');return /^639\d{9}$/.test(p)?`0${p.slice(2,5)} ${p.slice(5,8)} ${p.slice(8)}`:p?'+'+p:'•••• '+m.phone_end};
-const phoneLink=m=>m.phone?`<a class="tel" href="tel:+${esc(m.phone)}" aria-label="Call ${esc(m.name)}, ${esc(phoneText(m))}">${esc(phoneText(m))}</a>`:esc(phoneText(m));
+// Sample numbers in guest mode could belong to someone, so they are never links there.
+const phoneLink=m=>m.phone&&!guest?`<a class="tel" href="tel:+${esc(m.phone)}" aria-label="Call ${esc(m.name)}, ${esc(phoneText(m))}">${esc(phoneText(m))}</a>`:esc(phoneText(m));
 const needN=()=>shop.mode==='points'?shop.points_needed:shop.stamps_needed;
 const shopCard=(n,o)=>cardHTML({...shop,needed:needN()},n,o);
 const staffTop=t=>`<div class="top"><span class="brand"><img src="logo.svg" alt="">${esc(shop.name)}</span><span class="pill">${t}</span></div>`;
@@ -423,7 +438,7 @@ function openTerms(){sheet(`<div class="sheet-h"><h2 id="sheet-t">Terms of Use a
  <h3>5. What we collect</h3><ul><li><b>Cafés:</b> your email, password (stored scrambled), café name, tagline and card settings.</li><li><b>Customers:</b> their name, mobile number and a 4-digit PIN (stored scrambled), plus the date and number of each stamp, point and reward.</li><li><b>Café page</b> (added December 23, 2026): what the café puts on it (logo, colour, text, Wi-Fi, links), daily totals of how often it is opened, and any feedback a visitor sends, with their contact details only if they type them. Everything on the page, including the guest Wi-Fi password, can be seen by anyone with the link.</li><li>We do not sell any of it, and we do not use it for ads.</li></ul>
  <h3>6. Who sees what</h3><p>A café sees only its own customers, and of each one the name, mobile number, stamps or points, and visits. A café may use the number only for its loyalty program, such as telling a customer about a reward, and must not sell or share it. Customers see only their own cards. The data is kept with our database provider, Supabase.</p>
  <h3>7. Your rights over your data</h3><p>Under the Philippine Data Privacy Act you and your customers can ask what we keep, ask us to correct it, or ask us to delete it. Email us and we will reply within 15 days.</p>
- <h3>8. Keeping your account safe</h3><p>Keep your password private. Anything done while signed in to your café account counts as done by you. Tell us right away if you think someone else got in.</p>
+ <h3>8. Keeping your account safe</h3><p>Keep your password private. Anything done while signed in to your café account counts as done by you. Tell us right away if you think someone else got in. If a customer forgets their PIN, a café that has their card can make a one-time code for them. Cafés must send it only to that customer's own number.</p>
  <h3>9. Using the app fairly</h3><p>Don't use the app to mislead customers, to collect data for other purposes, or to try to break or overload it. We may close accounts that do.</p>
  <h3>10. Beta service "as is"</h3><p>We work hard to keep the app running and the counts correct, but we can't promise it will never be down or never have a bug.</p>
  <h3>11. Limits on our responsibility</h3><p>To the fullest extent allowed by Philippine law, we are not responsible for indirect losses such as lost sales, and our total responsibility is limited to what you paid us. Nothing here limits rights the law says can't be taken away.</p>
@@ -532,7 +547,8 @@ function paintStaffCard(k,code,fresh){lastK=k;const ready=k.stamps>=k.needed;
  ${ready?`<button class="btn ok" style="margin-top:18px" onclick="redeem('${code}',this)">${I('gift')} Give the free reward</button>`:''}
  ${k.mode==='points'?`<form class="stack" style="margin-top:18px" novalidate onsubmit="event.preventDefault();addPoints('${code}',this)"><label class="f"><span>Bill in pesos</span><input id="amt" inputmode="decimal" autocomplete="off" placeholder="250"><small id="amtp">${shop.points_per_100} ${unit(shop,shop.points_per_100)} for every ₱100</small></label><button class="btn accent">${I('plus')} Add points</button></form>`:k.mode==='off'?'<p class="muted" style="margin-top:18px">Loyalty is switched off.</p>':`<div class="row" style="margin-top:18px;justify-content:space-between"><span style="font-weight:600">Stamps to add</span><div class="stepper"><button type="button" aria-label="Fewer" onclick="setQty(-1)">−</button><output id="q" aria-live="polite">${qty}</output><button type="button" aria-label="More" onclick="setQty(1)">+</button></div></div>
  <button class="btn accent" style="margin-top:14px" id="addb" onclick="addStamps('${code}',this)">${I('plus')} Add ${qty} ${qty===1?'stamp':'stamps'}</button>`}
- ${k.last_stamp_undoable?`<button class="btn ghost" style="margin-top:10px" onclick="undo('${code}',this)">${I('undo')} Undo last</button>`:''}`);
+ ${k.last_stamp_undoable?`<button class="btn ghost" style="margin-top:10px" onclick="undo('${code}',this)">${I('undo')} Undo last</button>`:''}
+ <button class="link" style="display:block;margin:10px auto 0" onclick="pinSheet('${code}')">Forgot PIN? Reset it</button>`);
  const am=$('#amt');if(am)am.oninput=()=>{const p=Math.floor(am.value.replace(/[₱,\s]/g,'')*shop.points_per_100/100);$('#amtp').textContent=p>0?`Adds ${p} ${unit(shop,p)}`:`${shop.points_per_100} ${unit(shop,shop.points_per_100)} for every ₱100`}}
 window.addPoints=async(code,f)=>{const b=f.querySelector('.btn'),a=+$('#amt').value.replace(/[₱,\s]/g,'');if(!(a>0))return toast(ERR.bad_amount);busy(b,true);try{const was=lastK.stamps,k=await rpc('loy_staff_points',{p_code:code,p_amount:a});paintStaffCard(k,code);vib(40);ov=null;if(k.stamps>=k.needed&&was<k.needed)burst();toast(`Added ${k.stamps-was} ${unit(k,k.stamps-was)} for ${first(k.name)}`,'Undo',()=>undo(code))}catch(e){busy(b,false);toast(errMsg(e))}};
 window.setQty=d=>{qty=Math.max(1,Math.min(10,qty+d));$('#q').textContent=qty;$('#addb').innerHTML=`${I('plus')} Add ${qty} ${qty===1?'stamp':'stamps'}`};
@@ -542,6 +558,18 @@ window.addStamps=async(code,b)=>{busy(b,true);try{const before=lastK||{stamps:0}
  catch(e){busy(b,false);toast(errMsg(e))}};
 window.redeem=async(code,b)=>{busy(b,true);try{const k=await rpc('loy_staff_redeem',{p_code:code});paintStaffCard(k,code);burst();vib([40,60,40]);ov=null;toast(`Reward given to ${first(k.name)}`,'Undo',()=>undo(code))}catch(e){busy(b,false);toast(errMsg(e))}};
 window.undo=async(code,b)=>{busy(b,true);try{const k=await rpc('loy_staff_undo',{p_code:code});ov=null;if($('#sheet').open)paintStaffCard(k,code);toast('Undone.')}catch(e){busy(b,false);toast(errMsg(e))}};
+// Forgotten PIN: make a code and text it from this phone. No link in the text, because networks can block texts with links.
+window.pinSheet=code=>{const k=lastK,head=`<div class="sheet-h"><h2 id="sheet-t">Reset ${esc(first(k.name))}'s PIN</h2><button class="ib" aria-label="Close" onclick="closeSheet()">${I('x')}</button></div>`;
+ sheet(`${head}<p class="muted">This makes a one-time code for <b>${esc(phoneText(k))}</b>. Do it only when ${esc(first(k.name))} asks.</p><p class="alert" id="pnerr" role="alert" style="margin-top:14px"></p>
+  <button class="btn accent" style="margin-top:18px" id="pnb">Make a code</button><button class="btn ghost" style="margin-top:10px" onclick="openCard('${code}')">Back to the card</button>`);
+ $('#pnb').onclick=async e=>{const b=e.currentTarget;busy(b,true);try{const r=await rpc('loy_staff_reset_pin',{p_code:code}),msg=`${shop.name}: your code is ${r.reset}. On the loyalty sign-in page, tap "Forgot your PIN?" and enter it within 10 minutes.`;
+  sheet(`${head}<div class="code big" aria-label="Code ${r.reset.split('').join(' ')}">${esc(r.reset.slice(0,3))} ${esc(r.reset.slice(3))}</div><p class="small muted" style="text-align:center;margin-top:8px">Works once, for 10 minutes.</p>
+   ${guest?`<button class="btn accent" style="margin-top:18px" id="pnt">${I('chat')} Text it to ${esc(phoneText(k))}</button>`:`<a class="btn accent" style="margin-top:18px" id="pnt" href="sms:+${esc(r.phone)}?&body=${encodeURIComponent(msg)}">${I('chat')} Text it to ${esc(phoneText(k))}</a>`}
+   <button class="btn ghost" style="margin-top:10px" id="pnc">${I('link')} Copy the message</button>
+   <p class="small muted" style="margin-top:14px">The text is sent from this phone and uses its load. Send it only to this number, so nobody else can open the account.</p>`);
+  if(guest)$('#pnt').onclick=()=>toast('Guest mode: no text is sent.');
+  $('#pnc').onclick=async()=>{try{await navigator.clipboard.writeText(msg);toast('Message copied.')}catch(x){toast('Could not copy. Type the code in a text instead.')}}}
+ catch(x){busy(b,false);$('#pnerr').textContent=errMsg(x)}}};
 function parseCode(raw){let t=String(raw||'').trim();try{const u=new URL(t);if(u.searchParams.get('shop')&&!u.searchParams.get('c'))return 'SHOPQR';t=u.searchParams.get('c')||''}catch(e){}
  t=t.toUpperCase().replace(/[\s-]/g,'');return /^[A-Z0-9]{8}$/.test(t)?t:''}
 

@@ -114,7 +114,8 @@ How it works:
 - There is no menu and no photo upload on purpose (owner's decision, 23 Dec 2026). The only picture is the logo, shrunk to about 5 KB on the phone and kept in `loy_shops.logo` (20 KB at most), so the app uses no Supabase Storage.
 - **POS logo:** a café owner with a POS account starts with the business name and logo from their POS (`app_data.data.brand`, read with their own login). The logo is copied and shrunk once; later POS changes are not copied, but "Use my POS logo" in the logo screen does it again. `page.noPosLogo` remembers that the owner removed it.
 - Run `loyalty-schema.sql` before deploying a version of the app that needs it.
-- To reset a forgotten PIN, set a new one in the SQL Editor: `update loy_customers set pin_hash = extensions.crypt('1234', extensions.gen_salt('bf')), fails = 0, locked_until = null where phone = '639171234567';`
+- **Forgotten PIN:** in the customer's card, staff tap "Forgot PIN? Reset it". `loy_staff_reset_pin` makes a 6-digit code (once, 10 minutes, 5 tries) and the app opens the phone's own messaging app with the text ready, so there is no SMS cost. The customer enters it at `/loyalty/#reset` (`loy_reset_pin`). `loy_customers.reset_by` keeps which café made the last code.
+- To reset a PIN by hand, set a new one in the SQL Editor: `update loy_customers set pin_hash = extensions.crypt('1234', extensions.gen_salt('bf')), fails = 0, locked_until = null where phone = '639171234567';`
 - The camera scanner reuses `public/inventory/zxing/` on iPhones. When you change `index.html`, `app.css`, `page.js` or `app.js`, also change the cache name in `public/loyalty/sw.js`.
 
 ## Backups
