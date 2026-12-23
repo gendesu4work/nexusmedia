@@ -336,6 +336,7 @@ async function staffRoute(tab){
  if(!shop){render(`<div class="wrap"><div class="top"><span class="brand"><img src="logo.svg" alt="">Loyalty for cafés</span></div><div class="skel"></div></div>`);
   try{await getShop()}catch(e){return render(`<div class="wrap"><p class="alert">${esc(errMsg(e))}</p><button class="btn" style="margin-top:16px" onclick="route()">Try again</button></div>`)}}
  if(!shop)return shopForm(true);
+ adoptPosLogo();
  ({stamp:stampTab,members:membersTab,insights:insightsTab,shop:shopTab,design:()=>shopForm(false),page:pageTab,brand:brandTab,links:linksTab,feedback:feedbackTab}[tab]||stampTab)();
  const c=Q().get('c');if(c){cleanUrl();openCard(c)}}
 const nav=cur=>`<nav class="nav" aria-label="Dashboard">${[['stamp','scan','Stamp'],['members','users','Members'],['insights','chart','Insights'],['shop','store','My café']].map(([k,i,l])=>
@@ -375,7 +376,7 @@ function staffAuth(){let mode=sessionStorage.getItem('loy-mode')||'in';sessionSt
   <label class="f"><span>Password</span><input id="ap" type="password" minlength="8" autocomplete="${mode==='up'?'new-password':'current-password'}" required>${mode==='up'?'<small>8 or more characters. Have our POS or Inventory System? Use that same email and password.</small>':''}</label>
   ${mode==='up'?`<label class="f"><span>Confirm password</span><input id="ap2" type="password" autocomplete="new-password" required></label>${agreeBox()}`:''}
   <p class="alert" id="aerr" role="alert"></p><button class="btn accent">${mode==='up'?`Continue to payment · ₱${PRICE()}`:'Sign in'}</button>
-  ${mode==='in'?'<button type="button" class="link" onclick="authForgot()">Forgot your password?</button>':'<p class="small muted">You pay on SikatPay with GCash, Maya or QR Ph. The recipient shows as PMP BONGGOT TECH. Your café account is ready about a minute after paying.</p>'}</form>
+  ${mode==='in'?'<p class="small muted">Have our POS or Inventory System? Sign in with the same email and password.</p><button type="button" class="link" onclick="authForgot()">Forgot your password?</button>':'<p class="small muted">You pay on SikatPay with GCash, Maya or QR Ph. The recipient shows as PMP BONGGOT TECH. Your café account is ready about a minute after paying.</p>'}</form>
  <div class="or">or</div>
  <button class="btn ghost" onclick="guestChooser()">Try it as a guest first</button>
  <p class="foot">© 2026 NEXUSMEDIA · <a href="/">nexusmediaph.com</a></p></div>`)};
@@ -461,14 +462,16 @@ function shopForm(first_){const s=shop||{name:'',tagline:'',stamps_needed:10,rew
   app.querySelectorAll('[data-m]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===v.mode));$('#spx').textContent=v.points_per_100>0&&v.points_needed>0?`A customer spends about ₱${Math.ceil(v.points_needed/v.points_per_100*100).toLocaleString('en-PH')} to get the reward.`:'';up()};
  app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{v.mode=b.dataset.m;modeUp()});$('#spp').oninput=e=>{v.points_per_100=Math.floor(+e.target.value);modeUp()};$('#spn').oninput=e=>{v.points_needed=Math.floor(+e.target.value);modeUp()};modeUp();
  app.querySelectorAll('.stepper button').forEach(b=>b.onclick=()=>{v.stamps_needed=Math.max(4,Math.min(20,v.stamps_needed+ +b.dataset.d));$('#sneed').textContent=v.stamps_needed;up()});
+ // First card of a POS customer: start from the business name and logo they already have.
+ if(first_)posBrand().then(p=>{const n=$('#sn');if(!n||shop)return;if(p.logo)v.logo=p.logo;if(p.name&&!n.value){n.value=p.name;v.name=p.name}up()});
  window.saveShop=async f=>{const b=f.querySelector('.btn');$('#sherr').textContent='';
   if(v.name.trim().length<2)return $('#sherr').textContent='Enter your café name.';if(v.reward.trim().length<2)return $('#sherr').textContent='Enter the reward.';
   if(v.mode==='points'&&!(v.points_per_100>=1&&v.points_per_100<=1000&&v.points_needed>=10&&v.points_needed<=100000))return $('#sherr').textContent='Use 1 to 1,000 points for every ₱100, and 10 to 100,000 points for a reward.';
   if(v.mode!=='points'){v.points_needed=s.points_needed||100;v.points_per_100=s.points_per_100||10}
   busy(b,true);try{shop=await rpc('loy_save_shop',{p_name:v.name,p_tagline:v.tagline||'',p_needed:v.stamps_needed,p_reward:v.reward,p_theme:v.theme});
    if(v.mode!==(s.mode||'stamps')||v.points_needed!==(s.points_needed||100)||v.points_per_100!==(s.points_per_100||10))shop=await rpc('loy_save_mode',{p_mode:v.mode,p_points_needed:v.points_needed,p_points_per_100:v.points_per_100});pub=null;ov=null;
-   toast(guest?'Saved for this visit only.':first_?'Your card is ready. Set up your café page next.':'Saved.');if(first_)burst();go(first_?'staff/shop':'staff/shop')}catch(e){busy(b,false);$('#sherr').textContent=errMsg(e)}}}
-window.staffOut=async()=>{if(guest)return exitGuest();await sb.auth.signOut();shop=null;ov=null;paidOk=false;lastPw='';go('staff')};
+   toast(guest?'Saved for this visit only.':first_?'Your card is ready. Set up your café page next.':'Saved.');if(first_){burst();if(v.logo)try{shop=await rpc('loy_save_logo',{p_logo:v.logo})}catch(e){}}go('staff/shop')}catch(e){busy(b,false);$('#sherr').textContent=errMsg(e)}}}
+window.staffOut=async()=>{if(guest)return exitGuest();await sb.auth.signOut();shop=null;posP=null;ov=null;paidOk=false;lastPw='';go('staff')};
 
 // --- tabs ---
 async function loadOv(){try{ov=await rpc('loy_staff_overview')}catch(e){if(!ov)throw e}return ov}
@@ -573,7 +576,7 @@ function camStop(){const s=camS;camS=null;if(s&&s.st)s.st.getTracks().forEach(t=
  const{data}=await sb.auth.getSession();session=data.session;
  if(Q().get('c')&&!location.hash.startsWith('#staff'))history.replaceState(null,'',location.pathname+location.search+'#staff');
  sb.auth.onAuthStateChange((ev,s)=>{const had=!!session;session=s;if(ev==='PASSWORD_RECOVERY'){location.hash='staff';setTimeout(newPasswordSheet,300)}
-  else if(ev==='SIGNED_OUT'){shop=null;ov=null}else if(ev==='SIGNED_IN'&&!had&&location.hash.startsWith('#staff'))setTimeout(route,0)});
+  else if(ev==='SIGNED_OUT'){shop=null;ov=null;posP=null}else if(ev==='SIGNED_IN'&&!had&&location.hash.startsWith('#staff'))setTimeout(route,0)});
  route();
  if('serviceWorker'in navigator){
   // When a newer version takes over, reload once so the new screens show right away.
