@@ -38,7 +38,7 @@ const APPS = {
   // ACCEPTED for loyalty must match POLICY_VERSION in public/loyalty/app.js.
   loyalty: {
     prefix: "loy-", path: "/loyalty/", description: "Loyalty Cards - cafe account",
-    accepted: ["loy-2026-12-20"], col: (x: string) => "loy_" + x, eid: "purchase-loy-",
+    accepted: ["loy-2026-12-28", "loy-2026-12-20"], col: (x: string) => "loy_" + x, eid: "purchase-loy-",
   },
 };
 
@@ -135,8 +135,8 @@ Deno.serve(async (req) => {
     [app.col("terms_version")]: body.agreed,
     [app.col("terms_accepted_at")]: new Date().toISOString(),
     // For Meta Conversions API (sikatpay-webhook sends these with the Purchase so Meta can match the ad click).
-    // Not for Loyalty Cards: it has no Meta pixel, so nothing would ever send or erase them.
-    ...(app === APPS.loyalty ? {} : {
+    // Loyalty Cards: only from the 2026-12-28 terms, the first that mention Meta. Before that nothing is saved or sent.
+    ...(app === APPS.loyalty && body.agreed < "loy-2026-12-28" ? {} : {
       meta_fbp: String(body.fbp || "").slice(0, 200) || null,
       meta_fbc: String(body.fbc || "").slice(0, 300) || null,
       meta_ip: (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || null,

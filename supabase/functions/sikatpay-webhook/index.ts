@@ -74,8 +74,9 @@ Deno.serve(async (req) => {
   }
   // Tell Meta about the sale once, only when this call is the one that unlocked it.
   // A failure here never blocks the unlock.
-  // Loyalty Cards has no Meta pixel and its terms don't mention Meta, so nothing is sent for it.
-  if (kind !== "loy" && rows && rows.length === 1 && (event.livemode || Deno.env.get("META_TEST_EVENT_CODE"))) {
+  // Loyalty Cards: only for cafes that agreed to the 2026-12-28 terms, the first that mention Meta.
+  const mayShare = kind !== "loy" || (rows?.[0]?.terms_version || "") >= "loy-2026-12-28";
+  if (mayShare && rows && rows.length === 1 && (event.livemode || Deno.env.get("META_TEST_EVENT_CODE"))) {
     try { await sendMetaPurchase(admin, rows[0], pay.amount, kind); }
     catch (e) { console.error("Meta Conversions API failed", orderId, String(e)); }
   }
