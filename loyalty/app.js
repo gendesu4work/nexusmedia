@@ -369,14 +369,27 @@ const staffTop=t=>`<div class="top"><span class="brand"><img src="logo.svg" alt=
 // P199 until 28 Feb 2027 PH time: year-end sale until 31 Dec 2026, New Year Sale from 1 Jan 2027. Same dates as /pos and the signup function.
 const SALE_ENDS=Date.parse('2027-03-01T00:00:00+08:00'),NY=()=>Date.now()>=Date.parse('2027-01-01T00:00:00+08:00'),ONSALE=()=>Date.now()<SALE_ENDS,PRICE=()=>ONSALE()?199:399;
 // Keep in sync with ACCEPTED for "loyalty" in supabase/functions/signup.
-const POLICY_VERSION='loy-2026-12-20';
+const POLICY_VERSION='loy-2026-12-28';
 let paidOk=false,paidReturn=false,lastPw='';
 const priceBox=()=>`<div class="price"><div><span class="small muted">One-time payment</span><div class="row" style="gap:8px;margin-top:6px;align-items:baseline"><b>₱${PRICE()}</b>${ONSALE()?'<s>₱399</s>':''}</div></div>${ONSALE()?'<span class="pill">'+(NY()?'New Year Sale until Feb 28':'Sale until Dec 31')+'</span>':''}</div>`;
 const agreeBox=()=>`<label class="check"><input type="checkbox" id="agree"><span>I agree to the <button type="button" class="link inline" onclick="openTerms()">Terms of Use and Privacy Policy</button>.</span></label>`;
+// Meta Pixel, same as /pos, to see which ads bring café sign-ups and payments. Loaded only on the café owner's sign-in, sign-up
+// and payment screens, never on customers' cards. Never with ?c=CODE in the address: that is a customer's card. disablePushState stops
+// it from reporting the screens opened afterwards, and autoConfig off means it never reads form fields.
+const PIXEL='1068020629590907';
+function pixel(){if(window.fbq||guest||Q().get('c')||/token|code=/.test(location.hash+location.search))return;
+ const n=window.fbq=window._fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];n.disablePushState=true;
+ const t=document.createElement('script');t.async=true;t.src='https://connect.facebook.net/en_US/fbevents.js';document.head.append(t);
+ fbq('set','autoConfig',false,PIXEL);fbq('init',PIXEL);fbq('track','PageView')}
+const track_=(...a)=>{try{if(window.fbq)fbq('track',...a)}catch(e){}};
+const ck=n=>{const m=document.cookie.match('(?:^|; )'+n+'=([^;]*)');return m?decodeURIComponent(m[1]):''};
+// Back from paying: report the sale once. The server reports it too, with the same event ID, so Meta counts it one time.
+function pixelPaid(){let e='';try{e=localStorage.getItem('loy-eid')||'';localStorage.removeItem('loy-eid')}catch(x){}if(!e)return;pixel();track_('Purchase',{value:PRICE(),currency:'PHP'},{eventID:e})}
 async function startPayment(email,password){
- const r=await fetch(SUPABASE_URL+'/functions/v1/signup',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY},body:JSON.stringify({app:'loyalty',email,password,agreed:POLICY_VERSION})});
- const j=await r.json().catch(()=>({}));if(!j.url)throw new Error(j.error||'Could not start the payment. Please try again.');location.href=j.url}
-function staffAuth(){let mode=sessionStorage.getItem('loy-mode')||'in';sessionStorage.removeItem('loy-mode');
+ const r=await fetch(SUPABASE_URL+'/functions/v1/signup',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY},body:JSON.stringify({app:'loyalty',email,password,agreed:POLICY_VERSION,fbp:ck('_fbp'),fbc:ck('_fbc')})});
+ const j=await r.json().catch(()=>({}));if(!j.url)throw new Error(j.error||'Could not start the payment. Please try again.');
+ try{if(j.eid)localStorage.setItem('loy-eid',j.eid)}catch(e){}track_('InitiateCheckout',{value:PRICE(),currency:'PHP'});setTimeout(()=>{location.href=j.url},300)}
+function staffAuth(){pixel();let mode=sessionStorage.getItem('loy-mode')||'in';sessionStorage.removeItem('loy-mode');
  const paint=()=>{render(`<div class="wrap fade">
  <div class="top"><a class="brand" href="./"><img src="logo.svg" alt="">Loyalty for cafés</a></div>
  ${paidReturn?`<div class="panel flat" style="margin-bottom:20px"><b>Thank you for paying!</b><p class="small muted" style="margin-top:4px">Your café account switches on about a minute after payment. Sign in below with the email and password you just made.</p></div>`:''}
@@ -407,7 +420,7 @@ function staffAuth(){let mode=sessionStorage.getItem('loy-mode')||'in';sessionSt
  paint()}
 
 // Signed in, but the café account isn't paid yet (or the payment is still being confirmed).
-function unpaidView(){let tries=0,t=0;const email=session?.user?.email||'';
+function unpaidView(){pixel();let tries=0,t=0;const email=session?.user?.email||'';
  const paint=checking=>{render(`<div class="wrap fade">
  <div class="top"><span class="brand"><img src="logo.svg" alt="">Loyalty for cafés</span><button class="ib" aria-label="Sign out" onclick="staffOut()">${I('out')}</button></div>
  <p class="eyebrow">${checking?'Almost there':'One more step'}</p><h1 style="margin:10px 0 8px">${checking?'Confirming your <em>payment</em>':'Activate your <em>café</em>'}</h1>
@@ -435,14 +448,14 @@ function unpaidView(){let tries=0,t=0;const email=session?.user?.email||'';
  if(paidReturn){paint(true);checkPaid(false)}else paint(false)}
 
 function openTerms(){sheet(`<div class="sheet-h"><h2 id="sheet-t">Terms of Use and Privacy Policy</h2><button class="ib" aria-label="Close" onclick="closeSheet()">${I('x')}</button></div>
- <div class="terms"><p class="small muted">Loyalty Cards by NEXUSMEDIA · Version ${POLICY_VERSION} · Effective December 20, 2026</p>
+ <div class="terms"><p class="small muted">Loyalty Cards by NEXUSMEDIA · Version ${POLICY_VERSION} · Effective December 28, 2026</p>
  <p>We wrote this in plain words. By ticking the box and paying, you agree to all of it. If you don't agree, please don't sign up. You can still try everything in guest mode.</p>
  <h3>1. Who we are</h3><p>Loyalty Cards ("the app") is made and run by NEXUSMEDIA ("we"), a small business in the Philippines (nexusmediaph.com). "You" means the person who makes the café account and the café it is for. "Customers" are the people who collect stamps at your café.</p>
  <h3>2. Beta and the one-time payment</h3><ul><li>The app is in <b>beta</b>: features may be added, changed or removed.</li><li>A café account costs a <b>one-time payment of ₱399</b> (₱199 during the ${NY()?'New Year Sale, until 28 February 2027':'year-end sale, until 31 December 2026'}, Philippine time). No automatic renewal, no hidden fee.</li><li>If running costs ever make us change how we charge (for example a monthly plan), we will announce it <b>at least 30 days before</b>, and we will never charge you automatically.</li></ul>
  <h3>3. Payments and refunds</h3><ul><li>Payments go through <b>SikatPay</b> (Bonggot Tech). Your GCash, Maya or bank app shows the recipient as <b>PMP BONGGOT TECH</b>.</li><li>We never see your GCash, Maya, bank or card details.</li><li>If you were charged twice, charged the wrong amount, or paid but your account never switched on, email us and we will fix it or refund you. Otherwise the payment is <b>non-refundable</b> once your account is active, except where Philippine law says otherwise.</li></ul>
  <h3>4. Your rewards are your promise</h3><p>You decide the stamps and the reward, and you give the reward. We only keep count. Make sure your staff stamp fairly. We are not part of any deal between you and your customers.</p>
- <h3>5. What we collect</h3><ul><li><b>Cafés:</b> your email, password (stored scrambled), café name, tagline and card settings.</li><li><b>Customers:</b> their name, mobile number and a 4-digit PIN (stored scrambled), plus the date and number of each stamp, point and reward.</li><li><b>Café page</b> (added December 23, 2026): what the café puts on it (logo, colour, text, Wi-Fi, links), daily totals of how often it is opened, and any feedback a visitor sends, with their contact details only if they type them. Everything on the page, including the guest Wi-Fi password, can be seen by anyone with the link.</li><li>We do not sell any of it, and we do not use it for ads.</li></ul>
- <h3>6. Who sees what</h3><p>A café sees only its own customers, and of each one the name, mobile number, stamps or points, and visits. A café may use the number only for its loyalty program, such as telling a customer about a reward, and must not sell or share it. Customers see only their own cards. The data is kept with our database provider, Supabase.</p>
+ <h3>5. What we collect</h3><ul><li><b>Cafés:</b> your email, password (stored scrambled), café name, tagline and card settings.</li><li><b>Customers:</b> their name, mobile number and a 4-digit PIN (stored scrambled), plus the date and number of each stamp, point and reward.</li><li><b>Café page</b> (added December 23, 2026): what the café puts on it (logo, colour, text, Wi-Fi, links), daily totals of how often it is opened, and any feedback a visitor sends, with their contact details only if they type them. Everything on the page, including the guest Wi-Fi password, can be seen by anyone with the link.</li><li><b>Ad measurement, café owners only</b> (added December 28, 2026): on the café sign-in, sign-up and payment screens we use the Meta Pixel to count visits, sign-ups started and payments, so we can see which of our Facebook and Instagram ads work. Meta receives your browser and device details and these events, and may use cookies. When you pay, our server also tells Meta about the payment (amount, time, your IP address and browser details) with your email in hashed form: a scrambled code Meta can only use to match it to an account you already have. Meta never receives your password.</li><li><b>Customers' names, numbers, PINs, cards and stamps are never sent to Meta</b> or used for ads.</li><li>We do not sell any of this data.</li></ul>
+ <h3>6. Who sees what</h3><p>A café sees only its own customers, and of each one the name, mobile number, stamps or points, and visits. A café may use the number only for its loyalty program, such as telling a customer about a reward, and must not sell or share it. Customers see only their own cards. The data is kept with our database provider, Supabase. Meta receives only the café owner's ad measurement described in section 5.</p>
  <h3>7. Your rights over your data</h3><p>Under the Philippine Data Privacy Act you and your customers can ask what we keep, ask us to correct it, or ask us to delete it. Email us and we will reply within 15 days.</p>
  <h3>8. Keeping your account safe</h3><p>Keep your password private. Anything done while signed in to your café account counts as done by you. Tell us right away if you think someone else got in. If a customer forgets their PIN, a café that has their card can make a one-time code for them. Cafés must send it only to that customer's own number.</p>
  <h3>9. Using the app fairly</h3><p>Don't use the app to mislead customers, to collect data for other purposes, or to try to break or overload it. We may close accounts that do.</p>
@@ -605,7 +618,7 @@ function camStop(){const s=camS;camS=null;if(s&&s.st)s.st.getTracks().forEach(t=
  if(!window.supabase)return render(`<div class="wrap"><h1>Can't <em>connect</em></h1><p class="lead">Connect to the internet and reload the page.</p><button class="btn" style="margin-top:20px" onclick="location.reload()">Reload</button></div>`);
  sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storageKey:'loy-auth',detectSessionInUrl:true}});
  // Back from SikatPay after paying for a café account.
- if(Q().get('paid')==='1'){paidReturn=true;history.replaceState(null,'',location.pathname+'#staff')}
+ if(Q().get('paid')==='1'){paidReturn=true;history.replaceState(null,'',location.pathname+'#staff');pixelPaid()}
  // A barista scanning a card with the phone's own camera lands on ?c=CODE: send it to the dashboard.
  const{data}=await sb.auth.getSession();session=data.session;
  if(Q().get('c')&&!location.hash.startsWith('#staff'))history.replaceState(null,'',location.pathname+location.search+'#staff');
