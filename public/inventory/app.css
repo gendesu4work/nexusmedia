@@ -143,5 +143,6 @@ dialog::backdrop{background:#0f172a8c}
  .sell{display:grid;grid-template-columns:minmax(0,1fr) 392px;gap:20px;align-items:start}.order{position:sticky;top:20px;inset:auto;top:20px;z-index:1;visibility:visible;opacity:1;transform:none;border:1px solid var(--ln);border-radius:12px;padding:16px 20px;max-height:calc(100dvh - 40px)}.order .cl{display:none}
  #toast{bottom:24px}#login{grid-template-columns:minmax(420px,1fr) minmax(0,1.1fr)}.lp{display:grid;align-items:center;padding:48px}.lp h2{font-size:38px}
 }
-@media(max-width:639px){.hm{display:none}.g3{grid-template-columns:repeat(2,minmax(0,1fr))}th,td{padding:10px 8px}th:first-child,td:first-child{padding-left:16px}td:first-child{min-width:130px}.ph .act{width:100%}.ph .act .btn{flex:1}}
+.po{display:none}
+@media(max-width:639px){.hm{display:none}.po{display:block}.g3{grid-template-columns:repeat(2,minmax(0,1fr))}th,td{padding:10px 8px}th:first-child,td:first-child{padding-left:16px}td:first-child{min-width:130px}.ph .act{width:100%}.ph .act .btn{flex:1}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
