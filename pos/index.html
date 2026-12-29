@@ -1163,7 +1163,7 @@ function prodForm(){return `<div class="card"><h2>Add product</h2><input id="pn"
  <div class="row"><input type="number" id="pp" placeholder="Selling price" inputmode="decimal"><input type="number" id="pc" placeholder="Cost to make 1 (leave blank, use Recipe)" inputmode="decimal"></div>
  <input type="number" id="pq" placeholder="Pieces on hand now (optional)" inputmode="decimal" style="margin-bottom:8px"><button class="btn" onclick="addProd()">Add</button><div class="note" style="margin-top:6px">After adding, tap Recipe on the product to enter its ingredients or pick its packaging. Selling ready-made items? You don’t need a recipe, just set the pieces on hand.</div></div>`}
 // ---- Arrange products (Products tab only, so nobody moves them by mistake while selling). The Sales tab follows the order of S.products.
-let arOn=false,arCat='',arDrag=null;
+let arOn=false,arCat='',arDrag=null,caOn=false;
 // One row per product; the sizes of one product move together.
 function arRows(L){const G={},T=[];L.forEach(p=>{if(p.grp&&!p.items){if(G[p.grp]){G[p.grp].push(p);return}T.push(G[p.grp]=[p])}else T.push([p])});return T}
 const arList=()=>arCat?S.products.filter(p=>pCat(p)===arCat):S.products;
@@ -1172,21 +1172,27 @@ function arApply(ids){const L=arList(),R=arRows(L),by=Object.fromEntries(R.map(r
  if(ids.length!==R.length||new Set(ids).size!==R.length||ids.some(i=>!by[i])){render();return}
  const N=ids.flatMap(i=>by[i]);if(N.every((p,i)=>p===L[i]))return;
  const inL=new Set(L);let k=0;S.products=S.products.map(p=>inL.has(p)?N[k++]:p);save()}
-const arIds=()=>[...document.querySelectorAll('#arl .arr')].map(e=>e.dataset.id);
-function arMove(id,to,foc){const a=arIds(),i=a.indexOf(id);if(i<0)return;to=Math.max(0,Math.min(a.length-1,to));if(to===i)return;a.splice(i,1);a.splice(to,0,id);arApply(a);render();
- if(foc){const e=document.querySelector('#arl .arr[data-id="'+id+'"] .arh');if(e)e.focus()}}
-function arKey(e,id){const d=e.key==='ArrowUp'?-1:e.key==='ArrowDown'?1:0;if(!d)return;e.preventDefault();arMove(id,arIds().indexOf(id)+d,true)}
-function arNum(){document.querySelectorAll('#arl .arr .arn').forEach((e,i)=>{e.textContent=i+1})}
+// The same rows and dragging arrange products (#arl) and categories (#crl).
+const arIds=(b='arl')=>[...document.querySelectorAll('#'+b+' .arr')].map(e=>e.dataset.id);
+const arSet=(b,a)=>b==='crl'?caApply(a):arApply(a);
+// Category rows carry their place in the list, so the screen is drawn again after every change.
+function caApply(ids){const L=catList(),N=ids.map(i=>L[+i]);if(N.length!==L.length||new Set(ids).size!==L.length||N.some(c=>c==null)){render();return}
+ if(N.every((c,i)=>c===L[i]))return;S.set.cats=N;save();render()}
+function arFocus(b,i){const e=document.querySelectorAll('#'+b+' .arh')[i];if(e)e.focus({preventScroll:true})}
+function arMove(id,to,foc,b='arl'){const a=arIds(b),i=a.indexOf(id);if(i<0)return;to=Math.max(0,Math.min(a.length-1,to));if(to===i)return;a.splice(i,1);a.splice(to,0,id);arSet(b,a);render();
+ if(foc)arFocus(b,to)}
+function arKey(e,id,b='arl'){const d=e.key==='ArrowUp'?-1:e.key==='ArrowDown'?1:0;if(!d)return;e.preventDefault();arMove(id,arIds(b).indexOf(id)+d,true,b)}
+function arNum(box){box.querySelectorAll('.arr .arn').forEach((e,i)=>{e.textContent=i+1})}
 function arDown(e){if(arDrag||e.button)return;e.preventDefault();const row=e.currentTarget.closest('.arr'),h=e.currentTarget;
- const d=arDrag={row,y:e.clientY,pid:e.pointerId,off:e.clientY-row.getBoundingClientRect().top,raf:0};row.classList.add('drag');
+ const b=row.parentNode.id,d=arDrag={row,y:e.clientY,pid:e.pointerId,off:e.clientY-row.getBoundingClientRect().top,raf:0};row.classList.add('drag');
  const place=()=>{row.style.transform='';const box=row.parentNode;if(!box)return;const mid=d.y-d.off+row.offsetHeight/2;
   for(let p;(p=row.previousElementSibling)&&mid<p.getBoundingClientRect().top+p.offsetHeight/2;)box.insertBefore(row,p);
   for(let n;(n=row.nextElementSibling)&&mid>n.getBoundingClientRect().top+n.offsetHeight/2;)box.insertBefore(n,row);
-  row.style.transform='translateY('+(d.y-d.off-row.getBoundingClientRect().top)+'px)';arNum()};
+  row.style.transform='translateY('+(d.y-d.off-row.getBoundingClientRect().top)+'px)';arNum(box)};
  // Near the top or bottom of the screen the page scrolls by itself, for long menus.
  const tick=()=>{if(arDrag!==d)return;if(!row.isConnected){end();return}const H=innerHeight,z=80,v=d.y<z?-(z-d.y)/6:d.y>H-z?(d.y-H+z)/6:0;if(v){scrollBy(0,v);place()}d.raf=requestAnimationFrame(tick)};
  const mv=x=>{if(x.pointerId!==d.pid)return;d.y=x.clientY;if(row.isConnected)place()};
- const end=x=>{if(x&&x.pointerId!==d.pid)return;cancelAnimationFrame(d.raf);removeEventListener('pointermove',mv);removeEventListener('pointerup',end);removeEventListener('pointercancel',end);arDrag=null;row.classList.remove('drag');row.style.transform='';if(row.isConnected){arApply(arIds());h.focus({preventScroll:true})}};
+ const end=x=>{if(x&&x.pointerId!==d.pid)return;cancelAnimationFrame(d.raf);removeEventListener('pointermove',mv);removeEventListener('pointerup',end);removeEventListener('pointercancel',end);arDrag=null;row.classList.remove('drag');row.style.transform='';if(row.isConnected){const i=[...row.parentNode.children].indexOf(row);arSet(b,arIds(b));arFocus(b,i)}};
  addEventListener('pointermove',mv);addEventListener('pointerup',end);addEventListener('pointercancel',end);d.raf=requestAnimationFrame(tick)}
 function arCard(h){const U=usedCats();if(arCat&&!U.some(x=>x.c===arCat))arCat='';const R=arRows(arList());
  return `<div class="card">${h?'<h2>'+h+'</h2>':''}<div class="arb"><div><b>Arrange products</b><div class="note">Hold ☰ and drag up or down. Tap “First” to put a product at the front. The Sales tab uses this order.</div></div><button class="btn" onclick="arOn=false;render()">Done</button></div>
@@ -1369,7 +1375,7 @@ function tutViewPC(){const t=TUT[tutCur],seen=tutSeen(),n=TUT.length,w=seen.leng
  <aside class="tpl" aria-label="All tutorial parts"><div class="tplh"><div class="tplt"><b>All parts</b><span class="tplc">${w} of ${n} watched</span></div><div class="tutbar"><i style="width:${Math.round(w/n*100)}%"></i></div></div><div class="tplb">${rows}</div></aside></div></div>`}
 V.tut=tutView;D.tut=tutViewPC;
 
-function render(){if(tab!=='prod')arOn=false;if(tab!=='set'){rsOpen=false;rsConf=false;rsForgot=false;rsChg=false}applyPal();arNeedView();S.products.forEach(sync);renderBrand();$('#fl').src=APPLOGO;const T=[['dash','Dashboard'],['sales','Sales'],['inv','Inventory'],['prod','Products'],['exp','Expenses'],['set','Settings'],['tut','Tutorials']].map(t=>dlOn()&&['dash','inv','prod'].includes(t[0])?[t[0],t[1]+' 🔒']:t);
+function render(){if(tab!=='prod')arOn=caOn=false;if(tab!=='set'){rsOpen=false;rsConf=false;rsForgot=false;rsChg=false}applyPal();arNeedView();S.products.forEach(sync);renderBrand();$('#fl').src=APPLOGO;const T=[['dash','Dashboard'],['sales','Sales'],['inv','Inventory'],['prod','Products'],['exp','Expenses'],['set','Settings'],['tut','Tutorials']].map(t=>dlOn()&&['dash','inv','prod'].includes(t[0])?[t[0],t[1]+' 🔒']:t);
  $('#nav').innerHTML=T.map(t=>`<button data-t="${t[0]}" class="${tab==t[0]?'on':''}" onclick="tab='${t[0]}';render()">${t[1]}</button>`).join('');document.body.classList.add('inapp');$('#tip').style.display='none';$('#side').innerHTML=sideHTML(T);$('#app').innerHTML=insBar()+(isPC()?D:V)[tab]()}
 let undoS=null,undoT=null;
 function del(k,id){if(k==='sales'||k==='rcpt')return;if(k==='products'){const b=S.products.find(x=>x.items&&x.items.some(i=>i.pid===id));if(b){msg('This product is in the bundle “'+b.name+'”. Remove it from the bundle first.');return}}if(k==='inv'){const b=S.products.find(x=>(x.pkg||[]).some(i=>i.iid===id));if(b){msg('This is the packaging of “'+b.name+'”. Remove it from that product first.');return}}undoS=JSON.stringify(S);if(k==='buys'){const b=S.buys.find(x=>x.id===id),v=b&&S.inv.find(x=>x.id===b.iid);if(v)v.qty=+(v.qty-b.qty).toFixed(3)}S[k]=S[k].filter(x=>x.id!==id);save();render();const u=$('#undo');u.innerHTML='Deleted. <a href="#" onclick="undo();return false" style="color:var(--ac);font-weight:700">Undo</a>';clearTimeout(undoT);undoT=setTimeout(()=>{u.textContent=''},10000)}
@@ -1562,7 +1568,9 @@ function setExtra(id){const p=gp(id);if(!p)return;p.pk=+$('#pkp').value||0;p.pkn
 function setCat(id,v){const p=gp(id);if(p){(p.grp?szSib(p):[p]).forEach(x=>x.cat=v);save();render()}}
 function addCat(){const v=$('#cn').value.trim().replace(/\s+/g,' ');if(!v)return;const L=catList().slice();if(L.some(x=>x.toLowerCase()===v.toLowerCase())){msg('That category already exists.');return}if(v.toLowerCase()==='uncategorized'||v.length>30){msg('Choose another name (up to 30 letters).');return}S.set.cats=L.concat([v]);save();render()}
 function delCat(i){const L=catList().slice(),n=L[i];if(n==null)return;S.products.forEach(p=>{if(p.cat===n)p.cat=''});L.splice(i,1);S.set.cats=L;if(sCat===n){sCat='';sPid=''}save();render()}
-function catCard(){const L=catList();return `<div class="card"><h2>Categories</h2><div class="note" style="margin:-4px 0 10px">Group your products (pastry, drinks, meals…). The Sales tab lets you pick a category first, then a product.</div>${L.length?L.map((c,i)=>`<div class="li"><span>${esc(c)}<br><span class="note">${S.products.filter(p=>p.cat===c).length} product${S.products.filter(p=>p.cat===c).length===1?'':'s'}</span></span><button class="x" aria-label="Remove category" onclick="delCat(${i})">×</button></div>`).join(''):'<div class="note">No categories yet.</div>'}<div class="row" style="margin-top:10px"><input id="cn" placeholder="New category (e.g. Sandwiches)" maxlength="30" onkeydown="if(event.key==='Enter')addCat()"><button class="btn" style="flex:0 0 auto;width:auto" onclick="addCat()">Add</button></div></div>`}
+function catArrCard(){return `<div class="card"><div class="arb"><div><h2 style="margin:0 0 4px">Arrange categories</h2><div class="note">Hold ☰ and drag up or down. Tap “First” to put a category at the front. The Sales tab uses this order.</div></div><button class="btn" onclick="caOn=false;render()">Done</button></div>
+ <div id="crl">${catList().map((c,i)=>`<div class="arr" data-id="${i}"><button type="button" class="arh" aria-label="Move ${esc(c)}. Drag, or press the up and down arrow keys." onpointerdown="arDown(event)" onkeydown="arKey(event,'${i}','crl')">☰</button><span class="arn">${i+1}</span><span class="art"><b>${esc(c)}</b></span><button type="button" class="btn ghost arf" aria-label="Put ${esc(c)} first" onclick="arMove('${i}',0,false,'crl')">First</button></div>`).join('')}</div></div>`}
+function catCard(){const L=catList();if(caOn&&L.length>1)return catArrCard();return `<div class="card"><h2>Categories</h2><div class="note" style="margin:-4px 0 10px">Group your products (pastry, drinks, meals…). The Sales tab lets you pick a category first, then a product.</div>${L.length?L.map((c,i)=>`<div class="li"><span>${esc(c)}<br><span class="note">${S.products.filter(p=>p.cat===c).length} product${S.products.filter(p=>p.cat===c).length===1?'':'s'}</span></span><button class="x" aria-label="Remove category" onclick="delCat(${i})">×</button></div>`).join(''):'<div class="note">No categories yet.</div>'}<div class="row" style="margin-top:10px"><input id="cn" placeholder="New category (e.g. Sandwiches)" maxlength="30" onkeydown="if(event.key==='Enter')addCat()"><button class="btn" style="flex:0 0 auto;width:auto" onclick="addCat()">Add</button></div>${L.length>1?'<button class="btn ghost" style="margin-top:10px" onclick="caOn=true;render()">↕ Arrange categories</button>':''}</div>`}
 function dupProd(id){const p=gp(id);if(!p)return;const c=JSON.parse(JSON.stringify(p));c.id=uid();c.name=p.name+' (copy)';delete c.sq;delete c.grp;delete c.sz;(c.ing||[]).forEach(i=>i.id=uid());S.products.push(c);openP=c.id;save();render()}
 function pEdit(id,f,v){const p=gp(id);if(!p)return;if(f==='price')p.price=+v||0;else if(p.grp&&p.sz&&v.trim()){v=v.trim();const g=v.toLowerCase().endsWith(' '+p.sz.toLowerCase())?v.slice(0,-(p.sz.length+1)).trim():v;szSib(p).forEach(x=>{x.grp=g;x.name=g+' '+(x.sz||'')})}else p.name=v.trim()||p.name;save();render()}
 const BR=[[0,0,0],[250000,0,.15],[400000,22500,.20],[800000,102500,.25],[2000000,402500,.30],[8000000,2202500,.35]];
